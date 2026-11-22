@@ -39,7 +39,7 @@ do
         local e = rows.ENEMY[key:match("^kill%.(.+)$")]
         ok(tip:find("Ticked: every " .. e .. " ", 1, true), key .. ": tooltip names the enemy", tip)
     end
-    eq(rows.KILL_TIP["kill.meek"], "Ticked: every Meek grab kills (the game's execution), whatever Enemy Damage, this row's % and Health.\nUnticked: CustomGameSettings' rules; a grab still kills when its hit would.", "the grab tooltip text")
+    eq(rows.KILL_TIP["kill.meek"], "Ticked: every Meek grab kills (the game's execution), whatever Enemy Damage, this row's % and Health.\nUnticked: Custom Game Settings' rules; a grab still kills when its hit would.", "the grab tooltip text")
     eq(rows.KILL_TIP["kill.slugQueen"], "Ticked: every Slug Queen finisher grab kills, whatever Enemy Damage, this row's % and Health.\nUnticked: the grab takes the scaled hit and kills only when that hit does.", "the boss tooltip text")
     for _, key in ipairs(rows.ORDER) do
         local s, k = m.settings[key], knobs.BY_KEY[key]
