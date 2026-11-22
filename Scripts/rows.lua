@@ -108,7 +108,7 @@ for _, r in ipairs(knobs.KILL_ROWS) do
             .. "Unticked: the grab takes the scaled hit and kills only when that hit does."
     else
         M.KILL_TIP["kill." .. r] = "Ticked: every " .. e .. " grab kills (the game's execution), whatever Enemy Damage, this row's % and Health.\n"
-            .. "Unticked: CustomGameSettings' rules; a grab still kills when its hit would."
+            .. "Unticked: Custom Game Settings' rules; a grab still kills when its hit would."
     end
 end
 
