@@ -9,13 +9,13 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path (Split-Path $PSScriptRoot)
 $check = Join-Path $repo 'check.ps1'
 $script:passed = 0; $script:failed = 0
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ("custom-difficulty-check-test-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("custom-game-settings-check-test-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory $tmp | Out-Null
 
 $script:t = 0
 function L([string] $tag, [string] $msg) { $script:t++; "[2026-11-03 01:00:{0:D2}.{1:D7}] [Lua] [$tag] $msg" -f [int]($script:t / 1000 % 60), $script:t }
 function U([string] $msg) { $script:t++; "[2026-11-03 01:00:00.{0:D7}] $msg" -f $script:t }
-function D([string] $msg) { L 'CustomDifficulty' $msg }
+function D([string] $msg) { L 'CustomGameSettings' $msg }
 
 function Run([string[]] $log, [string] $scenario, [string] $target = 'host') {
     $p = Join-Path $tmp "$scenario-$([guid]::NewGuid().ToString('N').Substring(0, 6)).log"
@@ -30,7 +30,7 @@ function Expect([string[]] $log, [string] $scenario, [int] $code, [string] $name
 }
 function Without([string[]] $log, [string] $pattern) { @($log | Where-Object { $_ -notmatch $pattern }) }
 
-$coreStart = @((U "Starting Lua mod 'Nucleus'"), (L 'Nucleus' 'READY version=0.3.0 native=0.3.0 ue4ss=v3.0.1-1181-g83330635 boot=1'), (U "Starting Lua mod 'CustomDifficulty'"))
+$coreStart = @((U "Starting Lua mod 'Nucleus'"), (L 'Nucleus' 'READY version=0.3.0 native=0.3.0 ue4ss=v3.0.1-1181-g83330635 boot=1'), (U "Starting Lua mod 'CustomGameSettings'"))
 $menu = D 'WORLD host=false standalone=true map=NewMainMenu'
 
 # ---------------------------------------------------------------- ready (dev core mode on 0.3.0)
@@ -73,24 +73,24 @@ Expect $ready4 'hand' 0 'hand: passes' 'All checks passed'
 Expect (Without $ready4 'WORLD') 'hand' 1 'hand: no WORLD line -> fails' 'WORLD'
 
 # ---------------------------------------------------------------- old-core, no-core
-$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomDifficulty needs 0.15.0 (^ rules). Update Nucleus. CustomDifficulty will not run.'))
+$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.15.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
 Expect $oldCore 'old-core' 0 'old-core: passes as written' 'All checks passed'
 Expect ($oldCore -replace 'needs 0\.15\.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
-Expect ($oldCore + @($menu)) 'old-core' 1 'old-core: a second CustomDifficulty line -> fails' '#1'
+Expect ($oldCore + @($menu)) 'old-core' 1 'old-core: a second CustomGameSettings line -> fails' '#1'
 Expect (Without $oldCore 'not compatible') 'old-core' 1 'old-core: no line -> fails' '#1'
-$noCore = @((U "Starting Lua mod 'CustomDifficulty'"), (D 'Nucleus is not installed. CustomDifficulty will not run.'))
+$noCore = @((U "Starting Lua mod 'CustomGameSettings'"), (D 'Nucleus is not installed. CustomGameSettings will not run.'))
 Expect $noCore 'no-core' 0 'no-core: passes as written' 'All checks passed'
-Expect ($noCore + @(D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0')) 'no-core' 1 'no-core: a second CustomDifficulty line -> fails' '#1'
+Expect ($noCore + @(D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0')) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
 Expect ($noCore -replace 'not installed', 'missing') 'no-core' 1 'no-core: another wording -> fails' 'not installed'
 # Through run.ps1 -Target vm the driver waits for the menu world; its verdict counts.
-$menuDrv = { param($sc, $end) @((L 'CustomDifficultyDriver' "SCENARIO $sc"), (L 'CustomDifficultyDriver' "OK MENU $sc reached the menu world and stayed 20 s"), (L 'CustomDifficultyDriver' $end)) }
+$menuDrv = { param($sc, $end) @((L 'CustomGameSettingsDriver' "SCENARIO $sc"), (L 'CustomGameSettingsDriver' "OK MENU $sc reached the menu world and stayed 20 s"), (L 'CustomGameSettingsDriver' $end)) }
 Expect ($noCore + (& $menuDrv 'no-core' 'END result=PASS checks=1 failures=0 notshown=0 dead=false')) 'no-core' 0 'no-core (VM): the driver reached the menu -> passes' 'All checks passed' 'vm'
-Expect ($noCore + @((L 'CustomDifficultyDriver' 'SCENARIO no-core'), (L 'CustomDifficultyDriver' 'FAIL TIMEOUT menu world'), (L 'CustomDifficultyDriver' 'END result=FAIL checks=1 failures=1 notshown=0 dead=false'))) 'no-core' 1 'no-core (VM): the driver never reached the menu -> fails' 'OK MENU' 'vm'
+Expect ($noCore + @((L 'CustomGameSettingsDriver' 'SCENARIO no-core'), (L 'CustomGameSettingsDriver' 'FAIL TIMEOUT menu world'), (L 'CustomGameSettingsDriver' 'END result=FAIL checks=1 failures=1 notshown=0 dead=false'))) 'no-core' 1 'no-core (VM): the driver never reached the menu -> fails' 'OK MENU' 'vm'
 Expect ($oldCore + (& $menuDrv 'old-core' 'END result=PASS checks=1 failures=0 notshown=0 dead=false')) 'old-core' 0 'old-core (VM): the driver reached the menu -> passes' 'All checks passed' 'vm'
-Expect ($oldCore + @(L 'CustomDifficultyDriver' 'SCENARIO old-core')) 'old-core' 1 'old-core (VM): no driver END -> fails' 'END result=PASS' 'vm'
+Expect ($oldCore + @(L 'CustomGameSettingsDriver' 'SCENARIO old-core')) 'old-core' 1 'old-core (VM): no driver END -> fails' 'END result=PASS' 'vm'
 
-# ---------------------------------------------------------------- story 3 scenarios (driver + CustomDifficulty's lines)
-function DR([string] $msg) { L 'CustomDifficultyDriver' $msg }
+# ---------------------------------------------------------------- story 3 scenarios (driver + CustomGameSettings' lines)
+function DR([string] $msg) { L 'CustomGameSettingsDriver' $msg }
 function Story3([string] $scenario, [string] $knobs, [string[]] $mid, [string[]] $driver) {
     $hostLog + @((D "MATCH start knobs=$knobs"), (DR "SCENARIO $scenario"), (DR 'WHITEOUT disabled=true director=1 phase=0')) + $mid + $driver + @(DR 'END result=PASS checks=3 failures=0 notshown=0 dead=false')
 }
@@ -514,7 +514,7 @@ $ctlQ = (BossDrv 'Slug Queen' 'SlugQueen_AI_C' 'SeePlayerServer' -kill) + @(
     (DR 'BOSSDEATH Slug Queen expected (stock)'), (DR 'NOTSHOWN Apex: the control player is dead'))
 $ctl = Story3 'boss-default' 'all Default' @() $ctlQ
 Expect $ctl 'boss-default' 0 'boss-default: the stock grab kills, the run ends there -> passes (the Apex skip is not a not-shown)' 'All checks passed'
-Expect ($ctl + @(D 'HIT enemy=slugQueen via=CommitLethalDamage stock=100 scaled=100 rolled=100 applied=100 hp=100 kind=hit')) 'boss-default' 1 'boss-default: a CustomDifficulty HIT -> fails' 'HIT'
+Expect ($ctl + @(D 'HIT enemy=slugQueen via=CommitLethalDamage stock=100 scaled=100 rolled=100 applied=100 hp=100 kind=hit')) 'boss-default' 1 'boss-default: a CustomGameSettings HIT -> fails' 'HIT'
 Expect (Without $ctl 'BOSSDEATH') 'boss-default' 1 'boss-default: no BOSSDEATH -> fails' 'BOSSDEATH'
 Expect ($ctl -replace 'OK boss-default Slug Queen the stock', 'FAIL boss-default Slug Queen the stock') 'boss-default' 1 'boss-default: the player survived the stock grab (driver FAIL) -> fails' 'FAIL'
 Expect ($ctl + @(DR 'DEATH the player died (case -)')) 'boss-default' 1 'boss-default: the runner''s DEATH line -> fails' 'DEATH'
@@ -564,8 +564,8 @@ Expect ($ikb -replace 'knobs=enemyDamage=25 kill.slugQueen=1', 'knobs=enemyDamag
 # ---------------------------------------------------------------- story 8: signal (two launches, the screen's values)
 $k8 = 'enemyDamage=25 spread=20 revives=8 classifiedTokens=2 classifiedTokensMax=3 cold=0 frostbite=0 dmg.stalker=200'
 $sigA = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROWS declared 21'), (D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0'),
-    (DR 'SCENARIO signal-a'), (DR 'DEVLUA absent C:\nn\x\CustomDifficulty\Scripts\dev.lua'),
-    (DR 'OK SIGDEV no dev.lua in CustomDifficulty''s Scripts (the values come only from the screen, the preset and the capture)'),
+    (DR 'SCENARIO signal-a'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
+    (DR 'OK SIGDEV no dev.lua in CustomGameSettings''s Scripts (the values come only from the screen, the preset and the capture)'),
     (D 'PRESETS open presets=1 entries=1 changed=false'),
     (D 'ROWS follow difficulty=0 classified=2 enemyDamage=100 cold=200 revives=6'),
     (DR 'OK SIGDIFF Nightmare by real clicks: Diffculty 0, shown Nightmare, Enemy Damage hint 100 (want 0, Nightmare, 100)'),
@@ -581,7 +581,7 @@ $sigA = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROWS 
     (D "PRESETS save index=1 name=DT8-SIGNAL knobs=$k8"), (DR 'OK SIGSAVED DT8-SIGNAL is in the game''s presets'),
     (DR 'END result=PASS checks=12 failures=0 notshown=0 dead=false'))
 $sigB = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROWS declared 21'), (D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0'),
-    (DR 'SCENARIO signal-b'), (DR 'DEVLUA absent C:\nn\x\CustomDifficulty\Scripts\dev.lua'),
+    (DR 'SCENARIO signal-b'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGFOUND DT8-SIGNAL is in the game''s presets after the restart (presets across a restart)'),
     (D "PRESETS select index=1 name=DT8-SIGNAL knobs=$k8"),
     (DR 'OK SIGROWS after the select: every row shows its value and the screen is on Nightmare (Diffculty 0, shown Nightmare)'),

@@ -18,8 +18,8 @@ local okJ, m = pcall(J.decode, text)
 ok(okJ, "mod.json parses", m)
 if not okJ then H.done() end
 
-eq(m.id, "nuclearnightmare-community.custom-difficulty", "id")
-eq(m.name, "CustomDifficulty", "name")
+eq(m.id, "nuclearnightmare-community.custom-game-settings", "id")
+eq(m.name, "CustomGameSettings", "name")
 eq(m.version, "0.2.0", "version")
 ok(tostring(m.version):match("^%d+%.%d+%.%d+$"), "version is semver")
 eq(m.scope, "host-plus", "scope host-plus (distribution story 14)")
