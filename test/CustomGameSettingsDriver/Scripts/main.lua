@@ -2716,7 +2716,7 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         end, 1.5)
     end
     -- Story 16: Stalker's damage is in the popup: opened by a Lua call of its card's click (once the mod has taken the
-    -- cards over), closed with Escape.
+    -- cards over), closed by a real click on its BACK button (Escape after a Lua-called open: see POPFOCUSSELECT).
     local function sigPopup(key)
         sstep("sig: popup " .. key, function()
             local clicked = false
@@ -2729,7 +2729,12 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         sstep("sig: popup settle " .. key, function() return after(0.6), 3 end)
     end
     local function sigClose(key)
-        sstep("sig: popup close " .. key, function() if not POP.isOpen() then return end return request("key ESCAPE"), 20, "Escape" end)
+        sstep("sig: popup close " .. key, function()
+            if not POP.isOpen() then return end
+            local x, y = pointOf(POP.el("#close:enemy"), 0.5, 0.5)
+            if not x then error("no BACK button on " .. key .. "'s popup") end
+            return request(string.format("click %d %d", x, y)), 20, "BACK"
+        end)
         sstep("sig: popup closed " .. key, function() return function() return not POP.isOpen() end, 5, key .. "'s popup closed" end)
     end
     local function rowsCheck(tag)
