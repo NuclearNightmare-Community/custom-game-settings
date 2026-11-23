@@ -372,6 +372,32 @@ do -- a save, then a delete, that find the selector out of step: not synced, and
     S:update()
     eq(writes(), w, "after a delete not synced: the open's later hooks write nothing")
 end
+do -- DW-139: an update that can't be synced names the real reason; the open stays synced for the next update
+    setup()
+    local S = F.screen(W, { "A", "B" })
+    S:open()
+    S:select(1)
+    local w = writes()
+    P.rows = { cold = 40 }
+    S.itemsDelta = 1
+    S:update()
+    eq(count("^WARN sidecar: the selector has 4 items for 2 presets; update not synced$"), 1, "update out of step: one WARN naming the selector")
+    eq(count("no preset count"), 0, "update out of step: not reported as no preset count")
+    eq(writes(), w, "update out of step: no write")
+    eq(count("^PRESETS update"), 0, "update out of step: no update line")
+    S.itemsDelta = nil
+    S.countFails = true
+    S:update()
+    eq(count("^WARN sidecar: no preset count; update not synced$"), 1, "count unreadable: one WARN")
+    eq(writes(), w, "count unreadable: no write")
+    eq(count("^PRESETS update"), 0, "count unreadable: no update line")
+    S.countFails = nil
+    S:update()
+    eq(last("^PRESETS update"), "PRESETS update index=0 name=A knobs=cold=40", "matching selector: the update line")
+    eq(writes(), w + 1, "matching selector: one write")
+    eq(D.files[FILE], HDR .. "0\tA\tcold=40\n1\tB\t\n", "matching selector: A updated")
+    eq(count("^WARN"), 2, "two WARNs in all")
+end
 do -- the retry can't be scheduled: one WARN naming the error
     setup{ missing = { "construct" } }
     W.later = {}
