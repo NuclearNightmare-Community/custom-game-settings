@@ -436,6 +436,7 @@ do
     local K2 = F.cards(F.fn())
     core.ui.open(K2.screen)
     eq(count("CARDS opened"), 0, "no core.fn: no CARDS opened line")
+    eq(count("WARN"), 1, "no core.fn: still exactly one WARN after the screen opened")
     K2.press(2)
     eq(K2.card(2).Available, false, "no core.fn: the card toggles (stock)")
     eq(count("READY"), 1, "no core.fn: still READY")
