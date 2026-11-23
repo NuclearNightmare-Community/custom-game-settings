@@ -56,11 +56,11 @@ $order = $coreStart + @((D 'READY version=0.2.0 Nucleus=0.3.0 need=0.3.0'), (D '
 Expect $order 'ready' 1 'ready: READY before CONNECT -> fails' 'READY comes after CONNECT'
 
 # ready on core 0.4.x: no pre-core WARN allowed.
-$ready4 = @((D 'CONNECT ok Nucleus 0.15.1 (pong 0.15.1 boot=1)'), $menu, (D 'READY version=0.2.0 Nucleus=0.15.1 need=0.15.0'))
-Expect $ready4 'ready' 0 'ready on 0.15.1: passes without the pre-core WARN' 'no pre-core WARN'
-Expect ($ready4 + @(D 'WARN running on Nucleus 0.15.1 before 0.4.0 (dev only): no UI')) 'ready' 1 'ready on 0.15.1: a pre-core WARN -> fails' 'pre-core WARN'
-Expect $ready4 'ready' 0 'ready on 0.15.1: READY need=0.15.0 is dependsOn''s minimum' 'need=0\.15\.0 is dependsOn'
-Expect ($ready4 -replace 'need=0\.15\.0', 'need=0.3.0') 'ready' 1 'ready on 0.15.1: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
+$ready4 = @((D 'CONNECT ok Nucleus 0.31.1 (pong 0.31.1 boot=1)'), $menu, (D 'READY version=0.2.0 Nucleus=0.31.1 need=0.31.0'))
+Expect $ready4 'ready' 0 'ready on 0.31.1: passes without the pre-core WARN' 'no pre-core WARN'
+Expect ($ready4 + @(D 'WARN running on Nucleus 0.31.1 before 0.4.0 (dev only): no UI')) 'ready' 1 'ready on 0.31.1: a pre-core WARN -> fails' 'pre-core WARN'
+Expect $ready4 'ready' 0 'ready on 0.31.1: READY need=0.31.0 is dependsOn''s minimum' 'need=0.31.0 is dependsOn'
+Expect ($ready4 -replace 'need=0.31.0', 'need=0.3.0') 'ready' 1 'ready on 0.31.1: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
 
 # ---------------------------------------------------------------- host
 $hostLog = $ready + @((U 'LoadMap /Game/Maps/SmallLoweIsland/SmallMap'), (D 'WORLD host=true standalone=false map=SmallMap'))
@@ -73,14 +73,14 @@ Expect $ready4 'hand' 0 'hand: passes' 'All checks passed'
 Expect (Without $ready4 'WORLD') 'hand' 1 'hand: no WORLD line -> fails' 'WORLD'
 
 # ---------------------------------------------------------------- old-core, no-core
-$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.15.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
+$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.31.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
 Expect $oldCore 'old-core' 0 'old-core: passes as written' 'All checks passed'
-Expect ($oldCore -replace 'needs 0\.15\.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
+Expect ($oldCore -replace 'needs 0.31.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
 Expect ($oldCore + @($menu)) 'old-core' 1 'old-core: a second CustomGameSettings line -> fails' '#1'
 Expect (Without $oldCore 'not compatible') 'old-core' 1 'old-core: no line -> fails' '#1'
 $noCore = @((U "Starting Lua mod 'CustomGameSettings'"), (D 'Nucleus is not installed. CustomGameSettings will not run.'))
 Expect $noCore 'no-core' 0 'no-core: passes as written' 'All checks passed'
-Expect ($noCore + @(D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0')) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
+Expect ($noCore + @(D 'READY version=0.2.0 Nucleus=0.31.0 need=0.31.0')) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
 Expect ($noCore -replace 'not installed', 'missing') 'no-core' 1 'no-core: another wording -> fails' 'not installed'
 # Through run.ps1 -Target vm the driver waits for the menu world; its verdict counts.
 $menuDrv = { param($sc, $end) @((L 'CustomGameSettingsDriver' "SCENARIO $sc"), (L 'CustomGameSettingsDriver' "OK MENU $sc reached the menu world and stayed 20 s"), (L 'CustomGameSettingsDriver' $end)) }
@@ -291,7 +291,7 @@ $clsNs = @($cls | Where-Object { $_ -notmatch 'TOKENS (used|disabled|bonus|reope
 Expect $clsNs 'tokens-classified' 2 'tokens-classified: no objective could be completed -> not shown' 'NOT SHOWN'
 
 # ---------------------------------------------------------------- story 6: presets (menu only)
-$presets = @((D 'CONNECT ok Nucleus 0.15.1 (pong 0.15.1 boot=1)'), $menu, (D 'READY version=0.2.0 Nucleus=0.15.1 need=0.15.0'),
+$presets = @((D 'CONNECT ok Nucleus 0.31.1 (pong 0.31.1 boot=1)'), $menu, (D 'READY version=0.2.0 Nucleus=0.31.1 need=0.31.0'),
     (DR 'SCENARIO presets'), (DR 'DRIVE open #1'), (D 'PRESETS open presets=2 entries=2 changed=false'),
     (DR 'DRIVE select DT6-X for delete'), (D 'PRESETS select index=1 name=DT6-X knobs=all Default'), (D 'PRESETS delete index=1 name=DT6-X'),
     (DR 'CLEANUP deleted 1 leftover DT6- preset(s)'), (DR 'BASELINE presets=1 entries=0:Mine:cold=70'),
@@ -343,7 +343,7 @@ $presetsNs = @(Without $presets 'END result|PRESETS (save|update|delete|select)|
 Expect $presetsNs 'presets' 2 'presets: a handler not driven -> not shown' 'NOT SHOWN'
 
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
-$screen = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROWS declared 21'), (D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0'),
+$screen = @((D 'CONNECT ok Nucleus 0.31.0 (pong 0.31.0 boot=1)'), $menu, (D 'ROWS declared 8'), (D 'READY version=0.2.0 Nucleus=0.31.0 need=0.31.0'),
     (DR 'SCENARIO screen'), (D 'PRESETS open presets=1 entries=1 changed=false'),
     (D 'ROWS follow difficulty=2 classified=2 enemyDamage=25 cold=100 revives=6'),
     (DR 'OK SCORDER open 1: the knob rows at children 2-8 after Overlay_28, the per-enemy rows right after Overlay_738 (enemyDamage at 2)'),
@@ -361,7 +361,6 @@ $screen = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROW
     (D 'ROWS follow difficulty=1 classified=1 enemyDamage=50 cold=133 revives=4'),
     (DR 'OK SCCLASS a real click on the Classified Minimum picker''s arrow: Minium Classified 1, shown Hard (want 1, Hard)'),
     (DR 'OK SCCLASS the Default Reinforcement Tokens row follows: hint 4, slider at 4, box '''' (want 4)'),
-    (DR 'OK SCBOXES an Insta-kill box in the eight kill rows only (Meek .. Apex Predator; none for Worm, Leech, Bat, Infected Dog, Infected Player, Playable Monster)'),
     (DR 'OK KILLBOX meek ticked=false after=open (want false)'),
     (D 'ROWS change kill.meek=1 rows=cold=150;frostbite=2.5;kill.meek=1'),
     (DR 'OK KILLBOX meek ticked=true after=click (want true)'),
@@ -382,10 +381,42 @@ $screen = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROW
     (D 'PRESETS open presets=1 entries=1 changed=false'), (D 'ROWS follow difficulty=2 classified=2 enemyDamage=25 cold=100 revives=6'),
     (DR 'OK SCREOPEN a new open starts Default on Normal: Enemy Damage box '''' hint 25, Cold box '''' hint 100 (want empty 25, empty 100)'),
     (DR 'OK KILLBOX meek ticked=false after=reopen (want false)'),
-    (DR 'END result=PASS checks=60 failures=0 notshown=0 dead=false'))
+    # Story 16: the cards and the popup.
+    (D 'CARDS opened cards=10 tips=10 click=1 bat=2'),
+    (DR 'OK POPHOVER a real hover on Meek: hovered true; its tooltip W_ToolTip_EnemySelect_C with our text ''Damage Default / Click for options'', Status true (Available true), the game''s name (4 bytes)'),
+    (DR 'OK POPCLICK a real click on Meek: its popup open, no toggle (Available true -> true, GI true -> true)'),
+    (DR 'OK POPFOCUS the popup''s first control (Enabled) has keyboard focus'),
+    (DR 'OK POPFILL the game''s description shown (300 bytes), Enabled true, an Insta-kill box'),
+    (DR 'OK POPENABLE untick and re-tick by real clicks: Available, GI entry, tooltip Status and box false,false,false,false then true,true,true,true'),
+    (DR 'OK POPDMG a real drag on Meek''s damage: box ''150'' bar 150'),
+    (D 'ROWS change dmg.meek=150 rows=dmg.meek=150'),
+    (DR 'OK POPDMG 150 typed: box ''150'' bar 150'),
+    (DR 'OK POPKILL the tooltip after 150 and Insta-kill: ''Damage 150% - Insta-kill / Click for options'''),
+    (DR 'OK POPCLOSE Escape: the popup closed (true), keyboard focus on the Meek card (true), not the hidden menu'),
+    (DR 'OK POPCLOSE Enter on the focused card opens Meek''s popup again (no toggle: Available true)'),
+    (DR 'OK POPCLOSE BACK: the popup closed (true), focus on the Meek card (true)'),
+    (D 'POPUP enabled stalker want=false result=refused now=true'),
+    (DR 'OK POPREFUSE Stalker, the last enemy besides the Worm: refused (Available true, GI true, box true), the note shown'),
+    (DR 'OK POPREFUSE every card and game-instance entry back as found'),
+    (DR 'OK POPOTHERROW the Other enemies row has the Leech, Infected Dog, Infected Player and Playable Monster buttons'),
+    (DR 'OK POPOTHER Leech''s popup: no description, no Insta-kill, Enabled false = not DisableLeeches (true)'),
+    (DR 'OK POPOTHER Leech''s Enabled flips DisableLeeches (true -> false -> true) and the game''s checkbox (true -> false -> true), restored'),
+    (DR 'OK POPBAT a real click on the Bat card: its popup (no Insta-kill), no toggle (Available false)'),
+    (DR 'OK POPPRESET DT7-A selected: Meek''s open popup shows 150 (box ''150'' bar 150); Mimic Available false, its tooltip Status false'),
+    (DR 'OK POPLEFT the cards, the game instance and DisableLeeches as found'),
+    (DR 'OK POPPARENT Back with the popup open: the screen and the popup closed'),
+    (D 'POPUP closed meek (closed parent)'),
+    (DR 'END result=PASS checks=80 failures=0 notshown=0 dead=false'))
 Expect $screen 'screen' 0 'screen: passes as written (no WHITEOUT, no match)' 'All checks passed'
-# Story 14: the boxes, the real click on Meek's, DT7-A with it.
-Expect (Without $screen 'SCBOXES') 'screen' 1 'screen: the boxes not checked -> fails' 'SCBOXES'
+# Story 16: every POP line is required.
+foreach ($pl in 'POPHOVER', 'POPCLICK', 'POPFOCUS', 'POPFILL', 'POPENABLE', 'POPDMG a real drag', 'POPDMG 150', 'POPKILL', 'POPCLOSE Escape', 'POPCLOSE Enter', 'POPCLOSE BACK',
+                'POPREFUSE Stalker', 'POPREFUSE every', 'POPOTHERROW', 'POPOTHER Leech''s popup', 'POPOTHER Leech''s Enabled', 'POPBAT', 'POPPRESET', 'POPLEFT', 'POPPARENT') {
+    Expect (Without $screen "OK $pl") 'screen' 1 "screen: no $pl -> fails" ([regex]::Escape($pl) -replace '\\ ', ' ')
+}
+Expect (Without $screen 'CARDS opened') 'screen' 1 'screen: the cards never taken over -> fails' 'CARDS opened'
+Expect (Without $screen 'POPUP enabled stalker') 'screen' 1 'screen: the refusal not logged by the mod -> fails' 'result=refused'
+Expect (Without $screen 'POPUP closed meek \(closed parent\)') 'screen' 1 'screen: the popup not closed with the screen -> fails' 'closed parent'
+Expect (Without $screen 'ROWS change dmg.meek=150') 'screen' 1 'screen: the popup''s slider never wrote the model -> fails' 'dmg\\.meek=150'
 # Story 17 (DW-120): each KILLBOX read-back is required; a missing one or a FAIL fails.
 foreach ($kb in 'ticked=false after=open', 'ticked=true after=click', 'ticked=true after=select', 'ticked=false after=reopen') {
     Expect (Without $screen "OK KILLBOX meek $kb ") 'screen' 1 "screen: no KILLBOX $kb -> fails" "KILLBOX meek $kb"
@@ -394,8 +425,8 @@ Expect ($screen -replace 'OK KILLBOX meek ticked=true after=click \(want true\)'
 Expect (Without $screen 'ROWS change kill.meek=1') 'screen' 1 'screen: Meek''s box never clicked -> fails' 'kill\\.meek=1'
 Expect ($screen + @(D 'ROWS change kill.meek=1 rows=kill.meek=1')) 'screen' 1 'screen: two clicks ticking it -> fails' '#1'
 Expect ($screen -replace 'knobs=enemyDamage=17 frostbite=2.5 kill.meek=1', 'knobs=enemyDamage=17 frostbite=2.5') 'screen' 1 'screen: DT7-A saved without the box -> fails' 'kill\\.meek=1'
-Expect ($screen + @(D 'ROWS declared 21')) 'screen' 1 'screen: rows declared twice -> fails' 'ROWS declared'
-Expect ($screen -replace 'ROWS declared 21', 'ROWS declared 19') 'screen' 1 'screen: the old 19 rows -> fails' 'ROWS declared 21'
+Expect ($screen + @(D 'ROWS declared 8')) 'screen' 1 'screen: rows declared twice -> fails' 'ROWS declared'
+Expect ($screen -replace 'ROWS declared 8', 'ROWS declared 21') 'screen' 1 'screen: the old 21 rows (story 16 moved 14 into the popup) -> fails' 'ROWS declared 8'
 Expect (Without $screen 'SCNEWROWS') 'screen' 1 'screen: story 12''s rows not checked -> fails' 'SCNEWROWS'
 Expect (Without $screen 'SCTEN') 'screen' 1 'screen: no ten-open line -> fails' 'SCTEN'
 Expect (Without $screen 'enemyDamage=57 rows') 'screen' 1 'screen: no 57 -> fails' 'enemyDamage=57'
@@ -563,7 +594,7 @@ Expect ($ikb -replace 'knobs=enemyDamage=25 kill.slugQueen=1', 'knobs=enemyDamag
 
 # ---------------------------------------------------------------- story 8: signal (two launches, the screen's values)
 $k8 = 'enemyDamage=25 spread=20 revives=8 classifiedTokens=2 classifiedTokensMax=3 cold=0 frostbite=0 dmg.stalker=200'
-$sigA = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROWS declared 21'), (D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0'),
+$sigA = @((D 'CONNECT ok Nucleus 0.31.0 (pong 0.31.0 boot=1)'), $menu, (D 'ROWS declared 8'), (D 'READY version=0.2.0 Nucleus=0.31.0 need=0.31.0'),
     (DR 'SCENARIO signal-a'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGDEV no dev.lua in CustomGameSettings''s Scripts (the values come only from the screen, the preset and the capture)'),
     (D 'PRESETS open presets=1 entries=1 changed=false'),
@@ -580,7 +611,7 @@ $sigA = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROWS 
     (DR 'OK SIGROWS before the save: every row shows its value and the screen is on Nightmare (Diffculty 0, shown Nightmare)'),
     (D "PRESETS save index=1 name=DT8-SIGNAL knobs=$k8"), (DR 'OK SIGSAVED DT8-SIGNAL is in the game''s presets'),
     (DR 'END result=PASS checks=12 failures=0 notshown=0 dead=false'))
-$sigB = @((D 'CONNECT ok Nucleus 0.15.0 (pong 0.15.0 boot=1)'), $menu, (D 'ROWS declared 21'), (D 'READY version=0.2.0 Nucleus=0.15.0 need=0.15.0'),
+$sigB = @((D 'CONNECT ok Nucleus 0.31.0 (pong 0.31.0 boot=1)'), $menu, (D 'ROWS declared 8'), (D 'READY version=0.2.0 Nucleus=0.31.0 need=0.31.0'),
     (DR 'SCENARIO signal-b'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGFOUND DT8-SIGNAL is in the game''s presets after the restart (presets across a restart)'),
     (D "PRESETS select index=1 name=DT8-SIGNAL knobs=$k8"),

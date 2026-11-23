@@ -55,6 +55,8 @@
 --                   Story 14: after B, Meek's Insta-kill box is clicked through its button's click function (core's
 --                   checkbox), DT6-K saved (its entry kill.meek=1), the box clicked again (unticked); after the reopen
 --                   DT6-K is selected (CustomGameSettings' PRESETS select line has kill.meek=1) and deleted at the end.
+--                   Story 16: Enter first (core windows open over the title menu only); the box is the popup's
+--                   (Meek's card clicked from Lua, which core.fn turns into the popup), opened again after the reopen.
 -- Story 7 (menu only, no match; VM only: real clicks, a drag and typing through run.ps1 -Target vm):
 --   screen          ten opens of the create-world screen by real clicks on START GAME and Back: the 21 rows in
 --                   VerticalBox_202 (knob rows at children 2-8 after Overlay_28, per-enemy rows right after
@@ -65,9 +67,13 @@
 --                   and on the Classified Minimum picker's (tokens hint follows), Cold cleared, a preset DT7-A with
 --                   Enemy Damage 17 saved on Hard, None (rows kept), the screen on Easy, DT7-A (17, Default rows follow
 --                   its Hard), DT7-A deleted; one more open starts Default on Normal. Screenshots screen-rows,
---                   screen-nightmare, screen-preset. Story 14: before the preset part, an Insta-kill box in the eight
---                   kill rows only (SCBOXES), a real click on Meek's box (CustomGameSettings' ROWS change kill.meek=1 is
---                   check.ps1's; DT7-A is then saved with it) and the screenshot screen-kill.
+--                   screen-nightmare, screen-preset. Story 14: a real click on Meek's box (CustomGameSettings' ROWS change
+--                   kill.meek=1 is check.ps1's; DT7-A is then saved with it). Story 16 (the popup, POP* lines): before
+--                   the preset part, a real hover on the Meek card (screenshot screen-tip), a real click (no toggle, the
+--                   popup, focus on Enabled; screen-popup), Enabled off and on, a drag and 150 typed, Insta-kill, Escape
+--                   / Enter / BACK with focus on the card, the refusal through Lua clicks (screen-refused, all put back),
+--                   the Leech's button and its Enabled, the Bat card scrolled into view; Mimic off for DT7-A, checked
+--                   with Meek's popup open at the select (POPPRESET); at the end Back with the popup open (POPPARENT).
 -- Story 8 (the epic's success checks):
 --   spread          Normal, Damage Spread 20: 200 Meek standard hits at full Health (refilled between hits), straight
 --                   through the hooked static NNEnemyAttackContext:ApplyLockedDamage(<an idle spawned Meek>, 25) after
@@ -1461,6 +1467,151 @@ if SC.special == "menu" then
     step("menu: reached", function() check(true, "MENU %s reached the menu world and stayed 20 s", SCENARIO) end)
 end
 
+-- ---------------------------------------------------------------- story 16: the enemy cards and the popup
+-- What the presets, screen and signal scenarios share: the create-world screen's cards (EnemySlotButtons by EnemyType,
+-- BatSlot), CustomGameSettings' popup (core's window tagged "#screen:enemy" and its elements by tag), and a card's click
+-- called from Lua (core.fn's skip turns it into the popup, as a real click does). The game's texts read from a card's
+-- tooltip are compared, never logged (lengths only).
+local POP = {}
+do
+    local CORE_NAME = "Nucleus"
+    local WB = "WBP_" .. CORE_NAME
+    POP.TEXT_S, POP.SCREEN_S = WB .. "Text_C", WB .. "Screen_C"
+    POP.TAG = CORE_NAME:lower() .. ":" .. (ME:gsub("Driver$", "")) .. ":"
+    POP.CLICK = "BndEvt__EnemySlot_Button_Button_48_K2Node_ComponentBoundEvent_0_OnButtonClickedEvent__DelegateSignature"
+    POP.TYPE = { stalker = 0, slugQueen = 1, meek = 2, mimic = 3, psycho = 4, husk = 5, watcher = 6, worm = 7, apex = 8 }
+    POP.CARDS = { "stalker", "slugQueen", "meek", "mimic", "psycho", "husk", "watcher", "worm", "apex", "bat" }
+    POP.HINT = "Click for options"
+    POP.REFUSED = "At least one enemy besides the Worm must stay enabled."
+    local function try(f) local ok, r = pcall(f) if ok then return r end return nil end
+    POP.try = try
+    local function prop(o, k) local r = try(function() return o[k] end) return valid(r) and r or nil end
+    POP.prop = prop
+    function POP.screen()
+        for _, w in ipairs(FindAllOf("CreateServer_C") or {}) do
+            if notDefault(w) and try(function() return w:IsInViewport() end) then return w end
+        end
+        return nil
+    end
+    -- The card of an enemy key on the open screen (by EnemyType; the Bat is BatSlot), or nil.
+    function POP.card(key, cs)
+        cs = cs or POP.screen()
+        if not cs then return nil end
+        if key == "bat" then return prop(cs, "BatSlot") end
+        local arr = try(function() return cs.EnemySlotButtons end)
+        local n = arr and try(function() return arr:GetArrayNum() end) or 0
+        for i = 1, math.min(n, 32) do
+            local c = try(function() return arr[i] end)
+            if valid(c) and try(function() return c.EnemyType end) == POP.TYPE[key] then return c end
+        end
+        return nil
+    end
+    function POP.available(key) local c = POP.card(key) return c and try(function() return c.Available end) end
+    -- The game instance's entry for a card (the Bat: not DisableBats).
+    function POP.gi(key)
+        for _, gi in ipairs(FindAllOf("BP_GameInstance_C") or {}) do
+            if notDefault(gi) then
+                if key == "bat" then local d = try(function() return gi.DisableBats end) if d == nil then return nil end return not d end
+                local arr = try(function() return gi.EnemyDefinitions end)
+                local n = arr and try(function() return arr:GetArrayNum() end) or 0
+                for i = 1, math.min(n, 32) do
+                    local e = try(function() return arr[i] end)
+                    local t = e and try(function() return e.Enemy_3_BF4B99684B79D5A4DE353F8502DF2C75 end)
+                    if t == POP.TYPE[key] then return try(function() return e.Available_4_B44B8C5E42AE5E7A47C7978FEF8D6593 end) end
+                end
+            end
+        end
+        return nil
+    end
+    -- What a card's tooltip call returns now (core's replacement while the mod's rule holds): its four fields.
+    function POP.tip(key)
+        local c = POP.card(key)
+        if not c then return nil end
+        local w = try(function() return c:GetToolTipWidget() end)
+        if not valid(w) then return nil end
+        local d = try(function() return w.Description:ToString() end)
+        if type(d) == "string" and not d:find(POP.HINT, 1, true) then d = ("<the game's own text, %d bytes>"):format(#d) end
+        return { class = classOf(w), text = d,
+                 status = try(function() return w.Status end), threat = try(function() return w.Diffculty end),
+                 nameLen = #(try(function() return w.Name:ToString() end) or "") }
+    end
+    -- Whether CustomGameSettings has taken the card over (its tooltip shows our summary and the click hint).
+    function POP.taken(key) local t = POP.tip(key) return t ~= nil and type(t.text) == "string" and t.text:find(POP.HINT, 1, true) ~= nil end
+    -- A card's click called from Lua: core.fn skips it and CustomGameSettings opens the popup on the next frame.
+    function POP.luaClick(key) local c = POP.card(key) if not c then error("no " .. key .. " card") end c[POP.CLICK](c) end
+    -- A core widget's tag (a text's ToolTipText, every other kind's CoreTag).
+    function POP.ctag(w)
+        if not valid(w) then return nil end
+        if classOf(w) == POP.TEXT_S then return try(function() return w.ToolTipText:ToString() end) end
+        return try(function() return w.CoreTag:ToString() end)
+    end
+    function POP.child(container, id)
+        if not valid(container) then return nil end
+        local want = POP.TAG .. id
+        local n = try(function() return container:GetChildrenCount() end) or 0
+        for i = 0, n - 1 do
+            local c = try(function() return container:GetChildAt(i) end)
+            if valid(c) and POP.ctag(c) == want then return c end
+        end
+        return nil
+    end
+    -- The popup's window widget and its canvas (only while it is in the viewport).
+    function POP.win()
+        for _, s in ipairs(FindAllOf(POP.SCREEN_S) or {}) do
+            if notDefault(s) and try(function() return s:IsInViewport() end) and POP.ctag(s) == POP.TAG .. "#screen:enemy" then return s, prop(s, "Canvas") end
+        end
+        return nil
+    end
+    function POP.isOpen() return POP.win() ~= nil end
+    function POP.el(id) local _, c = POP.win() return POP.child(c, id) end
+    local ROW_OF = { ["p-on"] = "p-r-on", ["p-on-t"] = "p-r-on", ["p-dmg"] = "p-r-dmg", ["p-dmg-t"] = "p-r-dmg", ["p-kill"] = "p-r-kill", ["p-kill-t"] = "p-r-kill" }
+    -- An element of the popup: on its canvas, or inside one of its rows.
+    function POP.get(id)
+        local r = ROW_OF[id]
+        if r then return POP.child(prop(POP.el(r), "HBox"), id) end
+        return POP.el(id)
+    end
+    -- Whether an element is shown (not collapsed or hidden; a row's children with it).
+    function POP.shown(id)
+        local w = POP.get(id)
+        if not w then return false end
+        local r = ROW_OF[id] and POP.el(ROW_OF[id])
+        for _, x in ipairs({ w, r }) do
+            local v = try(function() return x:GetVisibility() end)
+            if x and (v == 1 or v == 2) then return false end
+        end
+        return true
+    end
+    function POP.text(id) local w = POP.get(id) return w and try(function() return w.Text:GetText():ToString() end) or nil end
+    function POP.ticked(id) local w = POP.get(id) if not w then return nil end return (boxTicked(w)) end
+    function POP.focused(w) local b = prop(w, "Btn") or w return b ~= nil and try(function() return b:HasKeyboardFocus() end) == true end
+    -- The popup's slider: its bar value, box text and hint (as the rows' sstate).
+    function POP.slider()
+        local w = POP.get("p-dmg")
+        if not w then return nil, "?", "?" end
+        local bar, box = prop(w, "Bar"), prop(w, "Box")
+        local function s(x) if type(x) == "string" then return x end return try(function() return x:ToString() end) end
+        return bar and try(function() return bar:GetValue() end), box and s(try(function() return box:GetText() end)) or "?",
+            box and s(try(function() return box:GetHintText() end)) or "?"
+    end
+    -- The popup is open for key: its heading is that enemy's name (a card: the game's name, which the mod's tooltip
+    -- panel for that card also carries, compared here and never logged; the others: CustomGameSettings' label).
+    POP.LABEL = { leech = "LEECH", infectedDog = "INFECTED DOG", infectedPlayer = "INFECTED PLAYER", monster = "PLAYABLE MONSTER" }
+    function POP.isFor(key)
+        if not POP.isOpen() then return false end
+        local h = POP.text("p-title")
+        if type(h) ~= "string" or h == "" then return false end
+        if POP.LABEL[key] then return h == POP.LABEL[key] end
+        local c = POP.card(key)
+        local w = c and try(function() return c:GetToolTipWidget() end)
+        local n = valid(w) and try(function() return w.Name:ToString() end)
+        return type(n) == "string" and n ~= "" and h == n
+    end
+    function POP.headingLen() local t = POP.text("p-title") return t and #t or 0 end
+    -- A popup control clicked through its button's click function (core's checkbox: the mod's onChange runs).
+    function POP.press(id) local w = POP.get(id) if not w then error("no popup element " .. id) end w:Nucleus_OnClicked() end
+end
+
 -- ---------------------------------------------------------------- story 6: presets (menu only)
 -- The create-world screen's own preset handlers, driven on the main menu (no match, no session). CustomGameSettings keeps its
 -- sidecar in step; this driver reads the file after each step and checks the DT6-* entries (index, decoded name, all
@@ -1477,7 +1628,7 @@ if SC.special == "presets" then
     local PREFIX = "DT6-"
     local P = { baseline = nil, file = nil, abort = false }
     local KPRESET = { PREFIX .. "K", "kill.meek=1" } -- story 14: the preset saved with Meek's Insta-kill box ticked
-    local BOX_TAG = "nucleus:" .. ME:gsub("Driver$", "") .. ":c-kill.meek"
+    local BOX_TAG = POP.TAG .. "p-kill" -- story 16: the popup's Insta-kill box
     local function str(v) if type(v) == "string" then return v end local ok, s = pcall(function() return v:ToString() end) return ok and s or nil end
     local function isOurs(name) return name:sub(1, #PREFIX) == PREFIX end
     local function screen()
@@ -1542,30 +1693,6 @@ if SC.special == "presets" then
             check(table.concat(g, ",") == table.concat(wantNames, ","), "%s the game's DT6 presets [%s] (want [%s])", label, table.concat(g, ","), table.concat(wantNames, ","))
         end
     end
-    -- Story 14: Meek's Insta-kill box (core's checkbox, a tagged button widget in the Meek row), found in the screen's
-    -- tree (a user widget's own tree through its HBox), and clicked through the button's click function, which core's
-    -- click hook routes to the checkbox (CustomGameSettings' onChange logs ROWS change kill.meek=...).
-    local function tagged(cs, tag)
-        local ok0, root = pcall(function() return cs.WidgetTree.RootWidget end)
-        if not ok0 or not valid(root) then return nil end
-        local stack, seen = { root }, 0
-        while #stack > 0 and seen < 4096 do
-            local w = table.remove(stack)
-            seen = seen + 1
-            local okT, t = pcall(function() return w.CoreTag:ToString() end)
-            if okT and t == tag then return w end
-            local okN, n = pcall(function() return w:GetChildrenCount() end)
-            if okN and type(n) == "number" then
-                for i = n - 1, 0, -1 do
-                    local okC, c = pcall(function() return w:GetChildAt(i) end)
-                    if okC and valid(c) then stack[#stack + 1] = c end
-                end
-            end
-            local okH, hb = pcall(function() return w.HBox end)
-            if okH and valid(hb) then stack[#stack + 1] = hb end
-        end
-        return nil
-    end
     -- Calls one of the screen's handlers; a handler that can't be driven is NOTSHOWN (and ends the scenario).
     local function drive(what, fn)
         local cs = screen()
@@ -1575,11 +1702,25 @@ if SC.special == "presets" then
         say("DRIVE %s", what)
         return true
     end
+    -- Story 16: Meek's Insta-kill box is in CustomGameSettings' popup now: the popup opened by a Lua call of the Meek
+    -- card's click (core.fn skips it and the mod opens the popup), its box "p-kill" clicked through the button's click
+    -- function (core's checkbox).
     local function clickBox(what)
-        return drive(what, function(cs)
-            local w = tagged(cs, BOX_TAG)
-            if not w then error("no widget tagged " .. BOX_TAG .. " on the screen") end
+        return drive(what, function()
+            local w = POP.get("p-kill")
+            if not w then error("no popup Insta-kill box (" .. BOX_TAG .. ")") end
             w:Nucleus_OnClicked()
+        end)
+    end
+    local pstep -- below (a step skipped once the scenario aborted)
+    -- The popup for Meek (a Lua click on its card once the mod has taken the cards over), waited for.
+    local function meekPopup(name)
+        pstep(name .. ": cards taken over", function()
+            return function() return POP.taken("meek") end, 10, name .. ": the cards taken over"
+        end)
+        pstep(name .. ": open Meek's popup", function()
+            if not drive("open Meek's popup", function() POP.luaClick("meek") end) then return end
+            return function() return POP.isOpen() and POP.get("p-kill") ~= nil end, 6, name .. ": Meek's popup open"
         end)
     end
     local function open(what)
@@ -1623,7 +1764,7 @@ if SC.special == "presets" then
             if position(cs, name) then error("the game still lists " .. name) end
         end)
     end
-    local function pstep(name, fn) step(name, function() if P.abort then return end return fn() end) end
+    pstep = function(name, fn) step(name, function() if P.abort then return end return fn() end) end
 
     step("menu", function() return function() return worldName():find("NewMainMenu", 1, true) ~= nil end, 240, "menu world" end)
     step("load the screen class", function()
@@ -1638,6 +1779,29 @@ if SC.special == "presets" then
         -- CustomGameSettings registers its CreateServer_C hooks after the menu's LoadMap (retried every 3 s, 3 times).
         return after(12), 15
     end)
+    -- Story 16: the popup is a core window, which opens only over the title-screen menu: Enter past the press-any-key
+    -- screen first (as the screen scenario does).
+    pstep("startup", function()
+        local function menu()
+            for _, w in ipairs(FindAllOf("MainMenu_C") or {}) do
+                if notDefault(w) and POP.try(function() return w:IsInViewport() end) then return w end
+            end
+            return nil
+        end
+        if menu() then return end
+        local done = request("key ENTER")
+        local deadline, tries = os.clock() + 15, 1
+        return function()
+            if menu() then return true end
+            if os.clock() > deadline and done() and tries < 4 then
+                tries, deadline = tries + 1, os.clock() + 15
+                say("STARTUP no menu yet; Enter again (%d)", tries)
+                done = request("key ENTER")
+            end
+            return false
+        end, 70, "menu after Enter"
+    end)
+    pstep("settle menu", function() return after(3), 6 end)
     pstep("1 open", function()
         if not open("open #1") then return end
         return after(2), 4
@@ -1670,8 +1834,9 @@ if SC.special == "presets" then
     -- Story 14: K saved with Meek's box ticked, then the box unticked again (the later steps stay Default).
     -- Story 17 (DW-120): the box's own ticked state after each click, select and reopen.
     local function boxRead(name, when, want)
-        pstep(name, function() local cs = screen() killBoxCheck(cs and tagged(cs, BOX_TAG), when, want) end)
+        pstep(name, function() killBoxCheck(POP.get("p-kill"), when, want) end)
     end
+    meekPopup("2")
     pstep("2 tick Meek's box", function() clickBox("tick Meek's Insta-kill box") return after(1), 3 end)
     boxRead("2 box after tick", "click", true)
     pstep("2 save K", function() if save(KPRESET[1]) then judge("2 save K:", { PREFIX .. "A", PREFIX .. "B", KPRESET }) end return after(1), 3 end)
@@ -1708,6 +1873,7 @@ if SC.special == "presets" then
         return after(2), 4
     end)
     pstep("5 after reopen", function() judge("5 reopen:", { PREFIX .. "B", KPRESET }) end)
+    meekPopup("5") -- the screen's removal closed the popup (core: reason parent)
     boxRead("5 box after reopen", "reopen", false)
     -- Story 14: K read back after the reopen (CustomGameSettings' PRESETS select line carries kill.meek=1: check.ps1).
     pstep("5 select K", function()
@@ -1754,10 +1920,11 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     local H_DELETE = "BndEvt__CreateServer_Create_4_K2Node_ComponentBoundEvent_35_OnButtonClickedEvent__DelegateSignature"
     local H_TEXT = "BndEvt__CreateServer_EditableText_K2Node_ComponentBoundEvent_32_OnEditableTextChangedEvent__DelegateSignature"
     local H_DIFF = "BndEvt__CreateServer_MultipleSelectBox_6_K2Node_ComponentBoundEvent_5_OnSelectionChanged__DelegateSignature"
+    local H_BACK = "BndEvt__CreateServer_Back_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature"
     local KNOBS = { "enemyDamage", "spread", "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" }
-    local NROWS = #KNOBS + 14 -- the knob rows and the fourteen per-enemy rows (21)
-    local ENEMY = { "meek", "mimic", "psycho", "husk", "watcher", "stalker", "slugQueen", "apex", "worm", "leech", "bat",
-                    "infectedDog", "infectedPlayer", "monster" }
+    -- Story 16: the per-enemy rows moved into the popup; the Other enemies row sits right after the enemy slots.
+    local NROWS = #KNOBS + 1 -- the knob rows and the Other enemies row (8)
+    local OTHER = { "leech", "infectedDog", "infectedPlayer", "monster" }
     local Z = { snap = nil, snaps = 0, snapOurs = nil, paths = {}, abort = false, allOk = true }
     local function try(f) local ok, r = pcall(f) if ok then return r end return nil end
     local function prop(o, k) local r = try(function() return o[k] end) return valid(r) and r or nil end
@@ -1797,8 +1964,10 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     end
     local function names(l) local t = {} for _, e in ipairs(l) do t[#t + 1] = e.name end return table.concat(t, ",") end
     local function rowW(key) local vb = vbOf() for _, e in ipairs(vb and listOf(vb) or {}) do if e.name == "r-" .. key then return e.w end end return nil end
-    -- Our slider widget inside a row (tagged s-<key>), searched in the row's own widget tree.
+    -- Our slider widget inside a row (tagged s-<key>), searched in the row's own widget tree. Story 16: a per-enemy
+    -- key ("dmg.<enemy>") is the popup's slider (the popup must be open for that enemy).
     local function sliderW(key)
+        if key:match("^dmg%.") then return POP.get("p-dmg") end
         local r = rowW(key)
         if not r then return nil end
         -- The row is a UserWidget: its tree starts at its own HBox (a UserWidget has no GetChildAt).
@@ -1811,22 +1980,21 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         end
         return nil
     end
-    -- Story 14: the Insta-kill box in an enemy's row (a button widget tagged c-kill.<enemy>), or nil; any c-* widget
-    -- there counts for the "no box" rows.
-    local function boxW(enemy, any)
-        local r = rowW("dmg." .. enemy)
+    -- Story 16: an Other enemies button (a core button tagged b-<enemy>) inside the Other enemies row.
+    -- (a game-style row keeps its controls in an inner holder, so the row's own tree is walked for the tag)
+    local function otherW(key)
+        local r = rowW("other")
         if not r then return nil end
+        local want = TAG .. "b-" .. key
         local stack, seen = { prop(r, "HBox") }, 0
         while #stack > 0 and seen < 256 do
             local w = table.remove(stack)
             seen = seen + 1
-            local t = tagOf(w)
-            if type(t) == "string" and (t == TAG .. "c-kill." .. enemy or (any and t:sub(1, #TAG + 2) == TAG .. "c-")) then return w end
+            if tagOf(w) == want then return w end
             for i = nchild(w) - 1, 0, -1 do local c = child(w, i) if c then stack[#stack + 1] = c end end
         end
         return nil
     end
-    local KILLROW = { meek = true, mimic = true, psycho = true, husk = true, watcher = true, stalker = true, slugQueen = true, apex = true }
     -- A slider's bar value, box text and hint text.
     local function sstate(key)
         local w = sliderW(key)
@@ -1906,7 +2074,7 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         for _, n in ipairs(Z.snap or {}) do
             t[#t + 1] = n
             if n == "Overlay_28" then for _, k in ipairs(KNOBS) do t[#t + 1] = "r-" .. k end end
-            if n == "Overlay_738" then for _, e in ipairs(ENEMY) do t[#t + 1] = "r-dmg." .. e end end
+            if n == "Overlay_738" then t[#t + 1] = "r-other" end
         end
         return table.concat(t, ",")
     end
@@ -1959,12 +2127,12 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
             for _, e in ipairs(l) do if e.ours then seen[e.name] = (seen[e.name] or 0) + 1 else games[#games + 1] = e.name end end
             local one = true
             for _, k in ipairs(KNOBS) do if seen["r-" .. k] ~= 1 then one = false end end
-            for _, e in ipairs(ENEMY) do if seen["r-dmg." .. e] ~= 1 then one = false end end
+            if seen["r-other"] ~= 1 then one = false end
             local kIdx
             for i, e in ipairs(l) do if e.name == "r-enemyDamage" then kIdx = i - 1 break end end
             local stock = #games > 0 and table.concat(games, ",") == table.concat(Z.snap or {}, ",") and Z.snapOurs == 0
             local okOrder = got == want and kIdx == 2
-            check(okOrder, "SCORDER open %d: the knob rows at children 2-8 after Overlay_28, the per-enemy rows right after Overlay_738 (enemyDamage at %s)%s",
+            check(okOrder, "SCORDER open %d: the knob rows at children 2-8 after Overlay_28, the Other enemies row right after Overlay_738 (enemyDamage at %s)%s",
                 n, tostring(kIdx), okOrder and "" or (": got " .. got .. " want " .. want))
             check(stock, "SCSTOCK open %d: the %d game rows in their stock order (as read at Construct, none of ours there yet)", n, #games)
             check(one, "SCONE open %d: one widget per row (%d ids)", n, NROWS)
@@ -2139,28 +2307,220 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         check(box == "" and hint == "4" and near(val, 4), "SCCLASS the Default Reinforcement Tokens row follows: hint %s, slider at %s, box '%s' (want 4)", tostring(hint), fmtv(val), tostring(box))
     end)
 
-    -- Story 14: the Insta-kill boxes in the eight kill rows only, then a real click on Meek's (the list scrolled to its
-    -- row first and back to its start after, so the later clicks find their rows on screen).
-    sstep("sc: boxes", function()
-        local bad = {}
-        for _, e in ipairs(ENEMY) do
-            local has = boxW(e, not KILLROW[e]) ~= nil
-            if has ~= (KILLROW[e] == true) then bad[#bad + 1] = e .. (has and " has a box" or " has no box") end
-        end
-        check(#bad == 0, "SCBOXES an Insta-kill box in the eight kill rows only (Meek .. Apex Predator; none for Worm, Leech, Bat, Infected Dog, Infected Player, Playable Monster)%s",
-            #bad > 0 and (": " .. table.concat(bad, ", ")) or "")
-        killBoxCheck(boxW("meek"), "open", false) -- story 17 (DW-120)
-    end)
-    sstep("sc: scroll to Meek", function()
+    -- Story 16: the enemy cards and the popup (POP* lines; check.ps1). Real input on the Meek card (hover, click, Enter),
+    -- the popup's Enabled box, slider and Insta-kill box, Escape and BACK; Lua clicks through the popup for the refusal
+    -- and the preset; the Leech's button; the Bat card. Cards, the game instance, checkboxes and presets are left as found.
+    local function scrollToW(finder, inner)
         local s = screen()
-        local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
-        local r = rowW("dmg.meek")
-        if sb and r then pcall(function() sb:ScrollWidgetIntoView(r, false, 2, 0) end) end
-        return after(1), 3
+        local root = s and rootOf(s)
+        local w = finder()
+        if not (root and w) then return end
+        if inner then local sb0 = findIn(root, "ScrollBox_0") if sb0 then pcall(function() sb0:ScrollWidgetIntoView(w, false, 2, 0) end) end end
+        local sb = findIn(root, "ScrollBox_54")
+        if sb then pcall(function() sb:ScrollWidgetIntoView(w, false, 2, 0) end) end
+    end
+    local function meek() return POP.card("meek") end
+    local function btnOf(card) return prop(card, "Button_48") end
+    local function keyReq(label, k, settle) req(label, function() return "key " .. k end, settle) end
+    -- A step that waits for pred (at most sec seconds, never a TIMEOUT failure), then runs fn.
+    local function waitThen(name, pred, sec, fn)
+        sstep("pop: " .. name, function()
+            local t0 = os.clock()
+            return function()
+                local okP, yes = pcall(pred)
+                if (okP and yes) or os.clock() - t0 > sec then
+                    local ok, err = pcall(fn, okP and yes)
+                    if not ok then check(false, "POPSTEP %s threw: %s", name, tostring(err)) end
+                    return true
+                end
+                return false
+            end, sec + 3, name
+        end)
+    end
+    -- A sequence of { run, wait } actions in one step, each run after the previous wait holds (a TIMEOUT fails it).
+    local function plan(name, build, timeout)
+        sstep("pop: " .. name, function()
+            local acts = build()
+            local i, waiting = 0, nil
+            return function()
+                if waiting then
+                    local okW, yes = pcall(waiting)
+                    if not (okW and yes) then return false end
+                    waiting = nil
+                end
+                i = i + 1
+                local a = acts[i]
+                if not a then return true end
+                local ok, err = pcall(a.run)
+                if not ok then say("POPPLAN %s action %d: %s", name, i, tostring(err)) end
+                waiting = a.wait
+                return false
+            end, timeout or 60, name
+        end)
+    end
+    local function openFor(k) return { run = function() POP.luaClick(k) end, wait = function() return POP.isFor(k) end } end
+    local function setOn(k, want)
+        return { run = function() if POP.available(k) ~= want then POP.press("p-on") end end,
+                 wait = function() return POP.available(k) == want end }
+    end
+    local function escape()
+        local done
+        return { run = function() done = request("key ESCAPE") end, wait = function() return done() and not POP.isOpen() end }
+    end
+
+    sstep("pop: scroll to Meek", function() scrollToW(meek, true) return after(1), 3 end)
+    sstep("pop: taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
+    -- POPHOVER: a real hover on the Meek card shows the game's enemy panel with our values.
+    req("hover away", function() local x, y = pointOf(prop(screen(), "Button_216"), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end)
+    req("hover Meek", function() local x, y = pointOf(meek(), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end, 2.5)
+    shot("screen-tip")
+    sstep("pop: hover check", function()
+        local hovered = try(function() return btnOf(meek()):IsHovered() end)
+        local t = POP.tip("meek") or {}
+        local av = POP.available("meek")
+        check(hovered == true and t.class == "W_ToolTip_EnemySelect_C" and t.text == "Damage Default\n" .. POP.HINT and t.status == av and (t.nameLen or 0) > 0,
+            "POPHOVER a real hover on Meek: hovered %s; its tooltip %s with our text '%s', Status %s (Available %s), the game's name (%d bytes)",
+            tostring(hovered), tostring(t.class), tostring(t.text and (t.text:gsub("\n", " / "))), tostring(t.status), tostring(av), t.nameLen or 0)
     end)
-    click("Meek Insta-kill box", function() return boxW("meek") end)
-    sstep("sc: box after the click", function() killBoxCheck(boxW("meek"), "click", true) end)
-    shot("screen-kill")
+    -- POPCLICK: a real click opens Meek's popup without toggling it; focus on its first control.
+    sstep("pop: before the click", function() Z.av, Z.gi = POP.available("meek"), POP.gi("meek") end)
+    click("Meek card", meek)
+    waitThen("click check", function() return POP.isFor("meek") and POP.focused(POP.get("p-on")) end, 4, function()
+        local av, gi = POP.available("meek"), POP.gi("meek")
+        check(POP.isFor("meek") and av == Z.av and gi == Z.gi, "POPCLICK a real click on Meek: its popup open, no toggle (Available %s -> %s, GI %s -> %s)",
+            tostring(Z.av), tostring(av), tostring(Z.gi), tostring(gi))
+        check(POP.focused(POP.get("p-on")), "POPFOCUS the popup's first control (Enabled) has keyboard focus")
+        local d = POP.text("p-desc")
+        check(POP.shown("p-desc") and type(d) == "string" and #d > 0 and POP.ticked("p-on") == av and POP.shown("p-kill"),
+            "POPFILL the game's description shown (%d bytes), Enabled %s, an Insta-kill box", d and #d or 0, tostring(POP.ticked("p-on")))
+        killBoxCheck(POP.get("p-kill"), "open", false)
+    end)
+    shot("screen-popup")
+    -- POPENABLE: untick and re-tick Enabled; the card, the game instance and the tooltip follow.
+    click("Enabled off", function() return POP.get("p-on") end)
+    sstep("pop: enabled off", function()
+        local t = POP.tip("meek") or {}
+        Z.off = { POP.available("meek"), POP.gi("meek"), t.status, POP.ticked("p-on") }
+        say("POPENABLE off: Available %s GI %s tooltip Status %s box %s", tostring(Z.off[1]), tostring(Z.off[2]), tostring(Z.off[3]), tostring(Z.off[4]))
+    end)
+    click("Enabled on", function() return POP.get("p-on") end)
+    sstep("pop: enabled on", function()
+        local t = POP.tip("meek") or {}
+        local on = { POP.available("meek"), POP.gi("meek"), t.status, POP.ticked("p-on") }
+        check(Z.off[1] == false and Z.off[2] == false and Z.off[3] == false and Z.off[4] == false and on[1] == true and on[2] == true and on[3] == true and on[4] == true,
+            "POPENABLE untick and re-tick by real clicks: Available, GI entry, tooltip Status and box %s,%s,%s,%s then %s,%s,%s,%s",
+            tostring(Z.off[1]), tostring(Z.off[2]), tostring(Z.off[3]), tostring(Z.off[4]), tostring(on[1]), tostring(on[2]), tostring(on[3]), tostring(on[4]))
+    end)
+    -- POPDMG: a real drag on the popup's slider (Default sits at 100), then 150 typed.
+    req("drag Meek damage", function()
+        local bar = prop(POP.get("p-dmg"), "Bar")
+        local x1, y = pointOf(bar, 100 / 500, 0.5)
+        local x2 = pointOf(bar, 0.3, 0.5)
+        if x1 and x2 then return string.format("drag %d %d %d %d", x1, y, x2, y) end
+    end, 1.5)
+    sstep("pop: dragged", function()
+        local val, box = POP.slider()
+        local v = tonumber(box)
+        check(v ~= nil and v ~= 100 and v >= 110 and v <= 220 and math.floor(v / 5) * 5 == v and near(val, v), "POPDMG a real drag on Meek's damage: box '%s' bar %s", tostring(box), fmtv(val))
+    end)
+    typeInto("meek 150", "dmg.meek", "150")
+    sstep("pop: 150", function()
+        local val, box = POP.slider()
+        check(box == "150" and near(val, 150), "POPDMG 150 typed: box '%s' bar %s", tostring(box), fmtv(val))
+    end)
+    -- POPKILL: a real click on Insta-kill; the tooltip's summary follows.
+    click("Meek Insta-kill", function() return POP.get("p-kill") end)
+    sstep("pop: kill check", function()
+        killBoxCheck(POP.get("p-kill"), "click", true)
+        local t = POP.tip("meek") or {}
+        check(t.text == "Damage 150% \u{B7} Insta-kill\n" .. POP.HINT, "POPKILL the tooltip after 150 and Insta-kill: '%s'", tostring(t.text and (t.text:gsub("\n", " / "))))
+    end)
+    -- POPCLOSE: Escape closes it with focus on the card; Enter there opens it again; BACK closes it.
+    keyReq("Escape", "ESCAPE", 1)
+    waitThen("escape check", function() return not POP.isOpen() and POP.focused(btnOf(meek())) end, 3, function()
+        check(not POP.isOpen() and POP.focused(btnOf(meek())), "POPCLOSE Escape: the popup closed (%s), keyboard focus on the Meek card (%s), not the hidden menu",
+            tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
+    end)
+    sstep("pop: before Enter", function() Z.av = POP.available("meek") end)
+    keyReq("Enter on the card", "ENTER", 1)
+    waitThen("enter check", function() return POP.isFor("meek") end, 4, function()
+        check(POP.isFor("meek") and POP.available("meek") == Z.av, "POPCLOSE Enter on the focused card opens Meek's popup again (no toggle: Available %s)", tostring(POP.available("meek")))
+    end)
+    click("BACK", function() return POP.el("#close:enemy") end)
+    waitThen("back check", function() return not POP.isOpen() and POP.focused(btnOf(meek())) end, 3, function()
+        check(not POP.isOpen() and POP.focused(btnOf(meek())), "POPCLOSE BACK: the popup closed (%s), focus on the Meek card (%s)", tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
+    end)
+    -- POPREFUSE: every enemy but Stalker and the Worm switched off through their popups (Lua clicks: the mod's
+    -- runOriginal), then Stalker unticked: refused, the note shown; everything put back.
+    sstep("pop: refuse setup", function()
+        Z.init = {}
+        for _, k in ipairs(POP.CARDS) do Z.init[k] = POP.available(k) end
+        Z.offList = {}
+        for _, k in ipairs({ "slugQueen", "meek", "mimic", "psycho", "husk", "watcher", "apex" }) do if Z.init[k] then Z.offList[#Z.offList + 1] = k end end
+        say("POPREFUSE start: %d to switch off; Stalker %s", #Z.offList, tostring(Z.init.stalker))
+        if not check(Z.init.stalker == true, "POPREFUSE Stalker is enabled to start with") then Z.abort = true end
+    end)
+    plan("refuse", function()
+        local a = {}
+        for _, k in ipairs(Z.offList) do a[#a + 1] = openFor(k) a[#a + 1] = setOn(k, false) end
+        a[#a + 1] = openFor("stalker")
+        a[#a + 1] = { run = function() POP.press("p-on") end, wait = function() return POP.shown("p-note") end }
+        return a
+    end, 60)
+    shot("screen-refused")
+    sstep("pop: refuse check", function()
+        check(POP.available("stalker") == true and POP.gi("stalker") == true and POP.ticked("p-on") == true and POP.shown("p-note") and POP.text("p-note") == POP.REFUSED,
+            "POPREFUSE Stalker, the last enemy besides the Worm: refused (Available %s, GI %s, box %s), the note shown",
+            tostring(POP.available("stalker")), tostring(POP.gi("stalker")), tostring(POP.ticked("p-on")))
+    end)
+    plan("restore", function()
+        local a = {}
+        for _, k in ipairs(Z.offList) do a[#a + 1] = openFor(k) a[#a + 1] = setOn(k, true) end
+        a[#a + 1] = escape()
+        return a
+    end, 60)
+    sstep("pop: restore check", function()
+        local bad = {}
+        for _, k in ipairs(POP.CARDS) do if POP.available(k) ~= Z.init[k] or POP.gi(k) ~= Z.init[k] then bad[#bad + 1] = k end end
+        check(#bad == 0, "POPREFUSE every card and game-instance entry back as found%s", #bad > 0 and (": " .. table.concat(bad, ",")) or "")
+    end)
+    -- POPOTHER: the Other enemies row's Leech button; its Enabled flips DisableLeeches and the game's own checkbox.
+    sstep("pop: scroll to Other", function() scrollToW(function() return rowW("other") end) return after(1), 3 end)
+    sstep("pop: other before", function()
+        local cs = screen()
+        Z.dl, Z.cb = cs and try(function() return cs.DisableLeeches end), cs and try(function() return cs.CheckBox_11:IsChecked() end)
+        check(otherW("leech") ~= nil and otherW("infectedDog") ~= nil and otherW("infectedPlayer") ~= nil and otherW("monster") ~= nil,
+            "POPOTHERROW the Other enemies row has the Leech, Infected Dog, Infected Player and Playable Monster buttons")
+    end)
+    click("Leech button", function() return otherW("leech") end)
+    waitThen("leech open", function() return POP.isFor("leech") end, 4, function()
+        check(POP.isFor("leech") and not POP.shown("p-desc") and not POP.shown("p-kill") and POP.ticked("p-on") == (Z.dl == false),
+            "POPOTHER Leech's popup: no description, no Insta-kill, Enabled %s = not DisableLeeches (%s)", tostring(POP.ticked("p-on")), tostring(Z.dl))
+    end)
+    click("Leech Enabled", function() return POP.get("p-on") end)
+    sstep("pop: leech flipped", function()
+        local cs = screen()
+        Z.dl2, Z.cb2 = cs and try(function() return cs.DisableLeeches end), cs and try(function() return cs.CheckBox_11:IsChecked() end)
+    end)
+    click("Leech Enabled back", function() return POP.get("p-on") end)
+    sstep("pop: leech back", function()
+        local cs = screen()
+        local dl3, cb3 = cs and try(function() return cs.DisableLeeches end), cs and try(function() return cs.CheckBox_11:IsChecked() end)
+        check(type(Z.dl) == "boolean" and Z.dl2 == not Z.dl and Z.cb2 == not Z.cb and dl3 == Z.dl and cb3 == Z.cb,
+            "POPOTHER Leech's Enabled flips DisableLeeches (%s -> %s -> %s) and the game's checkbox (%s -> %s -> %s), restored",
+            tostring(Z.dl), tostring(Z.dl2), tostring(dl3), tostring(Z.cb), tostring(Z.cb2), tostring(cb3))
+    end)
+    keyReq("Escape Leech", "ESCAPE", 1)
+    -- The Bat card (clipped by its row at 1280x720): scrolled into view, a real click opens its popup.
+    sstep("pop: scroll to the Bat", function() scrollToW(function() return POP.card("bat") end, true) Z.bav = POP.available("bat") return after(1), 3 end)
+    click("Bat card", function() return POP.card("bat") end)
+    waitThen("bat open", function() return POP.isFor("bat") end, 4, function()
+        check(POP.isFor("bat") and not POP.shown("p-kill") and POP.available("bat") == Z.bav, "POPBAT a real click on the Bat card: its popup (no Insta-kill), no toggle (Available %s)", tostring(POP.available("bat")))
+    end)
+    keyReq("Escape Bat", "ESCAPE", 1)
+    -- For the preset (POPPRESET): Mimic switched off through its popup, so DT7-A is saved with it off.
+    sstep("pop: scroll to the cards", function() scrollToW(meek, true) return after(1), 3 end)
+    plan("Mimic off", function() return { openFor("mimic"), setOn("mimic", false), escape() } end, 30)
     sstep("sc: scroll back", function()
         local s = screen()
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
@@ -2182,6 +2542,13 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         end)
         return after(1), 3
     end)
+    -- Story 16: after the save, Mimic back on and Meek's Insta-kill unticked through the popup (the select brings both
+    -- back from DT7-A: POPPRESET).
+    plan("after the save", function()
+        return { openFor("mimic"), setOn("mimic", true), openFor("meek"),
+                 { run = function() if POP.ticked("p-kill") then POP.press("p-kill") end end, wait = function() return POP.ticked("p-kill") == false end },
+                 escape() }
+    end, 30)
     typeInto("ed 40", "enemyDamage", "40")
     sstep("sc: None", function()
         drive("select None", function(cs) selectAt(cs, 0, "None") end)
@@ -2208,6 +2575,7 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local _, _, ch = sstate("cold")
         check(d == 3 and ch == "50", "SCEASY the screen on Easy before the select: Diffculty %s, Cold hint %s (want 3, 50)", tostring(d), tostring(ch))
     end)
+    plan("Meek's popup for the select", function() return { openFor("meek") } end, 10)
     sstep("sc: select A", function()
         drive("select " .. PREFIX .. "A", function(cs)
             local pos
@@ -2224,12 +2592,28 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local cv, cb, ch = sstate("cold")
         check(d == 1 and cb == "" and ch == "133" and near(cv, 133), "SCPRESETDIFF the Default rows follow DT7-A's Hard: Diffculty %s, Cold box '%s' hint %s slider %s (want 1, empty, 133)",
             tostring(d), tostring(cb), tostring(ch), fmtv(cv))
-        killBoxCheck(boxW("meek"), "select", true) -- DT7-A was saved with Meek's box ticked
+        -- Story 16 (POPPRESET): the open popup shows DT7-A's Meek (150, Insta-kill ticked); DT7-A turned Mimic off (the
+        -- game's own preset load), and its tooltip says DISABLED.
+        killBoxCheck(POP.get("p-kill"), "select", true) -- DT7-A was saved with Meek's box ticked
+        local pv, pb = POP.slider()
+        local mt = POP.tip("mimic") or {}
+        check(POP.isFor("meek") and pb == "150" and near(pv, 150) and POP.available("mimic") == false and mt.status == false,
+            "POPPRESET DT7-A selected: Meek's open popup shows 150 (box '%s' bar %s); Mimic Available %s, its tooltip Status %s",
+            tostring(pb), fmtv(pv), tostring(POP.available("mimic")), tostring(mt.status))
     end)
+    plan("close after the select", function() return { escape() } end, 10)
     shot("screen-preset")
     sstep("sc: delete A", function()
         drive("delete " .. PREFIX .. "A", function(cs) if not deletePreset(cs, PREFIX .. "A") then error("no preset " .. PREFIX .. "A") end end)
         return after(1), 3
+    end)
+    plan("Mimic back on", function() return { openFor("mimic"), setOn("mimic", true), escape() } end, 30)
+    sstep("pop: left as found", function()
+        local bad = {}
+        for _, k in ipairs(POP.CARDS) do if POP.available(k) ~= Z.init[k] or POP.gi(k) ~= Z.init[k] then bad[#bad + 1] = k end end
+        local cs = screen()
+        local dl = cs and try(function() return cs.DisableLeeches end)
+        check(#bad == 0 and dl == Z.dl, "POPLEFT the cards, the game instance and DisableLeeches as found%s", #bad > 0 and (": " .. table.concat(bad, ",")) or "")
     end)
     -- One more real Back and START GAME: the rows start Default on Normal again (story 6's rule).
     confirmBack("final")
@@ -2239,9 +2623,19 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local _, cb, ch = sstate("cold")
         check(eb == "" and eh == "25" and cb == "" and ch == "100", "SCREOPEN a new open starts Default on Normal: Enemy Damage box '%s' hint %s, Cold box '%s' hint %s (want empty 25, empty 100)",
             tostring(eb), tostring(eh), tostring(cb), tostring(ch))
-        killBoxCheck(boxW("meek"), "reopen", false)
     end)
-    click("Back reopen", function() return prop(screen(), "Back") end)
+    plan("Meek's popup after the reopen", function()
+        return { { run = function() end, wait = function() return POP.taken("meek") end }, openFor("meek") }
+    end, 15)
+    sstep("pop: reopen box", function() killBoxCheck(POP.get("p-kill"), "reopen", false) end)
+    -- POPPARENT: the screen's Back with the popup open (its backdrop covers Back, so the game's handler is called).
+    sstep("pop: Back with the popup open", function()
+        drive("Back (handler) with the popup open", function(cs) cs[H_BACK](cs) end)
+        return function() return not POP.isOpen() and screen() == nil end, 5, "the popup closed with the screen"
+    end)
+    sstep("pop: parent check", function()
+        check(not POP.isOpen() and screen() == nil, "POPPARENT Back with the popup open: the screen and the popup closed")
+    end)
     step("sc: close", function()
         local cs = screen()
         if cs then pcall(function() cs:RemoveFromParent() end) say("CLOSE the screen removed") end
@@ -2312,7 +2706,25 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
             return string.format("drag %d %d %d %d", x1, y, x2, y)
         end, 1.5)
     end
+    -- Story 16: Stalker's damage is in the popup: opened by a Lua call of its card's click (once the mod has taken the
+    -- cards over), closed with Escape.
+    local function sigPopup(key)
+        sstep("sig: popup " .. key, function()
+            local clicked = false
+            return function()
+                if POP.isFor(key) then return true end
+                if not clicked and POP.taken(key) then clicked = true pcall(POP.luaClick, key) end
+                return false
+            end, 15, key .. "'s popup"
+        end)
+        sstep("sig: popup settle " .. key, function() return after(0.6), 3 end)
+    end
+    local function sigClose(key)
+        sstep("sig: popup close " .. key, function() if not POP.isOpen() then return end return request("key ESCAPE"), 20, "Escape" end)
+        sstep("sig: popup closed " .. key, function() return function() return not POP.isOpen() end, 5, key .. "'s popup closed" end)
+    end
     local function rowsCheck(tag)
+        sigPopup("stalker")
         sstep("sig: rows " .. tag, function()
             local bad = {}
             for _, kv in ipairs(WANT) do
@@ -2323,6 +2735,7 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
             check(#bad == 0 and d == 0, "SIGROWS %s: every row shows its value and the screen is on Nightmare (Diffculty %s, shown %s)%s", tag, tostring(d), tostring(opt),
                 #bad > 0 and (": " .. table.concat(bad, "; ")) or "")
         end)
+        sigClose("stalker")
     end
     local function devLua()
         sstep("sig: dev.lua", function()
@@ -2368,7 +2781,9 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         end)
         typeRow("enemyDamage", "25")
         typeRow("spread", "20")
+        sigPopup("stalker")
         typeRow("dmg.stalker", "200")
+        sigClose("stalker")
         -- Story 12: Tokens per Classified and Max Classified Tokens, restored after the restart (SIGROWS in launch 2).
         typeRow("classifiedTokens", "2")
         typeRow("classifiedTokensMax", "3")

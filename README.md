@@ -6,13 +6,15 @@ Version 0.2.0 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucle
 Story 3 adds enemy damage on the host and survivable grabs for the host's own player; story 4 adds cold, frostbite and
 reinforcement tokens on the host; story 5 adds survivable grabs on modded clients (below); story 6 keeps the knob
 values with the game's own world presets in a sidecar file (below, "World presets"); story 7 shows and edits the
-values in 21 rows on the create-world screen (below, "Rows"); story 12 gives reinforcement tokens back per completed
-classified objective (below, "Tokens per Classified"). A row left empty is Default, so a host who never
+values in rows on the create-world screen (below, "Rows"); story 12 gives reinforcement tokens back per completed
+classified objective (below, "Tokens per Classified"); story 16 moves the per-enemy settings into a popup opened from
+the game's own enemy cards (below, "Enemy popup"). A row left empty is Default, so a host who never
 touches the rows plays the stock game, except the soft-lock recovery (story 5, every machine with the mod, own player
 only). Scope `host-plus`: the host needs it; clients who have it get the full experience (survivable grabs, the
 soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.2.3 (build 26601774) with the pinned UE4SS
-`v3.0.1-1181-g83330635`, and needs Nucleus `^0.15.0` (story 7: core's game-style rows and sliders on the
-create-world screen; story 5: `core.net`): Nucleus 0.15.0 or later (core reads the caret as a minimum).
+`v3.0.1-1181-g83330635`, and needs Nucleus `^0.31.0` (story 16: core's function interception and enemy tooltip,
+windows over a game screen and wrapped text, core stories 43 and 46-48; story 7: core's game-style rows and sliders on
+the create-world screen; story 5: `core.net`): Nucleus 0.31.0 or later (core reads the caret as a minimum).
 
 ## Install
 
@@ -233,14 +235,16 @@ next to the game's `WorldPresets_Sav.sav`:
 
 ## Rows (story 7)
 
-On the create-world screen (START GAME, then CONFIGURE) the mod adds 21 rows that look like the game's own (core
-0.15.0's game-style rows, `like = "Overlay_28"`), each with a slider and a number box:
+On the create-world screen (START GAME, then CONFIGURE) the mod adds eight rows that look like the game's own (core
+0.15.0's game-style rows, `like = "Overlay_28"`): seven with a slider and a number box, and the Other enemies row:
 
 - **Knob rows**, right after Difficulty: Enemy Damage (0-200), Damage Spread (0-50), Reinforcement Tokens (0-20),
   Tokens per Classified (0-4), Max Classified Tokens (0-40), Cold Exposure (0-400), Frostbite Damage (0-20, step 0.5).
-- **Per-enemy rows**, right after the enemy slots (`Overlay_738`): Damage: Meek, Mimic, Psycho, Husk, Watcher,
-  Stalker, Slug Queen, Apex Predator, Worm, Leech, Bat, Infected Dog, Infected Player, Playable Monster (0-500 %,
-  step 5). If `Overlay_738` is missing from the screen, they follow the knob rows instead, with one WARN.
+- **Other enemies** (story 16), right after the enemy slots (`Overlay_738`): one button each for the four enemies
+  without a card (Leech, Infected Dog, Infected Player, Playable Monster), opening the enemy popup (below); each
+  button's tooltip is that enemy's summary (`Damage 150%`, `Damage Default`). If `Overlay_738` is missing from the
+  screen, the row follows the knob rows instead, with one WARN. (Until story 16 the fourteen per-enemy rows sat here;
+  their settings are the popup's now, with the same keys.)
 - **Default** is an empty box. Its hint (and the slider) shows the value the screen's own Difficulty gives:
   Enemy Damage 100 / 50 / 25 / 17 and Cold Exposure 200 / 133 / 100 / 50 for Nightmare / Hard / Normal / Easy,
   Reinforcement Tokens 2 / 4 / 6 / 8 by Classified Minimum, Damage Spread 0, Frostbite Damage 1, every enemy 100,
@@ -248,25 +252,55 @@ On the create-world screen (START GAME, then CONFIGURE) the mod adds 21 rows tha
   A Default row follows the Difficulty and Classified Minimum pickers, a preset select and the screen's first state;
   a row with a value keeps it. Dragging or typing makes a row custom; clearing its box makes it Default again.
 - **The "?"** shows the game's own tooltip: what the knob does, its defaults per difficulty, its range, and
-  "Empty = follow Difficulty" (per-enemy rows: "Empty = 100"; Tokens per Classified: "Empty = 0 (the game gives
-  none)"; Max Classified Tokens: "Empty = no cap"). The eight rows with an Insta-kill box add "Insta-kill box:
-  unticked on every difficulty."
-- **Insta-kill boxes** (story 14): in the rows of the Meek, Mimic, Psycho, Husk, Watcher, Stalker, Slug Queen and
-  Apex Predator, after the slider, a text `Insta-kill` and a checkbox (core's `core.ui.text` and `core.ui.checkbox`
-  in the row; column weights slider 6, text 2, box 1). The box's tooltip says what ticked and unticked do. A click
-  writes the model (`ROWS change kill.<enemy>=1`, or `=default` when unticked), and an open or a preset select sets
-  every box from it. A preset saved before story 14 has every box unticked.
+  "Empty = follow Difficulty" (Tokens per Classified: "Empty = 0 (the game gives none)"; Max Classified Tokens:
+  "Empty = no cap").
 - **Values** live in the presets model (story 6): a slider change writes it (`ROWS change <key>=<value|default>
   rows=<what a capture would encode>`), and every change from outside (an open: all Default; a preset select) is
   pushed back into the sliders. Save, update and the session capture read the model as before; a slider change
   never writes the sidecar.
-- **How:** `Scripts/rows.lua` is the only file that calls `core.ui`. It declares the rows and sliders once per Lua
-  state at ready (`ROWS declared 21`) through `core.ui.row`, `core.ui.slider` and `core.ui.place`, and watches the
-  screen with `core.ui.game.watch("createServer")`; core rebuilds the rows on every open. The pickers are followed
+- **How:** `Scripts/rows.lua` declares the rows, sliders and buttons once per Lua state at ready (`ROWS declared 8`)
+  through `core.ui.row`, `core.ui.slider`, `core.ui.button` and `core.ui.place`, and watches the screen with
+  `core.ui.game.watch("createServer")`; core rebuilds the rows on every open. The pickers are followed
   through post-hooks on `MultipleSelectBox_6`'s and `MultipleSelectBox`'s `OnSelectionChanged` handlers
   (`presets.lua`), reading `Diffculty` and `Minium Classified` from the hook's context; an index outside 0..3 uses
   Normal with one WARN. No UObject is kept, every callback runs under `pcall`, and the dev core mode (`-PreCore`) adds
   no rows.
+
+## Enemy popup (story 16)
+
+The game's enemy cards on the create-world screen (the nine `EnemySlot_Button_C` and the Bat's `BatSlot_Button1_C`)
+are taken over through core's function interception (`core.fn`, core stories 43 and 48), and the per-enemy settings
+live in one popup:
+
+- **Hover a card:** the game's own enemy tooltip panel with the game's name, threat rating and ENABLED/DISABLED, and in
+  place of the game's description our summary (`Damage 150%` or `Damage Default`, plus ` · Insta-kill` when ticked)
+  and `Click for options`. It follows every change, a preset select and each open.
+- **Click a card** (mouse, or Enter / the gamepad's A on a focused card): the game's own toggle doesn't run; the popup
+  for that enemy opens instead (a core window over the create-world screen, core story 46). The four enemies without a
+  card (Leech, Infected Dog, Infected Player, Playable Monster) open it from the Other enemies row (mouse only until
+  core gives game-screen buttons a focus look).
+- **The popup:** the enemy's name; the game's own description, wrapped (cards only, read from the game in the
+  player's language when the popup opens; never copied into the mod or its log); **Enabled** (cards, the Leech and
+  the Playable Monster); **Damage** (0-500 %, step 5, empty = 100: the old row's slider, key `dmg.<enemy>`, same tooltip);
+  **Insta-kill** (story 14's box, key `kill.<enemy>`, only for the Meek, Mimic, Psycho, Husk, Watcher, Stalker, Slug
+  Queen and Apex Predator); BACK. Keys and gamepad: Up / Down between lines, Left / Right step the slider, Accept
+  ticks a box, Escape or B closes it, and focus goes back to the card that opened it.
+- **Enabled is the game's own state:** for a card, the card's own click event runs (through `core.fn.runOriginal`):
+  the game's safety check, its game-instance write and the card's redraw, so the game's presets and the session agree.
+  The game refuses to disable the last enemy besides the Worm; the box then shows the real state and the note "At least
+  one enemy besides the Worm must stay enabled." appears. The Leech and the Playable Monster use the screen's own
+  checkbox handlers ("Disable Leeches?", "Disable Playable Enemy?"). The Infected Dog and the Infected Player have no
+  Enabled box: the game has no on/off for them.
+- **Values** are the same presets model, sidecar and keys as before (`ROWS change dmg.<enemy>=...`,
+  `kill.<enemy>=...`); the game saves Enabled in its own presets.
+- **How:** `Scripts/cards.lua` installs, on every open of the screen, an `any` skip rule on both card classes' click
+  (its `onCall` opens the popup) and an exact `replace` rule on each card's `GetToolTipWidget` with core's enemy
+  tooltip as the value (12 rules; core allows 16 per mod), logging `CARDS opened cards=10 tips=10 ...`. It keeps the
+  cards and the screen as `core.ref` handles only (checked with `KismetSystemLibrary:IsValid` at each use, freed when
+  the screen closes). `Scripts/popup.lua` declares the window's elements once and fills them per enemy (`POPUP open
+  <enemy> ...`, `POPUP enabled ...`, `POPUP closed ...`); the window closes with the screen. A core without these
+  features: one WARN, the cards stay stock. A click in the second before the screen's first poll installs the rules
+  still toggles the card the game's way.
 
 ### Dev value source
 
@@ -388,7 +422,8 @@ all Default, and the baseline entries unchanged (`OK`/`FAIL`); a handler it can'
 DT6 preset behind. `check.ps1 -Scenario presets` needs the running checks, the menu world, the driver's PASS (no
 WHITEOUT line), after `BASELINE` exactly two `PRESETS save`, one `PRESETS update` and two `PRESETS delete` lines,
 `PRESETS select ... name=DT6-A knobs=all Default`, `PRESETS select none`, a `PRESETS open ... changed=true` after the
-stale line, and no ERROR or WARN.
+stale line, and no ERROR or WARN. Since story 16 Meek's Insta-kill box is the popup's: the driver presses Enter at the
+startup screen (core windows open over the title menu only) and opens Meek's popup by a Lua call of its card's click.
 
 ### Story 7 scenario (`run.ps1 -Scenario screen -Target vm`, the main menu only)
 
@@ -396,7 +431,7 @@ stale line, and no ERROR or WARN.
 anything is deployed), under `dumps\vm.lock`. The driver presses Enter at the startup screen, then opens the
 create-world screen ten times by real clicks on START GAME and Back. On each open it checks `VerticalBox_202`
 against the game's own order read in a `Construct` hook (`SCSNAP`, before core attaches anything): the seven knob
-rows at children 2-8 right after `Overlay_28`, the fourteen per-enemy rows right after `Overlay_738`, every game row
+rows at children 2-8 right after `Overlay_28`, the Other enemies row right after `Overlay_738` (story 16), every game row
 in its stock order, one widget per row, a new row widget, Enemy Damage empty with the hint 25 (`SCORDER`, `SCSTOCK`,
 `SCONE`, `SCNEW`; `SCTEN` sums the ten). On each of the ten opens it also clicks CONFIGURE, then the Difficulty
 picker's next arrow for real (Hard, Enemy Damage hint 50) and its previous arrow (Normal, 25), then CONFIRM and Back
@@ -411,7 +446,7 @@ Default Cold row follows DT7-A's Hard: hint 133; `SCPRESET`, `SCPRESETDIFF`; scr
 deleted, CONFIRM and Back, then one more real START GAME open whose Enemy Damage and Cold boxes are empty with
 Normal's hints 25 and 100 (`SCREOPEN`), and Back. `check.ps1 -Scenario screen -Target vm` needs the running checks,
 the driver's PASS, `SCTEN`, `SCPICKTEN` and `SCNEWROWS` (story 12's rows Default on the first open: Tokens per
-Classified empty with the hint 0, Max Classified Tokens empty with the hint "no cap" and its slider at 40), one `ROWS declared 21`, Enemy Damage's `ROWS change` lines in the order
+Classified empty with the hint 0, Max Classified Tokens empty with the hint "no cap" and its slider at 40), one `ROWS declared 8`, Enemy Damage's `ROWS change` lines in the order
 dragged value, 57, 200, default, 17, 40 (with `rows=enemyDamage=57` after 57: what a capture would encode),
 `ROWS change cold=150` and `ROWS change frostbite=2.5`, the Nightmare and Hard `ROWS follow` lines, one with
 `classified=1 ... revives=4`, the Easy one before the select and DT7-A's Hard one right after it, the `DT7-A` save
@@ -422,6 +457,13 @@ ERROR or WARN.
 and the final reopen; `check.ps1` all passed, the one soft check a `hud slow tick` WARN); screenshots
 `dumps/v8.2.3-build26601774/vm/sp-screen-rows.png`, `sp-screen-nightmare.png`, `sp-screen-preset.png`. `presets` re-run
 the same day on Nucleus 0.15.0: PASS (36 checks).
+Story 16 adds the popup's checks to `screen` (the POP lines; README "Enemy popup"; `check.ps1` needs every one, `CARDS
+opened cards=10 tips=10`, `ROWS change dmg.meek=150`, the refusal's `POPUP enabled stalker want=false result=refused
+now=true` and `POPUP closed meek (closed parent)`; screenshots `screen-tip`, `screen-popup`, `screen-refused`).
+**Status 2026-11-22 (story 16):** `screen` passed in the VM at 1280x720 on V8.2.3 build 26601774 with Nucleus 0.31.0
+(`END result=PASS checks=249 failures=0`; `check.ps1` all passed, the one soft check a `hud slow tick` WARN: opening
+the screen costs 15-28 ms in one poll tick, core's row attach plus the card takeover); `presets` PASS (53 checks) and
+`ready` (judged on the presets log) passed the same day.
 
 ### Story 8 scenarios (the epic's success checks)
 

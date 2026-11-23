@@ -3,42 +3,50 @@
 --   * pure data and functions, unit-tested without the game: LABELS and HELP per knob key (the labels are mod.json's,
 --     the ranges and steps knobs.lua's), ORDER (the screen's order) and defaults(diff, cm), the value each knob has
 --     on a difficulty (EDiffculty 0..3 = Nightmare, Hard, Normal, Easy; tokens follow Classified Minimum instead);
---   * the adapter (new): 21 game-style rows, each holding a slider with a number box, declared once per Lua state
---     through core's public UI (core.ui.row, core.ui.slider, core.ui.place; core 0.15.0); story 14 adds an
---     "Insta-kill" text and checkbox (core.ui.text, core.ui.checkbox) in the eight grabbing enemies' rows
---     (knobs.KILL_ROWS). It is the only file that calls core.ui. Core rebuilds the rows on every open of the screen.
--- The presets model (presets.lua, model.rows) is the only truth: a slider's or box's onChange writes it (a ticked box
--- is "kill.<row>" = 1, an unticked one Default), refresh() pushes it back into the sliders and boxes (after an open or
--- a preset select), follow(diff, cm) moves every Default slider (and its hint)
+--   * the adapter (new): seven game-style knob rows, each holding a slider with a number box, declared once per Lua
+--     state through core's public UI (core.ui.row, core.ui.slider, core.ui.place; core 0.15.0). Story 16: the
+--     fourteen per-enemy rows and their Insta-kill boxes moved into the popup (popup.lua, which writes the model through
+--     onChange below); in their place one Other enemies row with a button per enemy without a card (Leech, Infected
+--     Dog, Infected Player, Playable Monster), each opening the popup, its tooltip that enemy's summary. Core rebuilds
+--     the rows on every open of the screen.
+-- The presets model (presets.lua, model.rows) is the only truth: a slider's onChange writes it (and the popup's, a
+-- ticked box being "kill.<row>" = 1, an unticked one Default), refresh() pushes it back into the sliders (after an
+-- open or a preset select), follow(diff, cm) moves every Default slider (and its hint)
 -- to the screen's own Difficulty and Classified Minimum. Holds no UObject: opened(screen) reads the screen only
 -- during the call. Every callback runs under pcall with one log line per failure.
 local knobs = require("knobs")
 local env = require("env")
 local tokens = require("tokens")
+local cards = require("cards")
 
 local M = {}
 M.HOST, M.BOX, M.LIKE = "createServer", "VerticalBox_202", "Overlay_28"
 M.KNOB_AFTER = "Overlay_28"   -- the Difficulty row: the seven knob rows go right after it
-M.ENEMY_AFTER = "Overlay_738" -- the enemy slots: the fourteen per-enemy rows go right after them
+M.ENEMY_AFTER = "Overlay_738" -- the enemy slots: the Other enemies row goes right after them (story 16)
 M.NORMAL = 2                  -- an unknown difficulty index uses Normal
 M.MAX_HELP_LINES, M.MAX_HELP_BYTES, M.MAX_LABEL = 8, 512, 64
 M.NO_CAP, M.NO_CAP_AT = "no cap", 40 -- Max Classified Tokens' Default: its hint, and where its slider sits
 M.WALK_MAX, M.WALK_DEPTH = 1024, 16 -- the bounded walk for the enemy-slot anchor (about 263 widgets on V8.2.3)
 
 M.KNOB_KEYS = { "enemyDamage", "spread", "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" }
--- Every row in the screen's order: the seven knob rows, then the per-enemy rows (knobs.ROWS).
+-- Every slider row in the screen's order: the seven knob rows. Story 16: the fourteen per-enemy rows (and their
+-- Insta-kill boxes) moved into the popup (popup.lua), opened from the enemy cards and the Other enemies row.
 M.ORDER = {}
 for _, k in ipairs(M.KNOB_KEYS) do M.ORDER[#M.ORDER + 1] = k end
-for _, r in ipairs(knobs.ROWS) do M.ORDER[#M.ORDER + 1] = "dmg." .. r end
 M.IS_KNOB = {}
 for _, k in ipairs(M.KNOB_KEYS) do M.IS_KNOB[k] = true end
--- Story 14: the Insta-kill boxes, one per kill row ("kill.<row>", knobs.KILL_ROWS order), each in its "dmg.<row>" row.
+-- Story 14: the Insta-kill settings, one per kill row ("kill.<row>", knobs.KILL_ROWS order); story 16 shows them in the
+-- popup.
 M.KILL_KEYS = {}
 for _, r in ipairs(knobs.KILL_ROWS) do M.KILL_KEYS[#M.KILL_KEYS + 1] = "kill." .. r end
 M.KILL_TEXT = "Insta-kill"
--- The column weights in a row with a box (core's like-rows give every child Fill 1.0 otherwise).
-M.FILL = { slider = 6, text = 2, box = 1 }
 M.BOSS = { slugQueen = true, apex = true }
+-- Story 16: the Other enemies row (the four enemies without a card), one button each, right after the enemy slots.
+M.OTHER_ID, M.OTHER_LABEL = "r-other", "Other enemies"
+M.OTHER_HELP = table.concat({ "The enemies without a card above.",
+    "Click one for its options: its damage and, for the Leech and the Playable Monster, whether it spawns.",
+    "Click a card above for that enemy's options." }, "\n")
+M.ROWS_DECLARED = #M.ORDER + 1 -- the knob rows and the Other enemies row
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
 M.ENEMY = { meek = "Meek", mimic = "Mimic", psycho = "Psycho", husk = "Husk", watcher = "Watcher", stalker = "Stalker",
@@ -160,10 +168,11 @@ A.__index = A
 
 -- opts: ui (core.ui), model (presets' adapter: model.rows is read and written at each call), say(level, fmt, ...),
 -- warnOnce(key, fmt, ...), levels (screen -> diff, cm; presets.levels), hasAnchor (screen, name -> true | false | nil;
--- the bounded walk below by default).
+-- the bounded walk below by default), onOther(key) (story 16: an Other enemies button was clicked; opens the popup),
+-- onOpened(screen) (story 16: after each opened, for the cards).
 function M.new(opts)
-    return setmetatable({ o = opts, ui = opts.ui, model = opts.model, rowH = {}, sliderH = {}, boxH = {}, declared = false,
-                          enemyAt = M.ENEMY_AFTER, diff = nil, cm = nil }, A)
+    return setmetatable({ o = opts, ui = opts.ui, model = opts.model, rowH = {}, sliderH = {}, otherH = {}, otherTip = {},
+                          declared = false, enemyAt = M.ENEMY_AFTER, diff = nil, cm = nil }, A)
 end
 
 function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
@@ -181,11 +190,8 @@ function A:onChange(key, v)
     self:say("info", "ROWS change %s=%s rows=%s", key, v == nil and "default" or num(v), knobs.encode(self.model.rows))
 end
 
--- A box's model value: ticked = 1, unticked = nil (Default).
-local function ticked(v) return v == 1 end
-
--- Declares the 21 rows and sliders once per Lua state (core rebuilds them on every open), and in the eight kill rows
--- the Insta-kill text and box (story 14). Returns true when all were declared; a failure is one ERROR line and the
+-- Declares the seven knob rows and sliders once per Lua state (core rebuilds them on every open), then story 16's
+-- Other enemies row with its four buttons. Returns true when all were declared; a failure is one ERROR line and the
 -- rows declared so far stay.
 function A:declare()
     if self.declared then return true end
@@ -196,35 +202,56 @@ function A:declare()
         local k = knobs.BY_KEY[key]
         local ok, err = pcall(function()
             local rh = U.row.create{ id = "r-" .. key, like = M.LIKE, label = M.LABELS[key], help = M.HELP[key],
-                                     place = intent(M.IS_KNOB[key] and M.KNOB_AFTER or M.ENEMY_AFTER) }
+                                     place = intent(M.KNOB_AFTER) }
             self.rowH[key] = rh
-            local enemy = key:match("^dmg%.(.+)$")
-            local box = enemy and knobs.IS_KILL_ROW[enemy] and ("kill." .. enemy) or nil
             self.sliderH[key] = U.slider.create{ id = "s-" .. key, min = k.min, max = k.max, step = k.step,
                 value = self.model.rows[key], defaultValue = defs[key], hint = M.hint(key, defs[key]),
-                onChange = function(_, v) self:onChange(key, v) end, place = { row = rh, fill = box and M.FILL.slider or nil } }
-            if box then
-                U.text.create{ id = "t-" .. box, text = M.KILL_TEXT, place = { row = rh, fill = M.FILL.text } }
-                self.boxH[box] = U.checkbox.create{ id = "c-" .. box, checked = ticked(self.model.rows[box]),
-                    tooltip = M.KILL_TIP[box], onChange = function(_, c) self:onChange(box, c == true and 1 or nil) end,
-                    place = { row = rh, fill = M.FILL.box } }
-            end
+                onChange = function(_, v) self:onChange(key, v) end, place = { row = rh } }
         end)
         if not ok then self:say("error", "ROWS %s could not be declared: %s", key, tostring(err)) return false end
     end
-    self:say("info", "ROWS declared %d", #M.ORDER)
+    if not self:declareOther() then return false end
+    self:say("info", "ROWS declared %d", M.ROWS_DECLARED)
     return true
 end
 
--- Every slider shows the model's value (nil: Default), every box whether it is ticked.
-function A:refresh()
-    for _, key in ipairs(M.KILL_KEYS) do
-        local h = self.boxH[key]
-        if h then
-            local ok, err = pcall(self.ui.checkbox.set, h, ticked(self.model.rows[key]))
-            if not ok then self.o.warnOnce("rows-set-" .. key, "ROWS %s could not be set: %s", key, tostring(err)) end
+-- Story 16: the Other enemies row (a game-style row right after the enemy slots) and one button per enemy without a
+-- card, each opening the popup (opts.onOther) and showing that enemy's summary as its tooltip.
+function A:declareOther()
+    local U = self.ui
+    local ok, err = pcall(function()
+        local rh = U.row.create{ id = M.OTHER_ID, like = M.LIKE, label = M.OTHER_LABEL, help = M.OTHER_HELP,
+                                 place = intent(self.enemyAt) }
+        self.rowH.other = rh
+        for _, key in ipairs(cards.OTHER) do
+            local tip = cards.summary(self.model.rows, key)
+            self.otherH[key] = U.button.create{ id = "b-" .. key, label = M.ENEMY[key], tooltip = tip, place = { row = rh },
+                onClick = function()
+                    local okC, errC = pcall(function() if self.o.onOther then self.o.onOther(key) end end)
+                    if not okC then self:say("error", "ROWS %s button failed: %s", key, tostring(errC)) end
+                end }
+            self.otherTip[key] = tip
+        end
+    end)
+    if not ok then self:say("error", "ROWS %s could not be declared: %s", M.OTHER_ID, tostring(err)) return false end
+    return true
+end
+
+-- Story 16: each Other enemies button's tooltip shows its enemy's summary now (only a changed one is set).
+function A:refreshOther()
+    for _, key in ipairs(cards.OTHER) do
+        local h = self.otherH[key]
+        local tip = cards.summary(self.model.rows, key)
+        if h and tip ~= self.otherTip[key] then
+            local ok, err = pcall(self.ui.button.setTooltip, h, tip)
+            if ok then self.otherTip[key] = tip
+            else self.o.warnOnce("rows-other-" .. key, "ROWS the %s button's tooltip could not be set: %s", key, tostring(err)) end
         end
     end
+end
+
+-- Every slider shows the model's value (nil: Default).
+function A:refresh()
     for _, key in ipairs(M.ORDER) do
         local h = self.sliderH[key]
         if h then
@@ -258,6 +285,7 @@ end
 function A:sync(diff, cm)
     self:refresh()
     self:follow(diff, cm)
+    self:refreshOther()
 end
 
 -- ---------------------------------------------------------------- the screen (read during the call only)
@@ -304,23 +332,21 @@ function M.hasNamed(screen, name)
     return false
 end
 
--- The game.watch callback's opened: the enemy-slot anchor checked (missing: the per-enemy rows follow the knob rows,
--- one WARN per Lua state), then every Default slider follows the screen's Difficulty and Classified Minimum.
+-- The game.watch callback's opened: the enemy-slot anchor checked (missing: the Other enemies row follows the knob
+-- rows, one WARN per Lua state), then every Default slider follows the screen's Difficulty and Classified Minimum.
 function A:opened(screen)
     local has = self.o.hasAnchor or M.hasNamed
     local okA, found = pcall(has, screen, M.ENEMY_AFTER)
     if okA and found ~= nil then
         local want = found and M.ENEMY_AFTER or M.KNOB_AFTER
         if not found then
-            self.o.warnOnce("rows-anchor", "ROWS %s is missing from the create-world screen; the per-enemy rows follow the knob rows", M.ENEMY_AFTER)
+            self.o.warnOnce("rows-anchor", "ROWS %s is missing from the create-world screen; the Other enemies row follows the knob rows", M.ENEMY_AFTER)
         end
         if want ~= self.enemyAt then
-            for _, r in ipairs(knobs.ROWS) do
-                local h = self.rowH["dmg." .. r]
-                if h then
-                    local ok, err = pcall(self.ui.place, h, intent(want))
-                    if not ok then self.o.warnOnce("rows-place", "ROWS the per-enemy rows could not be moved: %s", tostring(err)) end
-                end
+            local h = self.rowH.other
+            if h then
+                local ok, err = pcall(self.ui.place, h, intent(want))
+                if not ok then self.o.warnOnce("rows-place", "ROWS the Other enemies row could not be moved: %s", tostring(err)) end
             end
             self.enemyAt = want
         end
@@ -331,14 +357,24 @@ function A:opened(screen)
     self:follow(diff, cm)
 end
 
--- Watches the create-world screen (once per Lua state): each opened runs opened(screen) under pcall. Returns true
--- when the watcher is registered; a failure is one ERROR line.
+-- Watches the create-world screen (once per Lua state): each opened runs opened(screen) under pcall, then story 16's
+-- opts.onOpened(screen) (the cards); closed and lost go to opts.onClosed(event). Returns true when the watcher is
+-- registered; a failure is one ERROR line.
 function A:watch()
     if self.watching then return true end
     local ok, err = pcall(function() return self.ui.game.watch(M.HOST, function(screen, info)
-        if type(info) ~= "table" or info.event ~= "opened" then return end
-        local okO, errO = pcall(self.opened, self, screen)
-        if not okO then self:say("error", "ROWS opened failed: %s", tostring(errO)) end
+        if type(info) ~= "table" then return end
+        if info.event == "opened" then
+            local okO, errO = pcall(self.opened, self, screen)
+            if not okO then self:say("error", "ROWS opened failed: %s", tostring(errO)) end
+            if self.o.onOpened then
+                local okC, errC = pcall(self.o.onOpened, screen)
+                if not okC then self:say("error", "CARDS opened failed: %s", tostring(errC)) end
+            end
+        elseif (info.event == "closed" or info.event == "lost") and self.o.onClosed then
+            local okC, errC = pcall(self.o.onClosed, info.event)
+            if not okC then self:say("error", "CARDS %s failed: %s", tostring(info.event), tostring(errC)) end
+        end
     end) end)
     if not ok then
         self:say("error", "ROWS could not watch the create-world screen: %s; the rows don't follow its first state", tostring(err))

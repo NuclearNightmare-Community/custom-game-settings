@@ -77,7 +77,7 @@
   Story 7 (run.ps1 -Scenario screen -Target vm, the main menu only, real input):
     screen          everything 'ready' needs, the driver's END result=PASS with no driver FAIL line, its SCTEN line (ten
                     opens, the rows in order) and SCPICKTEN (the Difficulty picker changed by real clicks on every open);
-                    exactly one "ROWS declared 21" and SCNEWROWS (story 12's rows Default: hints 0 and "no cap"); Enemy Damage's "ROWS change" lines in the order dragged value (the
+                    exactly one "ROWS declared 8" (story 16: the knob rows and Other enemies) and SCNEWROWS (story 12's rows Default: hints 0 and "no cap"); Enemy Damage's "ROWS change" lines in the order dragged value (the
                     driver's SCDRAG), 57, 200, default, 17, 40, with the model text "rows=enemyDamage=57" after 57 (what a
                     capture would encode); "ROWS change cold=150"; "ROWS change frostbite=2.5" (2.3 typed, step 0.5) and
                     SCSTEP; a ROWS follow line for Nightmare (enemyDamage=100 cold=200) and one for Hard (50, 133); a
@@ -86,8 +86,14 @@
                     right after the select the next ROWS follow line is DT7-A's Hard (difficulty=1 classified=1
                     enemyDamage=50 cold=133 revives=4) with SCPRESETDIFF; the DT7-A save and select with enemyDamage=17,
                     a None select; SCREOPEN (a new open starts Default on Normal); no MATCH start, no ERROR and no WARN.
-                    Story 14: SCBOXES (a box in the eight kill rows only) and "ROWS change kill.meek=1" (a real click on
-                    Meek's box), and DT7-A saved and selected with kill.meek=1.
+                    Story 14: "ROWS change kill.meek=1" (a real click on Meek's box, in the popup since story 16), and
+                    DT7-A saved and selected with kill.meek=1.
+                    Story 16 (the popup): "CARDS opened cards=10 tips=10", POPHOVER (a real hover: the game's enemy
+                    panel with our values), POPCLICK, POPFOCUS and POPFILL (a real click opens Meek's popup, no toggle,
+                    focus on Enabled), POPENABLE, both POPDMG lines and "ROWS change dmg.meek=150", POPKILL, the three
+                    POPCLOSE lines (Escape and BACK give focus to the card; Enter there reopens it), both POPREFUSE
+                    lines with "POPUP enabled stalker want=false result=refused now=true", POPOTHERROW, both POPOTHER
+                    lines, POPBAT, POPPRESET, POPLEFT, POPPARENT and "POPUP closed meek (closed parent)".
   Story 8 (the epic's success checks):
     spread          Normal, Damage Spread 20: at least 200 Meek HIT lines (kind hit, or survivable on the real-attack route:
                     rolled is the roll either way), every one scaled=25; their rolled values have mean 25 +- 1, sample
@@ -305,7 +311,7 @@ $expect['presets'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ 
 $screenNotShown = ($Scenario -eq 'screen') -and @($lines | Where-Object { $_ -match "\[$D\] END result=NOTSHOWN " }).Count -gt 0 -and
     @($lines | Where-Object { $_ -match "\[$D\] FAIL " }).Count -eq 0
 $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -notmatch 'WHITEOUT' }) + @(
-    "#1|\[$C\] ROWS declared 21\s*$"
+    "#1|\[$C\] ROWS declared 8\s*$"
     "!\[$C\] MATCH start "
     "\[$D\] OK SCTEN "
     "\[$D\] OK SCNEWROWS "
@@ -329,8 +335,7 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$C\] PRESETS select none \(rows unchanged\)\s*$"
     "\[$C\] PRESETS select index=\d+ name=DT7-A knobs=enemyDamage=17( \S+)*\s*$"
     "\[$D\] OK SCPRESET "
-    # Story 14: the boxes, Meek's clicked for real, DT7-A saved and selected with it.
-    "\[$D\] OK SCBOXES "
+    # Story 14: Meek's box clicked for real (in the popup since story 16), DT7-A saved and selected with it.
     "#1|\[$C\] ROWS change kill\.meek=1 rows=\S*kill\.meek=1\S*\s*$"
     "\[$C\] PRESETS save index=\d+ name=DT7-A knobs=enemyDamage=17 (\S+ )*kill\.meek=1\s*$"
     "\[$C\] PRESETS select index=\d+ name=DT7-A knobs=enemyDamage=17 (\S+ )*kill\.meek=1\s*$"
@@ -340,6 +345,31 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK KILLBOX meek ticked=true after=click \(want true\)\s*$"
     "\[$D\] OK KILLBOX meek ticked=true after=select \(want true\)\s*$"
     "\[$D\] OK KILLBOX meek ticked=false after=reopen \(want false\)\s*$"
+    # Story 16: the enemy cards and the popup.
+    "\[$C\] CARDS opened cards=10 tips=10 "
+    "\[$D\] OK POPHOVER "
+    "\[$D\] OK POPCLICK "
+    "\[$D\] OK POPFOCUS "
+    "\[$D\] OK POPFILL "
+    "\[$D\] OK POPENABLE "
+    "\[$D\] OK POPDMG a real drag"
+    "\[$D\] OK POPDMG 150 typed"
+    "\[$C\] ROWS change dmg\.meek=150 rows=\S*dmg\.meek=150\S*\s*$"
+    "\[$D\] OK POPKILL "
+    "\[$D\] OK POPCLOSE Escape"
+    "\[$D\] OK POPCLOSE Enter"
+    "\[$D\] OK POPCLOSE BACK"
+    "\[$D\] OK POPREFUSE Stalker, the last"
+    "\[$C\] POPUP enabled stalker want=false result=refused now=true\s*$"
+    "\[$D\] OK POPREFUSE every card"
+    "\[$D\] OK POPOTHERROW "
+    "\[$D\] OK POPOTHER Leech's popup"
+    "\[$D\] OK POPOTHER Leech's Enabled"
+    "\[$D\] OK POPBAT "
+    "\[$D\] OK POPPRESET "
+    "\[$D\] OK POPLEFT "
+    "\[$D\] OK POPPARENT "
+    "\[$C\] POPUP closed meek \(closed parent\)\s*$"
 ) })
 
 # Each launch's not-shown comes from its own log: a launch 2 NOTSHOWN never excuses launch 1's required lines.

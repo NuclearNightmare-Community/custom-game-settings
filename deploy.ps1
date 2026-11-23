@@ -6,7 +6,7 @@
   mod.json has id nucleus, and its version satisfies CustomGameSettings' dependsOn (^ rules, deploy-lib.ps1). -Force installs
   anyway with a warning, for the failure scenarios (CustomGameSettings' own runtime check then has to catch it).
   Installs ue4ss/Mods/CustomGameSettings/{mod.json, Scripts/main.lua, world.lua, knobs.lua, damage.lua, hits.lua, env.lua,
-  tokens.lua, net.lua, presets.lua, sidecar.lua, rows.lua} and writes "CustomGameSettings : 1" into mods.txt right below Nucleus's line and above "Keybinds : 1", moving
+  tokens.lua, net.lua, presets.lua, sidecar.lua, rows.lua, cards.lua, popup.lua} and writes "CustomGameSettings : 1" into mods.txt right below Nucleus's line and above "Keybinds : 1", moving
   it there if it was elsewhere. Never writes outside Mods/CustomGameSettings, Mods/CustomGameSettingsDriver and their mods.txt lines,
   and never bundles any of core's files. Story 2's test drivers (DifficultyProbe, DifficultyPair) are left alone.
   -Test writes Scripts/dev.lua (return { debug = true }): CustomGameSettings' DEBUG lines, which check.ps1 reads.
@@ -66,7 +66,7 @@ $here     = $PSScriptRoot
 $manifest = Get-Content (Join-Path $here 'mod.json') -Raw | ConvertFrom-Json
 $name     = $manifest.name
 if ("$name" -notmatch '^[A-Za-z][A-Za-z0-9_-]*$') { throw "mod.json's name '$name' is not a plain name; refusing to deploy" }
-$files    = 'main.lua', 'world.lua', 'knobs.lua', 'damage.lua', 'hits.lua', 'env.lua', 'tokens.lua', 'net.lua', 'presets.lua', 'sidecar.lua', 'rows.lua'
+$files    = 'main.lua', 'world.lua', 'knobs.lua', 'damage.lua', 'hits.lua', 'env.lua', 'tokens.lua', 'net.lua', 'presets.lua', 'sidecar.lua', 'rows.lua', 'cards.lua', 'popup.lua'
 $driver   = "${name}Driver"
 # The knobs each driver scenario needs (test/CustomGameSettingsDriver); -Knobs overrides them.
 $ScenarioKnobs = @{ 'scaled' = 'enemyDamage=17'; 'flip' = 'enemyDamage=25'; 'per-enemy' = 'dmg.stalker=200'; 'default' = ''; 'clash' = 'enemyDamage=17'

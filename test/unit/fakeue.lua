@@ -271,11 +271,17 @@ end
 -- once when it changed. U.open(screen) is the watcher's opened. U.fails[name] = true makes that function raise.
 -- Story 14: text.create and checkbox.create / get / set in a row (U.texts, U.boxes by id); set never calls onChange,
 -- U.click(id) is a real click (toggle, then onChange(h, checked) once).
+-- Story 16: button.create / setTooltip (U.buttons; U.press(id) is a real click), row.setVisible, text.set /
+-- setVisible, the controls' setVisible / setTooltip, and screen.open / isOpen / close / watch (U.windows by id; open
+-- needs U.gameOpen, as core needs the createServer screen open, and records each open's options in U.opens; U.fails
+-- ["screen.open"] can be a string, the error's text). Elements on a window (place = { screen = ... }) are allowed.
 function F.ui()
-    local U = { rows = {}, sliders = {}, texts = {}, boxes = {}, order = {}, calls = {}, watchers = {}, fails = {}, placed = {} }
+    local U = { rows = {}, sliders = {}, texts = {}, boxes = {}, buttons = {}, order = {}, calls = {}, watchers = {}, fails = {},
+                placed = {}, windows = {}, opens = {}, screenWatchers = {}, gameOpen = true }
     local function call(name, ...)
         U.calls[#U.calls + 1] = name
-        if U.fails[name] then error("nucleus.ui." .. name .. ": boom", 0) end
+        local f = U.fails[name]
+        if f then error(type(f) == "string" and f or ("nucleus.ui." .. name .. ": boom"), 0) end
     end
     local function snap(s, v)
         if v == nil then return nil end
@@ -283,24 +289,28 @@ function F.ui()
         local k = math.floor((v - s.min) / s.step + 0.5)
         return tonumber(string.format("%.10g", s.min + k * s.step))
     end
+    local function onScreen(o) return o.place and o.place.screen ~= nil end
+    local function inRow(o) return o.place and o.place.row and o.place.row.kind == "row" end
     U.row = {
         create = function(o)
             call("row.create", o)
-            assert(type(o.id) == "string" and o.like and o.place and o.place.host == "createServer", "row.create: id, like, place")
+            assert(type(o.id) == "string" and o.place and ((o.like and o.place.host == "createServer") or (not o.like and onScreen(o))),
+                "row.create: id, like and place on createServer, or place on a window")
             assert(U.rows[o.id] == nil, "row.create: one declare per id")
-            local h = { kind = "row", id = o.id, opts = o, place = o.place }
+            local h = { kind = "row", id = o.id, opts = o, place = o.place, visible = true }
             U.rows[o.id] = h
             U.order[#U.order + 1] = o.id
             return h
         end,
+        setVisible = function(h, v) call("row.setVisible") assert(type(v) == "boolean", "row.setVisible: a boolean") h.visible = v end,
     }
     U.slider = {
         create = function(o)
             call("slider.create", o)
-            assert(type(o.onChange) == "function" and o.place and o.place.row and o.place.row.kind == "row", "slider.create: onChange, place = { row }")
+            assert(type(o.onChange) == "function" and inRow(o), "slider.create: onChange, place = { row }")
             assert(U.sliders[o.id] == nil, "slider.create: one declare per id")
             local h = { kind = "slider", id = o.id, min = o.min, max = o.max, step = o.step, default = o.defaultValue,
-                        hint = o.hint, onChange = o.onChange, row = o.place.row, fill = o.place.fill }
+                        hint = o.hint, onChange = o.onChange, row = o.place.row, fill = o.place.fill, tooltip = o.tooltip }
             h.value = snap(h, o.value)
             U.sliders[o.id] = h
             return h
@@ -308,30 +318,70 @@ function F.ui()
         get = function(h) call("slider.get") return h.value end,
         set = function(h, v) call("slider.set") h.value = snap(h, v) end,
         setDefault = function(h, d, hint) call("slider.setDefault") h.default, h.hint = snap(h, d), hint end,
+        setTooltip = function(h, t) call("slider.setTooltip") h.tooltip = t end,
     }
     U.text = {
         create = function(o)
             call("text.create", o)
-            assert(type(o.id) == "string" and o.place and o.place.row and o.place.row.kind == "row", "text.create: id, place = { row }")
+            assert(type(o.id) == "string" and (inRow(o) or onScreen(o)), "text.create: id, place = { row } or on a window")
             assert(U.texts[o.id] == nil, "text.create: one declare per id")
-            local h = { kind = "text", id = o.id, text = o.text, row = o.place.row, fill = o.place.fill }
+            local h = { kind = "text", id = o.id, text = o.text, row = o.place.row, fill = o.place.fill, wrap = o.wrap,
+                        style = o.style, visible = true }
             U.texts[o.id] = h
             return h
         end,
+        set = function(h, t) call("text.set") h.text = t end,
+        setVisible = function(h, v) call("text.setVisible") assert(type(v) == "boolean", "text.setVisible: a boolean") h.visible = v end,
     }
     U.checkbox = {
         create = function(o)
             call("checkbox.create", o)
-            assert(type(o.onChange) == "function" and o.place and o.place.row and o.place.row.kind == "row", "checkbox.create: onChange, place = { row }")
+            assert(type(o.onChange) == "function" and inRow(o), "checkbox.create: onChange, place = { row }")
             assert(o.checked == nil or type(o.checked) == "boolean", "checkbox.create: checked is a boolean")
             assert(U.boxes[o.id] == nil, "checkbox.create: one declare per id")
             local h = { kind = "checkbox", id = o.id, checked = o.checked == true, tooltip = o.tooltip, onChange = o.onChange,
-                        row = o.place.row, fill = o.place.fill }
+                        row = o.place.row, fill = o.place.fill, visible = true }
             U.boxes[o.id] = h
             return h
         end,
         get = function(h) call("checkbox.get") return h.checked end,
         set = function(h, c) call("checkbox.set") assert(type(c) == "boolean", "checkbox.set: a boolean") h.checked = c end,
+        setTooltip = function(h, t) call("checkbox.setTooltip") h.tooltip = t end,
+        setVisible = function(h, v) call("checkbox.setVisible") h.visible = v end,
+    }
+    U.button = {
+        create = function(o)
+            call("button.create", o)
+            assert(type(o.onClick) == "function" and o.place, "button.create: onClick, place")
+            assert(U.buttons[o.id] == nil, "button.create: one declare per id")
+            local h = { kind = "button", id = o.id, label = o.label, tooltip = o.tooltip, onClick = o.onClick, row = o.place.row }
+            U.buttons[o.id] = h
+            return h
+        end,
+        setTooltip = function(h, t) call("button.setTooltip") h.tooltip = t end,
+    }
+    function U.press(id) local h = U.buttons[id] h.onClick(h) end
+    U.screen = {
+        open = function(o)
+            call("screen.open", o)
+            assert(type(o) == "table" and type(o.id) == "string", "screen.open: { id }")
+            if o.over and not U.gameOpen then error("nucleus.ui.screen.open: the " .. o.over .. " screen is not open (a window over it opens only while it is)", 0) end
+            U.opens[#U.opens + 1] = o
+            local w = U.windows[o.id]
+            if w and w.open then return w.handle end
+            if not w then w = { handle = { kind = "window", id = o.id } } U.windows[o.id] = w end
+            w.open = true
+            for _, s in ipairs(U.screenWatchers) do s(w.handle, { event = "opened", id = o.id, reason = "screen.open" }) end
+            return w.handle
+        end,
+        isOpen = function(h) local w = U.windows[h.id] return w ~= nil and w.open == true end,
+        close = function(h, reason)
+            local w = U.windows[h.id]
+            if not (w and w.open) then return end
+            w.open = false
+            for _, s in ipairs(U.screenWatchers) do s(w.handle, { event = "closed", id = h.id, reason = reason or "api" }) end
+        end,
+        watch = function(fn) call("screen.watch") U.screenWatchers[#U.screenWatchers + 1] = fn return #U.screenWatchers end,
     }
     function U.click(id)
         local h = U.boxes[id]
@@ -368,6 +418,184 @@ function F.tree(names, d, cm)
     for i, n in ipairs(names) do kids[i] = w(n) end
     local box = w("VerticalBox_202", kids)
     return { WidgetTree = { RootWidget = w("CanvasPanel_21", { w("Overlay_0", { box }) }) }, Diffculty = d or 2, ["Minium Classified"] = cm or 2 }
+end
+
+-- Story 16: a fake core.fn (core stories 43 and 48) and core's handles. Fn.rules[id] = { fn, target, action, value,
+-- onCall, suspended, applied }; the same (fn, target) keeps its id. runOriginal suspends the rule around f. enemyTooltip
+-- returns a tip (a table with the four fields, set and free). Fn.skip(path, obj) and Fn.replace(path, obj) are what a
+-- card asks before it runs (an applied skip queues onCall in Fn.queued; Fn.deliver() runs them, as the next frame).
+-- Fn.fails[op] = true makes that op raise. Handles: Fn.ref(obj) -> { obj }, Fn.deref(h) (nil once the object is
+-- _gone or the handle freed), Fn.free(h) (counted in Fn.freed), Fn.alive(obj).
+function F.fn()
+    local Fn = { rules = {}, nextId = 0, queued = {}, freed = 0, refs = 0, tips = {}, fails = {} }
+    local function fail(op) if Fn.fails[op] then error("fn." .. op .. ": boom", 0) end end
+    function Fn.intercept(o)
+        fail("intercept")
+        assert(type(o) == "table" and type(o.fn) == "string" and (o.action == "skip" or o.action == "replace"), "intercept: fn, action")
+        if o.target ~= nil then assert(not o.target._gone, "fn.intercept: target is not a live object") end
+        for id, r in pairs(Fn.rules) do
+            if r.fn == o.fn and r.target == o.target then
+                r.action, r.value, r.onCall = o.action, o.value, o.onCall
+                return id
+            end
+        end
+        -- core's cap: 16 rules per mod; a rule on a target ends only once the target is gone (core prunes at install)
+        local n = 0
+        for id, r in pairs(Fn.rules) do
+            if r.target ~= nil and r.target._gc then Fn.rules[id] = nil else n = n + 1 end
+        end
+        if n >= 16 then error("fn.intercept: CustomGameSettings has too many rules (16 per mod); release some with Nucleus_FnRelease", 0) end
+        Fn.nextId = Fn.nextId + 1
+        Fn.rules[Fn.nextId] = { fn = o.fn, target = o.target, action = o.action, value = o.value, onCall = o.onCall, applied = 0 }
+        return Fn.nextId
+    end
+    function Fn.release(id) local had = Fn.rules[id] ~= nil Fn.rules[id] = nil return had end
+    function Fn.runOriginal(id, f, ...)
+        fail("runOriginal")
+        local r = Fn.rules[id]
+        if not r then error("fn.runOriginal: no rule " .. tostring(id), 0) end
+        r.suspended = true
+        local res = table.pack(pcall(f, ...))
+        r.suspended = false
+        if not res[1] then error(res[2], 0) end
+        return table.unpack(res, 2, res.n)
+    end
+    local function ruleFor(path, obj)
+        local any
+        for _, r in pairs(Fn.rules) do
+            if r.fn == path then
+                if r.target == obj then return r end
+                if r.target == nil then any = r end
+            end
+        end
+        return any
+    end
+    function Fn.skip(path, obj)
+        local r = ruleFor(path, obj)
+        if not r or r.suspended or r.action ~= "skip" then return false end
+        r.applied = r.applied + 1
+        if r.onCall then Fn.queued[#Fn.queued + 1] = { fn = r.onCall, obj = obj } end
+        return true
+    end
+    function Fn.replace(path, obj)
+        local r = ruleFor(path, obj)
+        if not r or r.suspended or r.action ~= "replace" then return nil end
+        r.applied = r.applied + 1
+        return r.value
+    end
+    function Fn.deliver()
+        local q = Fn.queued
+        Fn.queued = {}
+        for _, e in ipairs(q) do if not e.obj._gone then e.fn(e.obj) end end
+        return #q
+    end
+    function Fn.enemyTooltip(v)
+        fail("enemyTooltip")
+        local tip = { name = "", threat = 2, status = true, text = "" }
+        function tip:set(t)
+            fail("set")
+            if self.freed then error("fn.set: tip is a freed tip", 0) end
+            for k, x in pairs(t) do self[k] = x end
+        end
+        function tip:free() self.freed = true end
+        tip:set(v or {})
+        Fn.tips[#Fn.tips + 1] = tip
+        return tip
+    end
+    function Fn.ref(obj)
+        fail("ref")
+        assert(type(obj) == "table", "ref: an object")
+        Fn.refs = Fn.refs + 1
+        return { obj = obj }
+    end
+    function Fn.deref(h) if h == nil or h.freed or h.obj._gone then return nil end return h.obj end
+    function Fn.free(h) if h and not h.freed then h.freed = true Fn.freed = Fn.freed + 1 end end
+    function Fn.alive(obj) return obj ~= nil and not obj._gone end
+    -- Handles not yet freed.
+    function Fn.live() return Fn.refs - Fn.freed end
+    return Fn
+end
+
+-- Story 16: the create-world screen's cards (CreateServer_C.EnemySlotButtons by EnemyType 0..8, then BatSlot) and its
+-- Leech and Playable Monster checkboxes, behaving like the game's (EnemySlot_Button_C.cpp, BatSlot_Button1_C.cpp,
+-- V8.2.3): a card's click toggles Available (and the game instance's entry, K.gi), refused for the last enabled enemy
+-- besides the Worm; the Bat toggles DisableBats with no refusal. Fn (F.fn()) intercepts the click and the tooltip like
+-- core does. Each card's tooltip panel has the game's Name, Diffculty, Description and Status (test strings only).
+-- K.available = { [type] = bool } (default: the game instance's defaults, Slug Queen and Apex off), K.order: the
+-- EnemyType of each array entry (default 0..8). Returns K with K.screen (the fake CreateServer_C), K.card(type), K.bat,
+-- K.clicks (the click events that ran) and K.gi ({ [type] = bool }, disableBats).
+function F.cards(Fn, o)
+    o = o or {}
+    local CLICK = "BndEvt__EnemySlot_Button_Button_48_K2Node_ComponentBoundEvent_0_OnButtonClickedEvent__DelegateSignature"
+    local ES = "/Game/Graphics/MainMenu/EnemySelect/EnemySlot_Button.EnemySlot_Button_C"
+    local BS = "/Game/Graphics/MainMenu/EnemySelect/BatSlot_Button1.BatSlot_Button1_C"
+    local K = { gi = {}, disableBats = true, clicks = 0, tipCalls = 0, byType = {} }
+    local defaults = { [0] = true, [1] = false, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = false }
+    for t = 0, 8 do K.gi[t] = (o.available and o.available[t] ~= nil) and o.available[t] or defaults[t] end
+    local function tipOf(name, threat, desc, status)
+        return { Name = fstr(name), Diffculty = threat, Description = fstr(desc), Status = status }
+    end
+    local function newCard(t)
+        local c = { EnemyType = t, Available = K.gi[t] }
+        c.IsValid = function() return not c._gone end
+        c[CLICK] = function(self)
+            if Fn.skip(ES .. ":" .. CLICK, self) then return end
+            K.clicks = K.clicks + 1
+            if self.Available then
+                local other = false
+                for u = 0, 8 do if u ~= self.EnemyType and u ~= 7 and K.gi[u] then other = true end end
+                if not other then return end -- SafetyCheck: the last enemy besides the Worm stays
+            end
+            K.gi[self.EnemyType] = not K.gi[self.EnemyType]
+            self.Available = K.gi[self.EnemyType]
+        end
+        c.GetToolTipWidget = function(self)
+            local v = Fn.replace(ES .. ":GetToolTipWidget", self)
+            if v ~= nil then return v end
+            K.tipCalls = K.tipCalls + 1
+            return tipOf("ENEMY" .. self.EnemyType, self.EnemyType % 4, "Game description " .. self.EnemyType, self.Available)
+        end
+        return c
+    end
+    local list = {}
+    for _, t in ipairs(o.order or { 0, 1, 2, 3, 4, 5, 6, 7, 8 }) do
+        local c = newCard(t)
+        list[#list + 1] = c
+        K.byType[t] = c
+    end
+    local bat = { EnemyType = 0, Available = not K.disableBats }
+    bat.IsValid = function() return not bat._gone end
+    bat[CLICK] = function(self)
+        if Fn.skip(BS .. ":" .. CLICK, self) then return end
+        K.clicks = K.clicks + 1
+        K.disableBats = not K.disableBats
+        self.Available = not K.disableBats
+    end
+    bat.GetToolTipWidget = function(self)
+        local v = Fn.replace(BS .. ":GetToolTipWidget", self)
+        if v ~= nil then return v end
+        K.tipCalls = K.tipCalls + 1
+        return tipOf("THE BAT", 1, "Game description bat", self.Available)
+    end
+    K.bat = bat
+    function K.card(t) return K.byType[t] end
+    local arr = setmetatable({ GetArrayNum = function() return #list end }, { __index = function(_, i) return list[i] end })
+    local S = { EnemySlotButtons = arr, BatSlot = not o.noBat and bat or nil, DisableLeeches = true, NeverSpawnPlayableEnemy = false,
+                Diffculty = 2, ["Minium Classified"] = 2 }
+    S.IsValid = function() return not S._gone end
+    S.BndEvt__CreateServer_CheckBox_11_K2Node_ComponentBoundEvent_23_OnCheckBoxComponentStateChanged__DelegateSignature = function(self, checked)
+        self.DisableLeeches = checked
+    end
+    S.BndEvt__CreateServer_CheckBox_4_K2Node_ComponentBoundEvent_7_OnCheckBoxComponentStateChanged__DelegateSignature = function(self, checked)
+        self.NeverSpawnPlayableEnemy = checked
+    end
+    S.WidgetTree = F.tree({ "Overlay_28", "Overlay_738" }).WidgetTree
+    K.screen = S
+    -- A real click on a card: the button's OnClicked broadcast reaches the card's click event (core.fn may skip it).
+    function K.press(t) local c = t == "bat" and bat or K.byType[t] c[CLICK](c) end
+    -- The screen closed: every card and the screen gone.
+    function K.gone() for _, c in ipairs(list) do c._gone = true end bat._gone = true S._gone = true end
+    return K
 end
 
 function F.harness(name)
