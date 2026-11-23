@@ -257,6 +257,21 @@ do -- the screen closes with the popup open: core closes it (parent); the cards'
     eq(count("^ERROR"), 0, "no ERROR")
 end
 
+do -- a control callback that raises: one ERROR line each, nothing thrown into core
+    setup()
+    click(2)
+    local saveE, saveC = Pop.enabledChanged, Pop.changed
+    Pop.enabledChanged = function() error("boom-enabled", 0) end
+    Pop.changed = function() error("boom-changed", 0) end
+    ok(pcall(U.click, "p-on"), "Enabled: nothing thrown")
+    ok(pcall(U.input, "p-dmg", 150), "damage: nothing thrown")
+    ok(pcall(U.click, "p-kill"), "Insta-kill: nothing thrown")
+    eq(count("^ERROR POPUP enabled change failed: boom%-enabled$"), 1, "Enabled: one ERROR")
+    eq(count("^ERROR POPUP damage change failed: boom%-changed$"), 1, "damage: one ERROR")
+    eq(count("^ERROR POPUP insta%-kill change failed: boom%-changed$"), 1, "Insta-kill: one ERROR")
+    Pop.enabledChanged, Pop.changed = saveE, saveC
+end
+
 do -- elements that fail to declare: one ERROR, nothing thrown
     setup()
     U.fails["slider.create"] = true

@@ -45,6 +45,12 @@ end
 
 function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
 
+-- A control's callback under pcall: one ERROR line per failure, nothing thrown into core.
+function A:guard(what, f, ...)
+    local ok, err = pcall(f, ...)
+    if not ok then self:say("error", "POPUP %s change failed: %s", what, tostring(err)) end
+end
+
 function A:isOpen()
     if not self.win then return false end
     local ok, v = pcall(self.ui.screen.isOpen, self.win)
@@ -66,16 +72,16 @@ function A:declare()
         el.onRow = U.row.create{ id = "p-r-on", place = at() }
         el.onText = label("p-on-t", M.ENABLED_TEXT, el.onRow)
         el.on = U.checkbox.create{ id = "p-on", checked = false, place = { row = el.onRow },
-            onChange = function(_, c) self:enabledChanged(c == true) end }
+            onChange = function(_, c) self:guard("enabled", self.enabledChanged, self, c == true) end }
         el.dmgRow = U.row.create{ id = "p-r-dmg", place = at() }
         el.dmgText = label("p-dmg-t", M.DAMAGE_TEXT, el.dmgRow)
         el.dmg = U.slider.create{ id = "p-dmg", min = M.MIN, max = M.MAX, step = M.STEP, value = nil, defaultValue = 100,
             hint = rows.hint("dmg.meek", 100), place = { row = el.dmgRow },
-            onChange = function(_, v) self:changed("dmg", v) end }
+            onChange = function(_, v) self:guard("damage", self.changed, self, "dmg", v) end }
         el.killRow = U.row.create{ id = "p-r-kill", place = at() }
         el.killText = label("p-kill-t", rows.KILL_TEXT, el.killRow)
         el.kill = U.checkbox.create{ id = "p-kill", checked = false, place = { row = el.killRow },
-            onChange = function(_, c) self:changed("kill", c == true and 1 or nil) end }
+            onChange = function(_, c) self:guard("insta-kill", self.changed, self, "kill", c == true and 1 or nil) end }
         el.note = U.text.create{ id = "p-note", text = M.REFUSED, place = at(), style = { font = "small" }, wrap = M.WRAP }
         U.text.setVisible(el.note, false)
     end)

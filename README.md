@@ -284,7 +284,7 @@ live in one popup:
   the Playable Monster); **Damage** (0-500 %, step 5, empty = 100: the old row's slider, key `dmg.<enemy>`, same tooltip);
   **Insta-kill** (story 14's box, key `kill.<enemy>`, only for the Meek, Mimic, Psycho, Husk, Watcher, Stalker, Slug
   Queen and Apex Predator); BACK. Keys and gamepad: Up / Down between lines, Left / Right step the slider, Accept
-  ticks a box, Escape or B closes it, and focus goes back to the card that opened it.
+  ticks a box, Escape or B closes it, and focus goes back to the card that opened it (from an Other enemies button, to the screen: core's API gives no widget for a core button).
 - **Enabled is the game's own state:** for a card, the card's own click event runs (through `core.fn.runOriginal`):
   the game's safety check, its game-instance write and the card's redraw, so the game's presets and the session agree.
   The game refuses to disable the last enemy besides the Worm; the box then shows the real state and the note "At least
