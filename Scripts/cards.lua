@@ -137,7 +137,7 @@ function A:card(key) local c = self.cards[key] return c and self:live(c.h) or ni
 function A:screen() return self:live(self.screenH) end
 
 -- The screen's cards: { key = card } (EnemySlotButtons by EnemyType, then BatSlot), and the problems seen.
-local function cardsOf(screen)
+local function cardsOf(screen, alive)
     local out, problems = {}, {}
     local arr = try(function() return screen.EnemySlotButtons end)
     local n = arr and int(try(function() return arr:GetArrayNum() end)) or 0
@@ -150,7 +150,7 @@ local function cardsOf(screen)
         else out[key] = c end
     end
     local b = try(function() return screen.BatSlot end)
-    if b ~= nil and try(function() return b:IsValid() end) then out[M.BAT] = b else problems[#problems + 1] = "no Bat card" end
+    if b ~= nil and alive and alive(b) then out[M.BAT] = b else problems[#problems + 1] = "no Bat card" end
     return out, problems
 end
 
@@ -188,7 +188,7 @@ function A:opened(screen)
         self.o.warnOnce("cards-fn", "CARDS core.fn (intercept, runOriginal, enemyTooltip) is not available; the enemy cards stay stock")
         return 0
     end
-    local found, problems = cardsOf(screen)
+    local found, problems = cardsOf(screen, self.o.alive)
     for _, p in ipairs(problems) do self.o.warnOnce("cards-" .. p, "CARDS %s; that card stays stock", p) end
     for _, key in ipairs(M.CARDS) do
         local c = found[key]
@@ -199,8 +199,8 @@ function A:opened(screen)
                 local known = self.names and self.names[key]
                 if not known then
                     local g = self:original(c, nil)
-                    if g and g.name then
-                        known = { name = g.name, threat = g.threat }
+                    if g then known = { name = g.name, threat = g.threat } end
+                    if g and g.name and g.threat ~= nil then -- an incomplete read: used now, read again next open
                         self.names = self.names or {}
                         self.names[key] = known
                     end
@@ -308,6 +308,7 @@ function A:setEnabled(key, want)
         local card = self:card(key)
         if not card then return "gone" end
         local cur = bool(try(function() return card.Available end))
+        if cur == nil then return "gone" end -- unreadable: never click blind
         if cur == want then return "ok" end
         local id = self.clickId[key == M.BAT and "bat" or "slot"]
         local function click() card[M.CLICK_FN](card) end
@@ -317,7 +318,8 @@ function A:setEnabled(key, want)
         local now = bool(try(function() return card.Available end))
         self:say("info", "CARDS enabled %s want=%s now=%s", key, tostring(want), tostring(now))
         if now == want then return "ok" end
-        return "refused"
+        if now == cur then return "refused" end -- unchanged: the game's SafetyCheck refused
+        return "gone" -- unreadable afterwards: nothing to say it refused
     end
     local s = M.SCREEN_ENABLED[key]
     if not s then return "gone" end

@@ -43,7 +43,7 @@ local function setup(o)
                   onOther = function(key) Pop:open(key, nil) end,
                   onOpened = function(screen) Cd:opened(screen) end, onClosed = function() Cd:closed() end }
     Pop = popup.new{ ui = U, cards = Cd, rowsA = R, model = P, say = say, warnOnce = warnOnce, onChanged = changed,
-                     ref = Fn.ref, deref = Fn.deref, free = Fn.free,
+                     ref = Fn.ref, deref = Fn.deref, free = Fn.free, alive = Fn.alive,
                      later = function(ms, fn) later[#later + 1] = { ms = ms, fn = fn } end }
     R:declare()
     R:watch()
@@ -229,6 +229,16 @@ do -- a cold window class inside a callback: tried once more on the next frame; 
     eq(U.opens[1].returnTo, K.card(2), "the retry keeps returnTo (through a handle)")
     eq(Fn.live(), 11, "the retry's handle freed (the ten cards and the screen remain)")
     U.screen.close(U.windows.enemy.handle, "close")
+    -- the card gone by the retry: no returnTo (never a stale widget or an error string)
+    U.fails["screen.open"] = "nucleus.ui.screen.open: ... can't be loaded inside a control's callback ..."
+    click(2)
+    U.fails["screen.open"] = nil
+    K.card(2)._gone = true
+    later[#later].fn()
+    ok(Pop:isOpen(), "the retry opened it")
+    eq(U.opens[#U.opens].returnTo, nil, "a card gone by the retry: no returnTo")
+    U.screen.close(U.windows.enemy.handle, "close")
+    K.card(2)._gone = nil
     U.gameOpen = false
     click(2)
     eq(count("^WARN POPUP meek could not open: .*not open"), 1, "the screen not open: one WARN")

@@ -414,6 +414,8 @@ foreach ($pl in 'POPHOVER', 'POPCLICK', 'POPFOCUS', 'POPFILL', 'POPENABLE', 'POP
     Expect (Without $screen "OK $pl") 'screen' 1 "screen: no $pl -> fails" ([regex]::Escape($pl) -replace '\\ ', ' ')
 }
 Expect (Without $screen 'CARDS opened') 'screen' 1 'screen: the cards never taken over -> fails' 'CARDS opened'
+Expect ($screen + @(D 'CARDS opened cards=10 tips=4 click=1 bat=2')) 'screen' 1 'screen: a later open with fewer tooltips (core''s rule cap) -> fails' 'CARDS opened'
+Expect ($screen + @(D 'CARDS opened cards=9 tips=10 click=1 bat=2')) 'screen' 1 'screen: an open with a card missing -> fails' 'CARDS opened'
 Expect (Without $screen 'POPUP enabled stalker') 'screen' 1 'screen: the refusal not logged by the mod -> fails' 'result=refused'
 Expect (Without $screen 'POPUP closed meek \(closed parent\)') 'screen' 1 'screen: the popup not closed with the screen -> fails' 'closed parent'
 Expect (Without $screen 'ROWS change dmg.meek=150') 'screen' 1 'screen: the popup''s slider never wrote the model -> fails' 'dmg\\.meek=150'

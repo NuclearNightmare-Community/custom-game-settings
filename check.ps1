@@ -88,7 +88,7 @@
                     a None select; SCREOPEN (a new open starts Default on Normal); no MATCH start, no ERROR and no WARN.
                     Story 14: "ROWS change kill.meek=1" (a real click on Meek's box, in the popup since story 16), and
                     DT7-A saved and selected with kill.meek=1.
-                    Story 16 (the popup): "CARDS opened cards=10 tips=10", POPHOVER (a real hover: the game's enemy
+                    Story 16 (the popup): "CARDS opened cards=10 tips=10" (and no CARDS opened line with fewer cards or tips), POPHOVER (a real hover: the game's enemy
                     panel with our values), POPCLICK, POPFOCUS and POPFILL (a real click opens Meek's popup, no toggle,
                     focus on Enabled), POPENABLE, both POPDMG lines and "ROWS change dmg.meek=150", POPKILL, the three
                     POPCLOSE lines (Escape and BACK give focus to the card; Enter there reopens it), both POPREFUSE
@@ -347,6 +347,7 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK KILLBOX meek ticked=false after=reopen \(want false\)\s*$"
     # Story 16: the enemy cards and the popup.
     "\[$C\] CARDS opened cards=10 tips=10 "
+    "!\[$C\] CARDS opened (?!cards=10 tips=10 )"
     "\[$D\] OK POPHOVER "
     "\[$D\] OK POPCLICK "
     "\[$D\] OK POPFOCUS "

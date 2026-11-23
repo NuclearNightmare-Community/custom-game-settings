@@ -36,7 +36,8 @@ A.__index = A
 
 -- opts: ui (core.ui), cards (cards.lua's adapter), rowsA (rows.lua's adapter: its onChange writes the model and logs),
 -- model (presets' adapter: model.rows), say(level, fmt, ...), warnOnce(key, fmt, ...), onChanged() (after any change),
--- later(ms, fn) (ExecuteInGameThreadWithDelay by default), ref/deref/free (core's handles, for a retried open).
+-- later(ms, fn) (ExecuteInGameThreadWithDelay by default), ref/deref/free (core's handles, for a retried open),
+-- alive(obj) (Unreal's IsValid UFunction: a retried open passes returnTo only while it is live).
 function M.new(opts)
     return setmetatable({ o = opts, ui = opts.ui, el = nil, win = nil, key = nil, desc = nil, noteShown = false,
                           watching = false, diff = nil, cm = nil }, A)
@@ -175,7 +176,15 @@ function A:open(key, returnTo, retried)
             if returnTo ~= nil and self.o.ref then local okR, r = pcall(self.o.ref, returnTo) if okR then h = r end end
             local later = self.o.later or ExecuteInGameThreadWithDelay
             local okL = pcall(later, M.RETRY_MS, function()
-                local w = h and self.o.deref and select(2, pcall(self.o.deref, h)) or nil
+                -- returnTo only when it is still live a frame later (Unreal's IsValid UFunction); else nil
+                local w
+                if h and self.o.deref then
+                    local okD, o = pcall(self.o.deref, h)
+                    if okD and o ~= nil and self.o.alive then
+                        local okA, live = pcall(self.o.alive, o)
+                        if okA and live then w = o end
+                    end
+                end
                 local okO, errO = pcall(self.open, self, key, w, true)
                 if h and self.o.free then pcall(self.o.free, h) end
                 if not okO then self:say("error", "POPUP open failed: %s", tostring(errO)) end
