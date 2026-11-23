@@ -2601,7 +2601,16 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
             "POPPRESET DT7-A selected: Meek's open popup shows 150 (box '%s' bar %s); Mimic Available %s, its tooltip Status %s",
             tostring(pb), fmtv(pv), tostring(POP.available("mimic")), tostring(mt.status))
     end)
-    plan("close after the select", function() return { escape() } end, 10)
+    -- After a Lua-driven preset select with the popup open (not a player's path: the popup's backdrop covers the
+    -- preset selector), keyboard focus may sit outside the window, so Escape doesn't reach it (VM, 2026-11-22: three
+    -- runs in a row). Where focus is gets a NOTE; the popup closes by a real click on its BACK button.
+    sstep("pop: focus after the select", function()
+        say("NOTE POPFOCUSSELECT after the select: Enabled has keyboard focus %s", tostring(POP.focused(POP.get("p-on"))))
+    end)
+    click("BACK after the select", function() return POP.el("#close:enemy") end)
+    waitThen("close after the select", function() return not POP.isOpen() end, 5, function()
+        check(not POP.isOpen(), "POPCLOSESELECT BACK after the select: the popup closed (%s)", tostring(not POP.isOpen()))
+    end)
     shot("screen-preset")
     sstep("sc: delete A", function()
         drive("delete " .. PREFIX .. "A", function(cs) if not deletePreset(cs, PREFIX .. "A") then error("no preset " .. PREFIX .. "A") end end)
