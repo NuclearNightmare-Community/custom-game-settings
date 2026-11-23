@@ -460,9 +460,9 @@ the same day on Nucleus 0.15.0: PASS (36 checks).
 Story 16 adds the popup's checks to `screen` (the POP lines; README "Enemy popup"; `check.ps1` needs every one, `CARDS
 opened cards=10 tips=10`, `ROWS change dmg.meek=150`, the refusal's `POPUP enabled stalker want=false result=refused
 now=true` and `POPUP closed meek (closed parent)`; screenshots `screen-tip`, `screen-popup`, `screen-refused`).
-**Status 2026-11-22 (story 16):** `screen` passed in the VM at 1280x720 on V8.2.3 build 26601774 with Nucleus 0.31.0
-(`END result=PASS checks=249 failures=0`; `check.ps1` all passed, the one soft check a `hud slow tick` WARN: opening
-the screen costs 15-28 ms in one poll tick, core's row attach plus the card takeover); `presets` PASS (53 checks) and
+**Status 2026-11-22 (story 16, second build pass):** `screen` passed in the VM at 1280x720 on V8.2.3 build 26601774 with Nucleus 0.31.0
+(`END result=PASS checks=251 failures=0`; `check.ps1` all passed, the one soft check a `hud slow tick` WARN: opening
+the screen costs 15-28 ms in one poll tick, core's row attach plus the card takeover); `presets` PASS (57 checks) and
 `ready` (judged on the presets log) passed the same day.
 
 ### Story 8 scenarios (the epic's success checks)

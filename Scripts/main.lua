@@ -143,7 +143,7 @@ local function start(core)
                     (okO and over) and " (the Other enemies row still opens the popup)" or "")
             end
             local cardsOk = #missing == 0
-            Cd = cards.new{ fn = cardsOk and coreFn or nil, model = P, say = say, warnOnce = warnOnce, alive = world.alive,
+            Cd = cards.new{ fn = cardsOk and coreFn or nil, quiet = not cardsOk, model = P, say = say, warnOnce = warnOnce, alive = world.alive,
                             ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil,
                             onOpen = function(key, card) if Pop then Pop:open(key, card) end end }
             local function changed()

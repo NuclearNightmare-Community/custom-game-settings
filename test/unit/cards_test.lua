@@ -53,7 +53,7 @@ local function setup(o)
     local function say(level, fmt, ...) logs[#logs + 1] = (level == "info" and "" or (level:upper() .. " ")) .. string.format(fmt, ...) end
     local said = {}
     local function warnOnce(k, fmt, ...) if not said[k] then said[k] = true say("warn", fmt, ...) end end
-    C = cards.new{ fn = (not o.noFn) and Fn or nil, model = model, say = say, warnOnce = warnOnce, alive = Fn.alive,
+    C = cards.new{ fn = (not o.noFn) and Fn or nil, quiet = o.quiet, model = model, say = say, warnOnce = warnOnce, alive = Fn.alive,
                    ref = Fn.ref, deref = Fn.deref, free = Fn.free,
                    onOpen = function(key, card) opened[#opened + 1] = { key = key, card = card } end }
 end
@@ -262,6 +262,10 @@ do -- no core.fn: the cards stay stock, one WARN; no rule
     K.press(2)
     eq(K.card(2).Available, false, "the card stays stock (the game's toggle)")
     eq(C:enabled("leech"), false, "the screen's handlers still work for the popup")
+    -- quiet (main.lua already logged its one WARN for this core): no WARN of its own
+    setup{ noFn = true, quiet = true }
+    eq(C:opened(K.screen), 0, "quiet, no core.fn: nothing taken over")
+    eq(count("^WARN"), 0, "quiet: no WARN from cards.lua")
 end
 
 do -- a failing install: that card stays stock (WARN), the rest work; a failing click rule: WARN

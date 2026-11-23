@@ -93,7 +93,8 @@ A.__index = A
 
 -- opts: fn (core.fn: intercept, release, runOriginal, enemyTooltip), ref/deref/free (core's handles), alive(obj)
 -- (Unreal's IsValid UFunction), model (presets' adapter: model.rows), say(level, fmt, ...), warnOnce(key, fmt, ...),
--- onOpen(key, card) (a card's click: open the popup; the card is valid during the call only).
+-- onOpen(key, card) (a card's click: open the popup; the card is valid during the call only), quiet (true: no WARN of
+-- its own when core.fn is missing, the caller has logged it).
 function M.new(opts)
     return setmetatable({ o = opts, fn = opts.fn, cards = {}, tips = {}, clickId = {}, screenH = nil, opens = 0 }, A)
 end
@@ -185,7 +186,9 @@ function A:opened(screen)
     local okS, h = pcall(self.o.ref, screen)
     if okS then self.screenH = h end
     if not self:usable() then
-        self.o.warnOnce("cards-fn", "CARDS core.fn (intercept, runOriginal, enemyTooltip) is not available; the enemy cards stay stock")
+        -- opts.quiet: the caller (main.lua) has already said why, in its one WARN for this core
+        if self.o.quiet then return 0 end
+        self.o.warnOnce("cards-fn","CARDS core.fn (intercept, runOriginal, enemyTooltip) is not available; the enemy cards stay stock")
         return 0
     end
     local found, problems = cardsOf(screen, self.o.alive)
