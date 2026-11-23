@@ -65,9 +65,26 @@ Not released yet. Earlier work is described in `README.md`.
   itself; B's driver now checks it, and its own revive); the solo probe checks V8.2's `CallFrostbiteDamageEvent`;
   `presets` and `screen` read Meek's Insta-kill box back from its widget (`KILLBOX`); the unit tests' fake core
   applies core's minimum-version rule.
+- Story 16: the **enemy popup**. The create-world screen's enemy cards are taken over through core's function
+  interception (`Scripts/cards.lua`): hovering a card shows the game's own enemy tooltip panel with the game's name,
+  threat and ENABLED/DISABLED and our summary (`Damage 150%`, `Damage Default`, ` · Insta-kill`) plus `Click for
+  options`; clicking a card (mouse, or Enter / A on a focused card) opens a popup for that enemy instead of the game's
+  toggle (`Scripts/popup.lua`, a core window over the screen): the game's description (wrapped, read at open, never
+  stored or logged), **Enabled** (the card's own click event, so the game's safety check, game-instance write and
+  redraw run; a refused last enemy shows a note), **Damage** and **Insta-kill** (the same `dmg.<enemy>` and
+  `kill.<enemy>` keys, presets and sidecar as before). The four enemies without a card (Leech, Infected Dog, Infected
+  Player, Playable Monster) get an **Other enemies** row with a button each; the Leech's and the Playable Monster's
+  Enabled drive the screen's own checkbox handlers, the Infected Dog and Infected Player have none. Escape, B or BACK
+  close the popup and give keyboard focus back to the card. A core without these features keeps the cards stock (one
+  WARN). `screen` checks it all by real input (POP lines); `presets` and `signal` use the popup for Meek's box and
+  Stalker's damage.
 
 ### Changed
 
+- Story 16: the fourteen per-enemy rows and their Insta-kill boxes left the settings list (now the popup's); the list
+  has the seven knob rows and the Other enemies row (`ROWS declared 8`). `dependsOn` names Nucleus `^0.31.0` (core
+  stories 46-48: windows over a game screen, wrapped text, the game's enemy tooltip as a replacement value), and
+  `main.lua`'s `NEED` is 0.31.0.
 - `dependsOn` names Nucleus `^0.15.0` (was `^0.12.0`), and `main.lua`'s `NEED` is 0.15.0: story 7's rows need core's
   game-style rows (core story 33).
 - The mod id is the namespaced `nuclearnightmare-community.custom-game-settings`, and `dependsOn` names Nucleus as `nuclearnightmare-community.nucleus` (distribution story 13, `mod-ids.md`): the namespaced ids every released mod takes before the first public release. `deploy.ps1` finds core's entry by the new id, so a dev copy needs a Nucleus deployed with the new id (Nucleus 0.12.0).

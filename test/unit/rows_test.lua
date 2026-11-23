@@ -20,9 +20,10 @@ for _, r in ipairs(knobs.ROWS) do ENEMY[#ENEMY + 1] = "dmg." .. r end
 
 -- ---------------------------------------------------------------- pure data
 do
-    eq(#rows.ORDER, 21, "21 rows")
-    eq(table.concat(rows.ORDER, ",", 1, 7), "enemyDamage,spread,revives,classifiedTokens,classifiedTokensMax,cold,frostbite", "the knob rows first, in the screen's order (story 12's two right after Reinforcement Tokens)")
-    eq(table.concat(rows.ORDER, ",", 8), table.concat(ENEMY, ","), "then the per-enemy rows in knobs.ROWS order")
+    -- Story 16: the seven knob rows only (the per-enemy rows moved into the popup); 8 declared with Other enemies.
+    eq(#rows.ORDER, 7, "7 slider rows")
+    eq(table.concat(rows.ORDER, ","), "enemyDamage,spread,revives,classifiedTokens,classifiedTokensMax,cold,frostbite", "the knob rows, in the screen's order (story 12's two right after Reinforcement Tokens)")
+    eq(rows.ROWS_DECLARED, 8, "8 rows declared: the knob rows and Other enemies")
     local f = assert(io.open(ROOT .. "/mod.json", "r"))
     local m = J.decode(f:read("a"))
     f:close()
@@ -30,7 +31,13 @@ do
     for _, k in ipairs(m.settings.__keys) do
         if k:match("^kill%.") then kills[#kills + 1] = k else slidersOnly[#slidersOnly + 1] = k end
     end
-    eq(table.concat(slidersOnly, ","), table.concat(rows.ORDER, ","), "the rows' order is mod.json's settings order (boxes aside)")
+    local ALLKEYS = {}
+    for _, k in ipairs(rows.ORDER) do ALLKEYS[#ALLKEYS + 1] = k end
+    for _, k in ipairs(ENEMY) do ALLKEYS[#ALLKEYS + 1] = k end
+    eq(table.concat(slidersOnly, ","), table.concat(ALLKEYS, ","), "mod.json's settings order: the knob rows, then the per-enemy damage (boxes aside)")
+    local otherHelp = rows.OTHER_HELP
+    local _, onl = otherHelp:gsub("\n", "")
+    ok(#otherHelp <= rows.MAX_HELP_BYTES and onl + 1 <= rows.MAX_HELP_LINES, "Other enemies help: at most 512 bytes and 8 lines")
     eq(table.concat(kills, ","), table.concat(rows.KILL_KEYS, ","), "the boxes are mod.json's kill.* settings, in order")
     for _, key in ipairs(rows.KILL_KEYS) do
         eq(rows.LABELS[key], m.settings[key].label, key .. ": label = mod.json's")
@@ -41,7 +48,7 @@ do
     end
     eq(rows.KILL_TIP["kill.meek"], "Ticked: every Meek grab kills (the game's execution), whatever Enemy Damage, this row's % and Health.\nUnticked: Custom Game Settings' rules; a grab still kills when its hit would.", "the grab tooltip text")
     eq(rows.KILL_TIP["kill.slugQueen"], "Ticked: every Slug Queen finisher grab kills, whatever Enemy Damage, this row's % and Health.\nUnticked: the grab takes the scaled hit and kills only when that hit does.", "the boss tooltip text")
-    for _, key in ipairs(rows.ORDER) do
+    for _, key in ipairs(ALLKEYS) do -- the popup reuses the per-enemy help (story 16)
         local s, k = m.settings[key], knobs.BY_KEY[key]
         eq(rows.LABELS[key], s.label, key .. ": label = mod.json's")
         ok(k and k.min == s.min and k.max == s.max and k.step == s.step, key .. ": knobs.lua's range and step = mod.json's")
@@ -102,7 +109,7 @@ do -- the defaults per difficulty (EDiffculty 0..3 = Nightmare, Hard, Normal, Ea
 end
 
 -- ---------------------------------------------------------------- the adapter on presets.lua and a fake screen
-local W, D, U, P, R, logs
+local W, D, U, P, R, logs, others
 local function setup(o)
     o = o or {}
     W = F.new()
@@ -115,7 +122,9 @@ local function setup(o)
     local function warnOnce(k, fmt, ...) if not said[k] then said[k] = true say("warn", fmt, ...) end end
     P = presets.new{ say = say, warnOnce = warnOnce, name = "CustomGameSettings", fs = D,
                      onRows = function(d, cm) if R then R:sync(d, cm) end end }
-    R = rows.new{ ui = U, model = P, say = say, warnOnce = warnOnce, levels = presets.levels, hasAnchor = o.hasAnchor }
+    others = {}
+    R = rows.new{ ui = U, model = P, say = say, warnOnce = warnOnce, levels = presets.levels, hasAnchor = o.hasAnchor,
+                  onOther = function(key) others[#others + 1] = key end }
     ok(R:watch(), "watch registers")
     P:onLoadMap()
     return R
@@ -133,14 +142,14 @@ local function values()
     for _, key in ipairs(rows.ORDER) do t[#t + 1] = tostring(sl(key).value) end
     return table.concat(t, " ")
 end
-local ALL_NIL = ("nil "):rep(21):sub(1, -2)
-local NORMAL_HINTS = "25 0 6 0 no cap 100 1" .. (" 100"):rep(14)
+local ALL_NIL = ("nil "):rep(7):sub(1, -2)
+local NORMAL_HINTS = "25 0 6 0 no cap 100 1"
 local function writes() local n = 0 for _, l in ipairs(D.log) do if l:find("^write ") then n = n + 1 end end return n end
 
-do -- declare: 21 rows with sliders, once
+do -- declare: 7 knob rows with sliders and the Other enemies row (story 16), once
     setup()
     ok(R:declare(), "declare returns true")
-    eq(#U.order, 21, "21 rows declared")
+    eq(#U.order, 8, "8 rows declared")
     for i, key in ipairs(rows.ORDER) do
         local rh = U.rows["r-" .. key]
         eq(U.order[i], "r-" .. key, "row " .. i .. " is " .. key .. " (creation order = screen order)")
@@ -149,14 +158,27 @@ do -- declare: 21 rows with sliders, once
         eq(o.label, rows.LABELS[key], key .. ": label")
         eq(o.help, rows.HELP[key], key .. ": help")
         eq(o.place.container, "VerticalBox_202", key .. ": in the settings list")
-        eq(o.place.after, key:match("^dmg%.") and "Overlay_738" or "Overlay_28", key .. ": anchor")
+        eq(o.place.after, "Overlay_28", key .. ": anchor")
         local s, k = sl(key), knobs.BY_KEY[key]
         ok(s and s.row == rh, key .. ": its slider sits in its row")
         ok(s.min == k.min and s.max == k.max and s.step == k.step, key .. ": the slider's range and step are knobs.lua's")
         eq(s.value, nil, key .. ": Default at declare")
     end
+    for _, r in ipairs(ENEMY) do eq(U.rows["r-" .. r], nil, r .. ": no inline row (story 16: the popup)") end
+    eq(next(U.boxes), nil, "no inline Insta-kill box (story 16: the popup)")
+    eq(U.order[8], "r-other", "the Other enemies row last")
+    local o = U.rows["r-other"].opts
+    ok(o.like == "Overlay_28" and o.label == "Other enemies" and o.help == rows.OTHER_HELP, "Other enemies: a game-style row with its help")
+    ok(o.place.container == "VerticalBox_202" and o.place.after == "Overlay_738", "Other enemies: right after the enemy slots")
+    local want = { leech = "Leech", infectedDog = "Infected Dog", infectedPlayer = "Infected Player", monster = "Playable Monster" }
+    for _, key in ipairs({ "leech", "infectedDog", "infectedPlayer", "monster" }) do
+        local b = U.buttons["b-" .. key]
+        ok(b and b.row == U.rows["r-other"], key .. ": a button in the Other enemies row")
+        eq(b.label, want[key], key .. ": its label")
+        eq(b.tooltip, "Damage Default", key .. ": its tooltip is the summary")
+    end
     eq(hints(), NORMAL_HINTS, "declare: the hints are Normal's")
-    eq(count("^ROWS declared 21$"), 1, "one ROWS declared line")
+    eq(count("^ROWS declared 8$"), 1, "one ROWS declared 8 line")
     eq(U.shown("s-classifiedTokens"), 0, "Tokens per Classified: Default sits at 0")
     eq(U.shown("s-classifiedTokensMax"), 40, "Max Classified Tokens: Default sits at the max (40)")
     eq(sl("classifiedTokensMax").hint, "no cap", "Max Classified Tokens: the hint says no cap")
@@ -165,89 +187,50 @@ do -- declare: 21 rows with sliders, once
     eq(#U.calls, n, "declare again: no core call")
 end
 
-do -- story 14: the Insta-kill text and box in the eight kill rows only, fills, refresh, onChange
-    setup()
-    ok(R:declare(), "declare with boxes: true")
-    for _, key in ipairs(rows.ORDER) do
-        local enemy = key:match("^dmg%.(.+)$")
-        local box = enemy and knobs.IS_KILL_ROW[enemy] and ("kill." .. enemy)
-        local rh = U.rows["r-" .. key]
-        if box then
-            local t, c = U.texts["t-" .. box], U.boxes["c-" .. box]
-            ok(t and t.row == rh and t.text == "Insta-kill", box .. ": the Insta-kill text in its row")
-            ok(c and c.row == rh, box .. ": the box in its row")
-            eq(c.checked, false, box .. ": unticked at declare")
-            eq(c.tooltip, rows.KILL_TIP[box], box .. ": the tooltip")
-            eq(sl(key).fill, rows.FILL.slider, key .. ": slider fill")
-            eq(t.fill, rows.FILL.text, box .. ": text fill")
-            eq(c.fill, rows.FILL.box, box .. ": box fill")
-        else
-            eq(sl(key).fill, nil, key .. ": slider without a fill (core's default)")
-            for id in pairs(U.boxes) do ok(id ~= "c-kill." .. (enemy or key), key .. ": no box") end
-            ok(U.texts["t-kill." .. (enemy or key)] == nil, key .. ": no Insta-kill text")
-        end
-    end
-    local n = 0
-    for _ in pairs(U.boxes) do n = n + 1 end
-    eq(n, 8, "eight boxes")
-    for _, r in ipairs({ "worm", "leech", "bat", "infectedDog", "infectedPlayer", "monster" }) do
-        eq(U.boxes["c-kill." .. r], nil, "no box on " .. r)
-    end
-    local S = F.screen(W, {})
-    S:open()
-    U.open(F.tree({ "Overlay_28", "Overlay_738" }))
-    U.click("c-kill.meek")
-    eq(U.boxes["c-kill.meek"].checked, true, "click: shows ticked")
-    eq(P.rows["kill.meek"], 1, "click: the model has kill.meek = 1")
-    eq(last("^ROWS change"), "ROWS change kill.meek=1 rows=kill.meek=1", "click: the ROWS change line")
-    S:capture()
-    eq(P:sessionText(), "kill.meek=1", "a capture encodes kill.meek=1")
-    U.click("c-kill.meek")
-    eq(P.rows["kill.meek"], nil, "click again: unticked is Default")
-    eq(last("^ROWS change"), "ROWS change kill.meek=default rows=", "click again: logged as default")
-    U.click("c-kill.apex")
-    eq(P.rows["kill.apex"], 1, "a boss box writes kill.apex = 1")
-    -- refresh: the model pushed into the boxes (set never calls back)
-    local changes = count("^ROWS change")
-    P.rows = { ["kill.husk"] = 1, ["kill.meek"] = 7 }
-    R:refresh()
-    eq(U.boxes["c-kill.husk"].checked, true, "refresh: husk ticked")
-    eq(U.boxes["c-kill.apex"].checked, false, "refresh: apex unticked (absent in the model)")
-    eq(U.boxes["c-kill.meek"].checked, false, "refresh: a model value other than 1 shows unticked")
-    eq(count("^ROWS change"), changes, "refresh: no onChange")
-    -- follow never touches the boxes
-    S:pick(0)
-    eq(U.boxes["c-kill.husk"].checked, true, "Difficulty change: the box keeps its state")
-    eq(count("^WARN"), 0, "boxes: no WARN")
-    eq(count("^ERROR"), 0, "boxes: no ERROR")
-    -- core failures: logged, never thrown
-    setup()
-    U.fails["checkbox.create"] = true
-    eq(R:declare(), false, "checkbox.create fails: declare false")
-    eq(count("^ERROR ROWS dmg.meek could not be declared"), 1, "checkbox.create fails: one ERROR naming the row")
+do -- story 16: the Other enemies buttons open the popup (onOther) and their tooltips follow the model
     setup()
     R:declare()
-    U.fails["checkbox.set"] = true
-    P.rows = { ["kill.meek"] = 1 }
-    R:refresh()
-    R:refresh()
-    eq(count("^WARN ROWS kill.meek could not be set"), 1, "checkbox.set fails: one WARN per box")
+    U.press("b-leech")
+    U.press("b-monster")
+    eq(table.concat(others, ","), "leech,monster", "a click: onOther(key)")
+    P.rows["dmg.leech"] = 150
+    local before = #U.calls
+    R:refreshOther()
+    eq(U.buttons["b-leech"].tooltip, "Damage 150%", "refreshOther: the Leech's summary")
+    eq(#U.calls, before + 1, "refreshOther: only the changed tooltip is set")
+    local S = F.screen(W, { "A" })
+    D.files[FILE] = HDR .. "0\tA\tdmg.monster=200\n"
+    S:open()
+    S:select(1)
+    eq(U.buttons["b-monster"].tooltip, "Damage 200%", "a preset select: the buttons' tooltips follow")
+    eq(U.buttons["b-leech"].tooltip, "Damage Default", "a preset select: the Leech back to Default")
+    R.o.onOther = function() error("popup broke") end
+    U.press("b-leech")
+    eq(count("^ERROR ROWS leech button failed: .*popup broke"), 1, "a throwing onOther: one ERROR")
+    U.fails["button.setTooltip"] = true
+    P.rows["dmg.leech"] = 50
+    R:refreshOther()
+    R:refreshOther()
+    eq(count("^WARN ROWS the leech button's tooltip could not be set"), 1, "setTooltip fails: one WARN")
+    setup()
+    U.fails["button.create"] = true
+    eq(R:declare(), false, "button.create fails: declare false")
+    eq(count("^ERROR ROWS r%-other could not be declared"), 1, "button.create fails: one ERROR")
 end
 
-do -- story 14: preset A with Meek ticked, B without, and one saved before the boxes existed
+do -- story 16: opened and closed reach the cards (onOpened, onClosed); a throwing one is one ERROR
     setup()
     R:declare()
-    D.files[FILE] = HDR .. "0\tA\tkill.meek=1\n1\tB\tenemyDamage=17\n2\tOld\tdmg.meek=50\n"
-    local S = F.screen(W, { "A", "B", "Old" })
-    S:open()
+    local seen = {}
+    R.o.onOpened = function(s) seen[#seen + 1] = "opened" end
+    R.o.onClosed = function(ev) seen[#seen + 1] = ev end
     U.open(F.tree({ "Overlay_28", "Overlay_738" }))
-    S:select(1)
-    eq(U.boxes["c-kill.meek"].checked, true, "select A: Meek ticked")
-    S:select(2)
-    eq(U.boxes["c-kill.meek"].checked, false, "select B: Meek unticked")
-    S:select(3)
-    for _, key in ipairs(rows.KILL_KEYS) do eq(U.boxes["c-" .. key].checked, false, "an older preset: " .. key .. " unticked") end
-    eq(count("^WARN"), 0, "presets with boxes: no WARN")
+    U.open(nil, "closed")
+    U.open(nil, "lost")
+    eq(table.concat(seen, ","), "opened,closed,lost", "opened, closed and lost reach the cards")
+    R.o.onOpened = function() error("cards broke") end
+    U.open(F.tree({ "Overlay_28", "Overlay_738" }))
+    eq(count("^ERROR CARDS opened failed: .*cards broke"), 1, "a throwing onOpened: one ERROR")
 end
 
 do -- the matrix: open, drag or type, clear, CustomGameSettings, Classified, preset select, None, reopen
@@ -259,7 +242,7 @@ do -- the matrix: open, drag or type, clear, CustomGameSettings, Classified, pre
     S:open()
     U.open(F.tree({ "Overlay_10", "Overlay_28", "Overlay_738", "Overlay_33" }))
     eq(values(), ALL_NIL, "open: every box empty")
-    eq(hints(), NORMAL_HINTS, "open on Normal: hints 25 / 0 / 6 / 100 / 1 / 100 x14")
+    eq(hints(), NORMAL_HINTS, "open on Normal: hints 25 / 0 / 6 / 0 / no cap / 100 / 1")
     ok(count("^WARN") == 0, "open: no WARN", table.concat(logs, " | "))
     local w0 = writes()
 
@@ -311,23 +294,21 @@ do -- the matrix: open, drag or type, clear, CustomGameSettings, Classified, pre
     eq(#U.placed, 0, "the anchor was there: nothing re-placed")
 end
 
-do -- a missing anchor: one WARN, the per-enemy rows after the knob rows; back when it returns
+do -- a missing anchor: one WARN, the Other enemies row after the knob rows; back when it returns
     setup()
     R:declare()
     U.open(F.tree({ "Overlay_28", "Overlay_33" }))
     eq(count("^WARN ROWS Overlay_738 is missing"), 1, "anchor gone: one WARN")
-    eq(#U.placed, 14, "anchor gone: the fourteen per-enemy rows re-placed")
-    for _, k in ipairs(ENEMY) do eq(U.rows["r-" .. k].place.after, "Overlay_28", k .. ": after Overlay_28 now") end
+    eq(#U.placed, 1, "anchor gone: the Other enemies row re-placed")
+    eq(U.rows["r-other"].place.after, "Overlay_28", "Other enemies: after Overlay_28 now")
     for _, k in ipairs(rows.KNOB_KEYS) do eq(U.rows["r-" .. k].place.after, "Overlay_28", k .. ": knob row unchanged") end
-    local ki, ei = 0, 0
-    for i, id in ipairs(U.order) do if id == "r-frostbite" then ki = i end if id == "r-dmg.meek" then ei = i end end
-    ok(ki < ei, "the knob rows were declared first (core keeps creation order at one position)")
+    eq(U.order[#U.order], "r-other", "the knob rows were declared first (core keeps creation order at one position)")
     U.open(F.tree({ "Overlay_28" }))
     eq(count("^WARN ROWS Overlay_738"), 1, "a second open without it: still one WARN")
-    eq(#U.placed, 14, "a second open: no re-place")
+    eq(#U.placed, 1, "a second open: no re-place")
     U.open(F.tree({ "Overlay_28", "Overlay_738" }))
-    eq(#U.placed, 28, "the anchor back: re-placed after it")
-    eq(U.rows["r-dmg.meek"].place.after, "Overlay_738", "the anchor back: after Overlay_738")
+    eq(#U.placed, 2, "the anchor back: re-placed after it")
+    eq(U.rows["r-other"].place.after, "Overlay_738", "the anchor back: after Overlay_738")
     eq(count("^ERROR"), 0, "anchor: no ERROR")
 end
 do -- the walk: a tree that can't be read changes nothing; the real walk finds a deep name
@@ -348,7 +329,7 @@ do -- the walk: a tree that can't be read changes nothing; the real walk finds a
     eq(rows.hasNamed(F.tree(many), "Overlay_738"), nil, "the walk out of budget with widgets left: nil (unknown), not a miss")
     local placed = #U.placed
     U.open(F.tree(many))
-    eq(#U.placed, placed, "a truncated walk: the per-enemy rows stay where they are")
+    eq(#U.placed, placed, "a truncated walk: the Other enemies row stays where it is")
     eq(count("^WARN ROWS Overlay_738"), 0, "a truncated walk: no missing-anchor WARN")
     setup{ hasAnchor = function() error("boom") end }
     R:declare()
@@ -406,7 +387,7 @@ do -- core calls that fail: logged, never thrown
     U.open(F.tree({ "Overlay_28" }))
     eq(count("^WARN ROWS enemyDamage default could not be set"), 1, "setDefault fails: one WARN per row")
     eq(count("^WARN ROWS enemyDamage could not be set"), 1, "set fails: one WARN per row")
-    eq(count("^WARN ROWS the per%-enemy rows could not be moved"), 1, "place fails: one WARN")
+    eq(count("^WARN ROWS the Other enemies row could not be moved"), 1, "place fails: one WARN")
     eq(count("^ERROR"), 0, "no ERROR (the hooks never see a throw)")
     setup()
     -- onRows itself throwing: presets logs one line per hook call

@@ -1,0 +1,235 @@
+-- CustomGameSettings: the per-enemy popup (spec-difficulty-v1 story 16): one core window, id "enemy", opened over the
+-- create-world screen (core story 46: screen.open{ over = "createServer", returnTo = <the card that opened it> }) for one
+-- enemy at a time. Its elements are declared once per Lua state, at the first open, and re-filled for each enemy:
+--   the heading (the game's name for a card, our label otherwise), the game's description wrapped (core story 47; cards
+--   only), an Enabled box (cards, the Leech and the Playable Monster; cards.lua sets it the game's own way), the
+--   damage slider (the same model key, range, step, hint and tooltip as the old inline row: "dmg.<enemy>"), the
+--   Insta-kill box (the eight kill rows only: "kill.<enemy>"), and the refusal note (after the game refused to disable
+--   the last enemy besides the Worm, until the popup closes or the state changes).
+-- The slider and the boxes write the model through rows.lua's own onChange (the same ROWS change lines), then
+-- opts.onChanged() refreshes the cards' tooltips and the Other enemies buttons. sync(diff, cm) refreshes an open popup
+-- (presets' onRows: an open, a preset select, a picker change). Holds no UObject: the card that opened it goes to core
+-- as returnTo (core keeps a weak handle); the game's description is kept as a string while the popup is open and never
+-- logged (its length only). Every callback runs under pcall with one log line per failure.
+local knobs = require("knobs")
+local rows = require("rows")
+local cards = require("cards")
+
+local M = {}
+M.ID = "enemy"
+M.HOST = "createServer"
+M.WRAP = 560        -- the description's wrap width (canvas units)
+M.LABEL_W = 180     -- the labels' minimum width, so the controls line up
+M.ENABLED_TEXT, M.DAMAGE_TEXT = "Enabled", "Damage"
+M.REFUSED = "At least one enemy besides the Worm must stay enabled."
+M.RETRY_MS = 100    -- a window class still cold inside a callback: one more try on the next frame
+
+local DMG = knobs.BY_KEY["dmg.meek"] -- every dmg.* slider has the same range and step (knobs.lua)
+M.MIN, M.MAX, M.STEP = DMG.min, DMG.max, DMG.step
+
+-- Whether an enemy's popup has an Enabled box (cards and the two screen checkboxes), and an Insta-kill box.
+function M.hasEnabled(key) return cards.IS_CARD[key] == true or cards.SCREEN_ENABLED[key] ~= nil end
+function M.hasKill(key) return knobs.IS_KILL_ROW[key] == true end
+
+local A = {}
+A.__index = A
+
+-- opts: ui (core.ui), cards (cards.lua's adapter), rowsA (rows.lua's adapter: its onChange writes the model and logs),
+-- model (presets' adapter: model.rows), say(level, fmt, ...), warnOnce(key, fmt, ...), onChanged() (after any change),
+-- later(ms, fn) (ExecuteInGameThreadWithDelay by default), ref/deref/free (core's handles, for a retried open).
+function M.new(opts)
+    return setmetatable({ o = opts, ui = opts.ui, el = nil, win = nil, key = nil, desc = nil, noteShown = false,
+                          watching = false, diff = nil, cm = nil }, A)
+end
+
+function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
+
+function A:isOpen()
+    if not self.win then return false end
+    local ok, v = pcall(self.ui.screen.isOpen, self.win)
+    return ok and v == true
+end
+
+-- The elements, once (the window must be open: they are placed on it). A failure is one ERROR line; the popup then
+-- shows what was declared.
+function A:declare()
+    if self.el then return true end
+    local U, win = self.ui, self.win
+    local el = {}
+    self.el = el
+    local function at(gap) return { screen = win, corner = "top-left", gap = gap or "normal" } end
+    local function label(id, text, rh) return U.text.create{ id = id, text = text, place = { row = rh }, style = { font = "body", minWidth = M.LABEL_W } } end
+    local ok, err = pcall(function()
+        el.title = U.text.create{ id = "p-title", text = "", place = at(), style = { font = "heading" } }
+        el.desc = U.text.create{ id = "p-desc", text = "", place = at("tight"), style = { font = "small" }, wrap = M.WRAP }
+        el.onRow = U.row.create{ id = "p-r-on", place = at() }
+        el.onText = label("p-on-t", M.ENABLED_TEXT, el.onRow)
+        el.on = U.checkbox.create{ id = "p-on", checked = false, place = { row = el.onRow },
+            onChange = function(_, c) self:enabledChanged(c == true) end }
+        el.dmgRow = U.row.create{ id = "p-r-dmg", place = at() }
+        el.dmgText = label("p-dmg-t", M.DAMAGE_TEXT, el.dmgRow)
+        el.dmg = U.slider.create{ id = "p-dmg", min = M.MIN, max = M.MAX, step = M.STEP, value = nil, defaultValue = 100,
+            hint = rows.hint("dmg.meek", 100), place = { row = el.dmgRow },
+            onChange = function(_, v) self:changed("dmg", v) end }
+        el.killRow = U.row.create{ id = "p-r-kill", place = at() }
+        el.killText = label("p-kill-t", rows.KILL_TEXT, el.killRow)
+        el.kill = U.checkbox.create{ id = "p-kill", checked = false, place = { row = el.killRow },
+            onChange = function(_, c) self:changed("kill", c == true and 1 or nil) end }
+        el.note = U.text.create{ id = "p-note", text = M.REFUSED, place = at(), style = { font = "small" }, wrap = M.WRAP }
+        U.text.setVisible(el.note, false)
+    end)
+    if not ok then self:say("error", "POPUP its elements could not be declared: %s", tostring(err)) return false end
+    self:say("info", "POPUP declared")
+    return true
+end
+
+local function set(self, what, f, ...)
+    local ok, err = pcall(f, ...)
+    if not ok then self.o.warnOnce("popup-set-" .. what, "POPUP %s could not be set: %s", what, tostring(err)) end
+    return ok
+end
+
+function A:showNote(on)
+    if not self.el or not self.el.note then return end
+    if set(self, "note", self.ui.text.setVisible, self.el.note, on) then self.noteShown = on end
+end
+
+-- The Enabled box shows the game's state now (cards.enabled); false when it can't be read.
+function A:fillEnabled()
+    local el, key = self.el, self.key
+    if not (el and key) then return end
+    if el.onRow then set(self, "enabled row", self.ui.row.setVisible, el.onRow, M.hasEnabled(key)) end
+    if el.on and M.hasEnabled(key) then set(self, "enabled", self.ui.checkbox.set, el.on, self.o.cards:enabled(key) == true) end
+end
+
+-- The slider and the Insta-kill box show the model; the slider's Default follows the screen's difficulty.
+function A:fillModel(diff, cm)
+    local el, key = self.el, self.key
+    if not (el and key) then return end
+    local U, rowsM = self.ui, self.o.model.rows
+    local dk = "dmg." .. key
+    local defs = rows.defaults(diff or self.diff or rows.NORMAL, cm or self.cm or rows.NORMAL)
+    if el.dmg then
+        local v = rowsM[dk]
+        if not rows.acceptable(dk, v) then v = nil end
+        set(self, "damage", U.slider.set, el.dmg, v)
+        set(self, "damage default", U.slider.setDefault, el.dmg, defs[dk], rows.hint(dk, defs[dk]))
+    end
+    if el.killRow then set(self, "insta-kill row", U.row.setVisible, el.killRow, M.hasKill(key)) end
+    if el.kill and M.hasKill(key) then set(self, "insta-kill", U.checkbox.set, el.kill, rowsM["kill." .. key] == 1) end
+end
+
+-- Re-fills every element for key (the heading, the description, the tooltips, the boxes and the slider).
+function A:fill(key)
+    local U, el = self.ui, self.el
+    self.key = key
+    local name, desc = self.o.cards:describe(key)
+    self.desc = desc
+    local heading = (type(name) == "string" and name ~= "") and name or rows.ENEMY[key]:upper()
+    set(self, "heading", U.text.set, el.title, heading)
+    local hasDesc = type(desc) == "string" and desc ~= ""
+    if hasDesc then set(self, "description", U.text.set, el.desc, desc) end
+    set(self, "description", U.text.setVisible, el.desc, hasDesc)
+    set(self, "damage tooltip", U.slider.setTooltip, el.dmg, rows.HELP["dmg." .. key])
+    if M.hasKill(key) then set(self, "insta-kill tooltip", U.checkbox.setTooltip, el.kill, rows.KILL_TIP["kill." .. key]) end
+    self:showNote(false)
+    self:fillEnabled()
+    self:fillModel()
+    self:say("info", "POPUP open %s enabled=%s %s description=%d bytes", key, tostring(self.o.cards:enabled(key)),
+        cards.summary(self.o.model.rows, key), hasDesc and #desc or 0)
+end
+
+-- Watches this mod's windows once: the popup's closed or lost forgets its enemy and its strings.
+function A:watch()
+    if self.watching then return true end
+    local ok, err = pcall(self.ui.screen.watch, function(_, info)
+        if type(info) ~= "table" or info.id ~= M.ID then return end
+        if info.event == "closed" or info.event == "lost" then
+            local okC, errC = pcall(self.onClosed, self, info.event, info.reason)
+            if not okC then self:say("error", "POPUP close failed: %s", tostring(errC)) end
+        end
+    end)
+    if not ok then self:say("warn", "POPUP could not watch its window: %s", tostring(err)) return false end
+    self.watching = true
+    return true
+end
+
+function A:onClosed(event, reason)
+    local key = self.key
+    self.key, self.desc = nil, nil
+    if self.noteShown then self:showNote(false) end
+    self:say("info", "POPUP closed %s (%s%s)", tostring(key), tostring(event), reason and (" " .. tostring(reason)) or "")
+end
+
+-- open(key, returnTo): the popup for key over the create-world screen; returnTo (a widget, valid during the call: the
+-- card that opened it, or nil) gets keyboard focus back when it closes. Returns true when it opened. A window class
+-- still cold inside a callback is tried once more on the next frame.
+function A:open(key, returnTo, retried)
+    if not cards.known(key) then self:say("warn", "POPUP unknown enemy %s", tostring(key)) return false end
+    self:watch()
+    local ok, win = pcall(self.ui.screen.open, { id = M.ID, close = true, over = M.HOST, returnTo = returnTo })
+    if not ok then
+        local msg = tostring(win)
+        if not retried and msg:find("callback", 1, true) then
+            local h
+            if returnTo ~= nil and self.o.ref then local okR, r = pcall(self.o.ref, returnTo) if okR then h = r end end
+            local later = self.o.later or ExecuteInGameThreadWithDelay
+            local okL = pcall(later, M.RETRY_MS, function()
+                local w = h and self.o.deref and select(2, pcall(self.o.deref, h)) or nil
+                local okO, errO = pcall(self.open, self, key, w, true)
+                if h and self.o.free then pcall(self.o.free, h) end
+                if not okO then self:say("error", "POPUP open failed: %s", tostring(errO)) end
+            end)
+            if okL then return false end
+            if h and self.o.free then pcall(self.o.free, h) end
+        end
+        self:say("warn", "POPUP %s could not open: %s", key, msg)
+        return false
+    end
+    self.win = win
+    if not self:declare() and not self.el then return false end
+    self:fill(key)
+    return true
+end
+
+-- The Enabled box changed (a real click or Accept): the game's own way (cards.setEnabled), then the box shows what the
+-- game did; a refusal shows the note.
+function A:enabledChanged(want)
+    local key, el = self.key, self.el
+    if not (key and el) then return end
+    local r = self.o.cards:setEnabled(key, want)
+    local now = self.o.cards:enabled(key)
+    if r ~= "ok" or now ~= want then set(self, "enabled", self.ui.checkbox.set, el.on, now == true) end
+    self:showNote(r == "refused")
+    self:say("info", "POPUP enabled %s want=%s result=%s now=%s", key, tostring(want), r, tostring(now))
+    self:notify()
+end
+
+-- The slider ("dmg") or the Insta-kill box ("kill") changed: the model through rows.lua's onChange.
+function A:changed(what, v)
+    local key = self.key
+    if not key then return end
+    local mk = (what == "kill" and "kill." or "dmg.") .. key
+    if what == "kill" and not M.hasKill(key) then return end
+    self.o.rowsA:onChange(mk, v)
+    self:notify()
+end
+
+function A:notify()
+    if not self.o.onChanged then return end
+    local ok, err = pcall(self.o.onChanged)
+    if not ok then self:say("error", "POPUP refresh failed: %s", tostring(err)) end
+end
+
+-- presets' onRows (an open, a preset select, a picker change): an open popup shows the model and the game's state;
+-- the note goes (the state changed).
+function A:sync(diff, cm)
+    self.diff, self.cm = diff, cm
+    if not self.key or not self.el then return end
+    if not self:isOpen() then return end
+    self:showNote(false)
+    self:fillEnabled()
+    self:fillModel(diff, cm)
+end
+
+return M

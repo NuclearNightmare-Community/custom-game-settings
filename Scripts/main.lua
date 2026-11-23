@@ -5,11 +5,13 @@
 -- dev.lua (deploy.ps1 -Test -Knobs) when it sets them, else from the rows captured at CreateSteamSession (presets.lua,
 -- kept with the game's world presets in the sidecar file, sidecar.lua), else every knob Default. Story 7: the rows on
 -- the create-world screen (rows.lua, core 0.15.0's game-style rows and sliders) show and edit those values; declared
--- once here, at ready.
+-- once here, at ready. Story 16 (core 0.31.0: core.fn's interception and enemy tooltip, windows over a game screen,
+-- wrapped text): the enemy cards' click and tooltip are taken over (cards.lua) and the per-enemy settings live in a
+-- popup (popup.lua) opened from a card or the Other enemies row; a core without those keeps the cards stock (one WARN).
 -- Holds no UObject between callbacks (AGENTS.md): world.lua keeps only world names and booleans. Every hook body and
 -- every call into core runs under pcall, with one log line per failure. Story 5: survivable grabs on modded clients
 -- through core.net (core 0.12.0: host replicated state and player presence); the mod's own id comes from mod.json.
-local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.15.0"
+local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.31.0"
 local VERSION = "0.2.0"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI
 local UI_CORE = "0.4.0" -- the first core with the UI (the dev core mode's WARN names it)
@@ -28,6 +30,8 @@ local hits = require("hits")
 local net = require("net")
 local presets = require("presets")
 local rows = require("rows")
+local cards = require("cards")
+local popup = require("popup")
 
 -- ---------------------------------------------------------------- mod.json (the id for core.net; never hard-coded)
 -- Read once, bounded; data only. A problem is remembered and logged once connected (the host then spares only its own
@@ -106,15 +110,52 @@ local function start(core)
 
     -- Story 6: the create-world screen's presets and the session capture (hooks registered now and after LoadMaps).
     -- Story 7: the rows follow the model and the screen's Difficulty (R is set below, unless in the dev core mode).
-    local R
+    -- Story 16: the enemy cards (cards.lua, through core.fn) and the per-enemy popup (popup.lua) follow the model too.
+    local R, Cd, Pop
+    local function guarded(what, f, ...)
+        local okG, errG = pcall(f, ...)
+        if not okG then say("error", "%s failed: %s", what, tostring(errG)) end
+    end
     local P = presets.new{ say = say, warnOnce = warnOnce, name = ME,
-                           onRows = function(diff, cm) if R then R:sync(diff, cm) end end }
+                           onRows = function(diff, cm)
+                               if R then guarded("ROWS sync", R.sync, R, diff, cm) end
+                               if Pop then guarded("POPUP sync", Pop.sync, Pop, diff, cm) end
+                               if Cd then guarded("CARDS tooltips", Cd.refreshTips, Cd) end
+                           end }
     if not dev.preCore then
         local okU, ui = pcall(function() return core.ui end)
         if not okU or type(ui) ~= "table" then
             say("warn", "%s %s has no ui: the rows are not shown", CORE, tostring(core.version))
         else
-            R = rows.new{ ui = ui, model = P, say = say, warnOnce = warnOnce, levels = presets.levels }
+            local okF, coreFn = pcall(function() return core.fn end)
+            if not okF or type(coreFn) ~= "table" then coreFn = nil end
+            local handles = type(core.ref) == "function" and type(core.deref) == "function" and type(core.free) == "function"
+            local missing = {}
+            if not (coreFn and type(coreFn.intercept) == "function" and type(coreFn.enemyTooltip) == "function") then missing[#missing + 1] = "fn.intercept/fn.enemyTooltip" end
+            if not handles then missing[#missing + 1] = "ref" end
+            for _, f in ipairs({ "ui.screen.over", "ui.text.wrap" }) do
+                local okH, has = pcall(core.has, f)
+                if not (okH and has) then missing[#missing + 1] = f end
+            end
+            if #missing > 0 then
+                local okO, over = pcall(core.has, "ui.screen.over")
+                say("warn", "%s %s has no %s: the enemy cards stay stock%s", CORE, tostring(core.version), table.concat(missing, ", "),
+                    (okO and over) and " (the Other enemies row still opens the popup)" or "")
+            end
+            local cardsOk = #missing == 0
+            Cd = cards.new{ fn = cardsOk and coreFn or nil, model = P, say = say, warnOnce = warnOnce, alive = world.alive,
+                            ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil,
+                            onOpen = function(key, card) if Pop then Pop:open(key, card) end end }
+            local function changed()
+                if Cd then guarded("CARDS tooltips", Cd.refreshTips, Cd) end
+                if R then guarded("ROWS other", R.refreshOther, R) end
+            end
+            R = rows.new{ ui = ui, model = P, say = say, warnOnce = warnOnce, levels = presets.levels,
+                          onOther = function(key) if Pop then Pop:open(key, nil) end end,
+                          onOpened = function(screen) if Cd then Cd:opened(screen) end end,
+                          onClosed = function() if Cd then Cd:closed() end end }
+            Pop = popup.new{ ui = ui, cards = Cd, rowsA = R, model = P, say = say, warnOnce = warnOnce, onChanged = changed,
+                             ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil }
             -- Both log their own failures; the pcall only guards against a bug in them.
             local okD, errD = pcall(R.declare, R)
             if not okD then say("error", "the rows could not be declared: %s", tostring(errD)) end
