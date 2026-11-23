@@ -295,9 +295,9 @@ function A:onUpdate(screen)
         return
     end
     local count = presetCount(screen)
-    -- why is always nil ('and' keeps only the first value); fixing it would change the log line, so lint ignores it.
-    local names, why = count and presetNames(screen, count) -- luacheck: ignore 221
-    if not names then self:say("warn", "sidecar: %s; update not synced", tostring(why or "no preset count")) return end
+    local names, why
+    if count then names, why = presetNames(screen, count) else why = "no preset count" end
+    if not names then self:say("warn", "sidecar: %s; update not synced", tostring(why)) return end
     local e = self.entries[idx]
     e.values = sidecar.copy(self.rows)
     self:sync(names, true)

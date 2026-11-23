@@ -88,3 +88,8 @@ Not released yet. Earlier work is described in `README.md`.
 - `dependsOn` names Nucleus `^0.15.0` (was `^0.12.0`), and `main.lua`'s `NEED` is 0.15.0: story 7's rows need core's
   game-style rows (core story 33).
 - The mod id is the namespaced `nuclearnightmare-community.custom-game-settings`, and `dependsOn` names Nucleus as `nuclearnightmare-community.nucleus` (distribution story 13, `mod-ids.md`): the namespaced ids every released mod takes before the first public release. `deploy.ps1` finds core's entry by the new id, so a dev copy needs a Nucleus deployed with the new id (Nucleus 0.12.0).
+
+### Fixed
+
+- An update of a world preset that can't be synced to the sidecar now names the real reason in its WARN (for example
+  `sidecar: the selector has 4 items for 2 presets; update not synced`); it said "no preset count" for every reason.
