@@ -92,4 +92,5 @@ Not released yet. Earlier work is described in `README.md`.
 ### Fixed
 
 - An update of a world preset that can't be synced to the sidecar now names the real reason in its WARN (for example
-  `sidecar: the selector has 4 items for 2 presets; update not synced`); it said "no preset count" for every reason.
+  `sidecar: the selector has 4 items for 2 presets; update not synced`); it said "no preset count" for every reason
+  (DW-139, Difficulty story 19).
