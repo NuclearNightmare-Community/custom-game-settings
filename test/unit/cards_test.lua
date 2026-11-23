@@ -206,6 +206,53 @@ do -- the tooltips follow the model
     eq(count("^WARN CARDS the stalker tooltip could not be updated"), 1, "a failing set: one WARN per enemy")
 end
 
+do -- opened again on a new screen with no closed/lost between: the first open's rules and handles go, 12 rules
+    setup()
+    C:opened(K.screen)
+    local live1 = Fn.live()
+    local K1 = K
+    K = F.cards(Fn) -- the old screen's cards stay live (no GC yet), as in the game
+    eq(C:opened(K.screen), 10, "second opened without closed: ten tooltips")
+    eq(nrules(), 12, "second opened without closed: still 12 rules")
+    eq(Fn.live(), live1, "the first screen's handles freed (only the new screen's 11 remain)")
+    for t = 0, 8 do
+        local _, r = ruleOf(cards.TIP.slot, K1.card(t))
+        ok(r == nil, "card " .. t .. ": the old screen's tooltip rule released")
+    end
+    eq(count("^WARN"), 0, "second opened without closed: no WARN")
+end
+
+do -- Enabled with an unreadable Available: never clicked blind; an unreadable readback is not a refusal
+    setup()
+    C:opened(K.screen)
+    local c = K.card(2)
+    c.Available = nil
+    eq(C:setEnabled("meek", false), "gone", "Available unreadable before: gone")
+    eq(K.clicks, 0, "Available unreadable before: no click")
+    c.Available = true
+    local click = c[cards.CLICK_FN]
+    c[cards.CLICK_FN] = function(self) click(self) self.Available = nil end
+    eq(C:setEnabled("meek", false), "gone", "Available unreadable after the click: gone, not refused")
+end
+
+do -- a name read without a threat: used for this open, read again at the next
+    setup()
+    local c = K.card(3)
+    local orig = c.GetToolTipWidget
+    c.GetToolTipWidget = function(self) local w = orig(self) w.Diffculty = nil return w end
+    C:opened(K.screen)
+    local tip = select(2, ruleOf(cards.TIP.slot, K.card(3))).value
+    eq(tip.name, "ENEMY3", "incomplete read: the name used this open")
+    eq(tip.threat, 2, "incomplete read: the threat falls back to 2 this open")
+    c.GetToolTipWidget = orig
+    local before = K.tipCalls
+    C:opened(K.screen)
+    ok(K.tipCalls > before, "next open: read again (not cached)")
+    before = K.tipCalls
+    C:opened(K.screen)
+    eq(K.tipCalls, before, "a complete read is cached: not read again")
+end
+
 do -- no core.fn: the cards stay stock, one WARN; no rule
     setup{ noFn = true }
     eq(C:opened(K.screen), 0, "no core.fn: nothing taken over")

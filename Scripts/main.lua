@@ -155,7 +155,8 @@ local function start(core)
                           onOpened = function(screen) if Cd then Cd:opened(screen) end end,
                           onClosed = function() if Cd then Cd:closed() end end }
             Pop = popup.new{ ui = ui, cards = Cd, rowsA = R, model = P, say = say, warnOnce = warnOnce, onChanged = changed,
-                             ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil }
+                             ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil,
+                             alive = world.alive }
             -- Both log their own failures; the pcall only guards against a bug in them.
             local okD, errD = pcall(R.declare, R)
             if not okD then say("error", "the rows could not be declared: %s", tostring(errD)) end
