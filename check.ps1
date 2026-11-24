@@ -400,7 +400,7 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
 $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$", "\[$D\] END result=(PASS|FAIL|NOTSHOWN) ") + @(
-    1..5 | ForEach-Object { "#1|\[$D\] SPIKE S$_ " }
+    1..5 | ForEach-Object { "#1|\[$D\] SPIKE S$_ answer=(true|false) " }
 )
 
 # Each launch's not-shown comes from its own log: a launch 2 NOTSHOWN never excuses launch 1's required lines.
