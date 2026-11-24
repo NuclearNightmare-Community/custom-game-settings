@@ -467,7 +467,9 @@ ours is once in the box or core's stash (`SCSTOCK`, `SCONE`). On the eleventh op
 `TABWRAP` (E on WORLD: MATCH), `HIDDEN` (the two duplicate rows on no tab), `TABTYPE` (Q typed into the preset name: no
 switch), `TABNIGHTMARE` (Nightmare on ENEMIES: `Overlay_12` collapsed by the game), `TABPOPUP` (E with the popup open:
 no switch), `DISMISS` (a real click outside the popup), `TIP` (Meek at 150 %, Stalker at Default, no STATUS line),
-`RENAME` (the Playable Enemy button) and `TABPRESET` (DT7-A selected on WORLD, then MATCH shows its Difficulty); one
+`RENAME` (the Playable Enemy button), `TABPRESET` (DT7-A selected on WORLD, then MATCH shows its Difficulty) and, near
+the end, `TABBACK` (a real click on B BACK on WORLD: the panel closed, values kept, `HINTS back`), `TABCLOSED` (E while
+closed: no switch) and `TABREOPEN` (CONFIGURE again: MATCH, scroll at the top); one
 `TABFIT <tab> rows=<px> box=<px>` line per visited tab (soft: MATCH, SURVIVAL and WORLD fit at 720p); shots
 `sp-screen-tab-{match,enemies,survival,world}.png`. Rows on another tab are switched to before a real drag or typing.
 The `tabspike` scenario (VM only) is story 21's spike: it only logs `SPIKE S1..S5` (`check.ps1 -Scenario tabspike`
@@ -617,7 +619,9 @@ With CONFIGURE open (the VM has no pad, so this part is yours):
    without switching; **A** selects the underlined tab.
 3. Open an enemy's popup (a card on ENEMIES) and **click outside it**: it closes, and focus is back on its card.
 4. Look at the key hints below SAVE / CONFIRM: `A SELECT`, `LB/RB TABS`, `B BACK` with pad glyphs after a pad press and
-   keyboard glyphs after a key press; a click on BACK closes the panel and keeps the values.
+   keyboard glyphs after a key press.
+5. On WORLD, click **B BACK**: the panel closes and keeps the values; LB/RB do nothing while it is closed; CONFIGURE
+   again opens on MATCH.
 
 ## Tests
 

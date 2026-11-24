@@ -2102,7 +2102,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
 
     -- ---------------------------------------------------------------- story 21: the tabs
     -- The bar first in VerticalBox_202 (tag "tabs"), then the selected tab's rows; the others in core's stash (a
-    -- collapsed VerticalBox NucleusTabStash_<n> on the screen's root canvas); the key hints at the end of VerticalBox_1.
+    -- collapsed VerticalBox NucleusTabStash_<mod>_<n> on the screen's root canvas); the key hints at the end of VerticalBox_1.
     TB.FIRST = { MATCH = "Overlay_28", ENEMIES = "Overlay_738", SURVIVAL = "Overlay_18", WORLD = "Overlay_31" }
     TB.ROWS = { MATCH = "Overlay_28,Overlay_29,Overlay_27,Overlay_32,Overlay_30,Overlay_9,Overlay_11,Overlay_23,Overlay_19",
                 ENEMIES = "Overlay_738,r-other,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14",
@@ -2116,7 +2116,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         if not root then return nil end
         for i = 0, nchild(root) - 1 do
             local c = child(root, i)
-            if c and nameOf(c):find("^" .. CORE_NAME .. "TabStash_") then return c end
+            if c and nameOf(c):find("^" .. CORE_NAME .. "TabStash_" .. ME:gsub("Driver$", "") .. "_") then return c end
         end
         return nil
     end
@@ -2176,6 +2176,19 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         local t = {}
         for i = 0, (hb and nchild(hb) or 0) - 1 do local c = child(hb, i) local g = c and tagOf(c) if g then t[#t + 1] = g:sub(#TAG + 1) end end
         return t
+    end
+    -- One hint of the bar (tag #hint:hints:<suffix>, e.g. "back").
+    function TB.hintW(suffix)
+        local s = screen()
+        local vb1 = s and rootOf(s) and findIn(rootOf(s), "VerticalBox_1")
+        local n = vb1 and nchild(vb1) or 0
+        local last = n > 0 and child(vb1, n - 1) or nil
+        local hb = last and tagOf(last) == TAG .. "hints" and prop(last, "HBox")
+        for i = 0, (hb and nchild(hb) or 0) - 1 do
+            local c = child(hb, i)
+            if c and tagOf(c) == TAG .. "#hint:hints:" .. suffix then return c end
+        end
+        return nil
     end
     local function tabClick(label, id) click("tab " .. id .. " (" .. label .. ")", function() return TB.tabW(id) end) end
     local function tabKey(label, k) req("tab key " .. k .. " (" .. label .. ")", function() return "key " .. k end, 0.8) end
@@ -2625,20 +2638,18 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     sstep("tab: popup", function()
         check(POP.isFor("meek") and TB.cur() == "ENEMIES", "TABPOPUP E (RB's key) with the enemy popup open: no switch (%s), the popup open (%s)", tostring(TB.cur()), tostring(POP.isFor("meek")))
     end)
-    -- POPENABLE: untick and re-tick Enabled; the card, the game instance and the tooltip follow.
+    -- POPENABLE: untick and re-tick Enabled; the card and the game instance follow (story 21: the tooltip has no STATUS).
     click("Enabled off", function() return POP.get("p-on") end)
     sstep("pop: enabled off", function()
-        local t = POP.tip("meek") or {}
-        Z.off = { POP.available("meek"), POP.gi("meek"), t.status, POP.ticked("p-on") }
-        say("POPENABLE off: Available %s GI %s tooltip Status %s box %s", tostring(Z.off[1]), tostring(Z.off[2]), tostring(Z.off[3]), tostring(Z.off[4]))
+        Z.off = { POP.available("meek"), POP.gi("meek"), POP.ticked("p-on") }
+        say("POPENABLE off: Available %s GI %s box %s", tostring(Z.off[1]), tostring(Z.off[2]), tostring(Z.off[3]))
     end)
     click("Enabled on", function() return POP.get("p-on") end)
     sstep("pop: enabled on", function()
-        local t = POP.tip("meek") or {}
-        local on = { POP.available("meek"), POP.gi("meek"), t.status, POP.ticked("p-on") }
-        check(Z.off[1] == false and Z.off[2] == false and Z.off[4] == false and on[1] == true and on[2] == true and on[4] == true,
-            "POPENABLE untick and re-tick by real clicks: Available, GI entry, tooltip Status and box %s,%s,%s,%s then %s,%s,%s,%s",
-            tostring(Z.off[1]), tostring(Z.off[2]), tostring(Z.off[3]), tostring(Z.off[4]), tostring(on[1]), tostring(on[2]), tostring(on[3]), tostring(on[4]))
+        local on = { POP.available("meek"), POP.gi("meek"), POP.ticked("p-on") }
+        check(Z.off[1] == false and Z.off[2] == false and Z.off[3] == false and on[1] == true and on[2] == true and on[3] == true,
+            "POPENABLE untick and re-tick by real clicks: Available, GI entry and box %s,%s,%s then %s,%s,%s",
+            tostring(Z.off[1]), tostring(Z.off[2]), tostring(Z.off[3]), tostring(on[1]), tostring(on[2]), tostring(on[3]))
     end)
     -- POPDMG: a real drag on the popup's slider (Default sits at 100), then 150 typed.
     req("drag Meek damage", function()
@@ -2855,10 +2866,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         -- game's own preset load), and its tooltip says DISABLED.
         killBoxCheck(POP.get("p-kill"), "select", true) -- DT7-A was saved with Meek's box ticked
         local pv, pb = POP.slider()
-        local mt = POP.tip("mimic") or {}
         check(POP.isFor("meek") and pb == "150" and near(pv, 150) and POP.available("mimic") == false,
-            "POPPRESET DT7-A selected: Meek's open popup shows 150 (box '%s' bar %s); Mimic Available %s, its tooltip Status %s",
-            tostring(pb), fmtv(pv), tostring(POP.available("mimic")), tostring(mt.status))
+            "POPPRESET DT7-A selected: Meek's open popup shows 150 (box '%s' bar %s); Mimic Available %s",
+            tostring(pb), fmtv(pv), tostring(POP.available("mimic")))
     end)
     -- After a Lua-driven preset select with the popup open (not a player's path: the popup's backdrop covers the
     -- preset selector), keyboard focus may sit outside the window, so Escape doesn't reach it (VM, 2026-11-22: three
@@ -2916,6 +2926,32 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         check(#bad == 0 and dl == Z.dl, "POPLEFT the cards, the game instance and DisableLeeches as found%s", #bad > 0 and (": " .. table.concat(bad, ",")) or "")
     end)
     -- One more real Back and START GAME: the rows start Default on Normal again (story 6's rule).
+    -- Story 21 (review): B BACK on WORLD closes the panel with the values kept (TABBACK); E while it is closed switches
+    -- nothing (TABCLOSED: core drops it, the bar isn't drawn); CONFIGURE again opens on MATCH (TABREOPEN).
+    tabClick("to WORLD (BACK)", "WORLD")
+    tabIs("click: WORLD (BACK)", "WORLD", function() local _, box = sstate("enemyDamage") Z.backBox = box end)
+    click("B BACK", function() return TB.hintW("back") end)
+    sstep("tab: back check", function()
+        local s = screen()
+        local v = s and try(function() return prop(s, "Overlay_0"):GetVisibility() end)
+        local _, box = sstate("enemyDamage")
+        check(s ~= nil and (v == 1 or v == 2) and box == Z.backBox, "TABBACK a real click on B BACK: the panel closed (Overlay_0 %s), the screen open, the values kept (Enemy Damage '%s', was '%s')",
+            tostring(v), tostring(box), tostring(Z.backBox))
+    end)
+    tabKey("while closed", "E")
+    sstep("tab: closed check", function()
+        local t0 = os.clock()
+        return function()
+            if os.clock() - t0 < 1 then return false end
+            check(TB.cur() == "WORLD", "TABCLOSED E with CONFIGURE closed: no switch (%s)", tostring(TB.cur()))
+            return true
+        end, 4, "tab: closed check"
+    end)
+    configure("reopen")
+    tabIs("CONFIGURE again: MATCH", "MATCH", function(okT)
+        check(okT and TB.cur() == "MATCH" and TB.scroll() == 0, "TABREOPEN CONFIGURE again on the same screen: MATCH selected (%s), the box holds MATCH's rows, the scroll at the top (%s)",
+            tostring(TB.cur()), tostring(TB.scroll()))
+    end)
     confirmBack("final")
     openOnce(OPENS + 2)
     sstep("sc: reopen check", function()
