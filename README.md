@@ -472,8 +472,8 @@ the end, `TABBACK` (a real click on B BACK on WORLD: the panel closed, values ke
 closed: no switch) and `TABREOPEN` (CONFIGURE again: MATCH, scroll at the top); one
 `TABFIT <tab> rows=<px> box=<px>` line per visited tab (soft: MATCH, SURVIVAL and WORLD fit at 720p); shots
 `sp-screen-tab-{match,enemies,survival,world}.png`. Rows on another tab are switched to before a real drag or typing.
-The `tabspike` scenario (VM only) is story 21's spike: it only logs `SPIKE S1..S5` (`check.ps1 -Scenario tabspike`
-requires the five lines).
+The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
+`SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 
 `screen` needs real mouse input, so it runs only in the VM (`run.ps1` refuses it without `-Target vm`, before
 anything is deployed), under `dumps\vm.lock`. The driver presses Enter at the startup screen, then opens the

@@ -80,7 +80,7 @@
 --                   open adds TABOPEN, TABKEY (real E, E, Q, a click on WORLD), TABWRAP, HIDDEN, TABTYPE, TABNIGHTMARE,
 --                   TABPOPUP, DISMISS (a real click outside the popup), TIP, RENAME and TABPRESET, TABFIT per tab, and
 --                   shots screen-tab-{match,enemies,survival,world}; a row on another tab is switched to before real input.
---   tabspike        story 21's spike (spike.lua next to this file): S1..S5 with raw UMG calls, one SPIKE line each.
+--   tabspike        story 21's spike (spike.lua next to this file): S1..S5 against the shipped tabs, one SPIKE line each.
 -- Story 8 (the epic's success checks):
 --   spread          Normal, Damage Spread 20: 200 Meek standard hits at full Health (refilled between hits), straight
 --                   through the hooked static NNEnemyAttackContext:ApplyLockedDamage(<an idle spawned Meek>, 25) after
@@ -2334,7 +2334,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             nameOf = nameOf, classOf = classOf, pathOf = pathOf, valid = valid, absR = absR, pointOf = pointOf,
             presetNames = presetNames, selectAt = selectAt, deletePreset = deletePreset, drive = drive, configure = configure,
             liveOf = liveOf, num = num, POP = POP, Z = Z, hook = hook, TAG = TAG, CS_CLASS = CS_CLASS, MENU_SHORT = MENU_SHORT,
-            START = START, H = { DIFF = H_DIFF, TEXT = H_TEXT, SAVE = H_SAVE, BACK = H_BACK } })
+            START = START, H = { DIFF = H_DIFF, TEXT = H_TEXT, SAVE = H_SAVE, BACK = H_BACK },
+            TB = TB, listOf = listOf, sstate = sstate, CORE = CORE_NAME })
     end
     elseif SC.special == "screen" then
     Z.picks = 0
