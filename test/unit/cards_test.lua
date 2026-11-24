@@ -25,7 +25,7 @@ do
     local seen = {}
     for _, k in ipairs(cards.CARDS) do seen[k] = (seen[k] or 0) + 1 end
     for _, k in ipairs(cards.OTHER) do seen[k] = (seen[k] or 0) + 1 end
-    for _, r in ipairs(knobs.ROWS) do eq(seen[r], 1, r .. ": a card or an Other enemies button, once") end
+    for _, r in ipairs(knobs.ROWS) do eq(seen[r], 1, r .. ": a card or an enemy tile, once") end
     ok(cards.SCREEN_ENABLED.leech.prop == "DisableLeeches" and cards.SCREEN_ENABLED.monster.prop == "NeverSpawnPlayableEnemy", "the Leech and Monster properties")
     ok(cards.SCREEN_ENABLED.infectedDog == nil and cards.SCREEN_ENABLED.infectedPlayer == nil, "no Enabled source for the Infected Dog and Player")
     eq(cards.clickPath("bat"), cards.CLICK.bat, "the Bat's click path")
@@ -40,15 +40,15 @@ do
     eq(cards.summary({ ["dmg.worm"] = 0, ["kill.worm"] = 1 }, "worm"), "Damage 0%", "summary: no Insta-kill on a non-kill row")
     eq(cards.summary(nil, "bat"), "Damage Default", "summary: no model")
     eq(cards.tipText({ ["dmg.husk"] = 25 }, "husk"), "Damage 25%\nClick for options", "the tooltip text: summary, then Click for options")
-    -- Story 21: the summary only when something is custom; the Other enemies buttons add the name, no difficulty line
+    -- Story 21: the summary only when something is custom; the enemy tiles (story 22) add the name, no difficulty line
     eq(cards.tipText({ ["dmg.meek"] = 150 }, "meek"), "Damage 150%\nClick for options", "tooltip: Meek with Damage 150%: the summary, then Click for options")
     eq(cards.tipText({ ["dmg.meek"] = 150 }, "stalker"), "Click for options", "tooltip: Stalker with nothing custom: Click for options only")
     eq(cards.tipText({ ["kill.meek"] = 1 }, "meek"), "Damage Default \u{B7} Insta-kill\nClick for options", "tooltip: a ticked Insta-kill alone is custom")
     eq(cards.tipText({ ["kill.worm"] = 1 }, "worm"), "Click for options", "tooltip: a kill key on a non-kill row is not custom")
     eq(cards.tipText({ ["dmg.bat"] = 0 }, "bat"), "Damage 0%\nClick for options", "tooltip: 0% is custom")
     ok(cards.custom({ ["dmg.leech"] = 100 }, "leech") and not cards.custom({}, "leech") and not cards.custom(nil, "leech"), "custom: a set value (even 100), not Default")
-    eq(cards.otherTip({ ["dmg.leech"] = 50 }, "leech", "Leech"), "LEECH\nDamage 50%\nClick for options", "Other enemies button: the name, the summary, Click for options")
-    eq(cards.otherTip({}, "monster", "Playable Enemy"), "PLAYABLE ENEMY\nClick for options", "Other enemies button: nothing custom (the rename: Playable Enemy)")
+    eq(cards.otherTip({ ["dmg.leech"] = 50 }, "leech", "Leech"), "LEECH\nDamage 50%\nClick for options", "an enemy tile: the name, the summary, Click for options")
+    eq(cards.otherTip({}, "monster", "Playable Enemy"), "PLAYABLE ENEMY\nClick for options", "an enemy tile: nothing custom (the rename: Playable Enemy)")
 end
 
 -- ---------------------------------------------------------------- the adapter

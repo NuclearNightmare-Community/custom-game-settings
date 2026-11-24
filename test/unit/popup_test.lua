@@ -179,9 +179,9 @@ do -- damage and Insta-kill: rows.lua's onChange (ROWS change lines), the toolti
     eq(tipOf(2).text, "Click for options", "the tooltip back to Default: no summary (story 21)")
 end
 
-do -- the Other enemies row: four buttons; Leech's Enabled flips DisableLeeches; the button's tooltip follows
+do -- the four enemy tiles (story 22; the Other enemies row before): Leech's Enabled flips DisableLeeches; the tile's tooltip follows
     setup()
-    eq(U.rows["r-other"].opts.label, "Other enemies", "the Other enemies row")
+    eq(U.buttons["b-leech"].place.container, "ENEMYSLOTBOX", "the Leech tile in the game's card row")
     U.press("b-leech")
     ok(Pop:isOpen() and Pop.key == "leech", "the Leech's popup")
     eq(box("p-on").checked, false, "Leech: Enabled = not DisableLeeches (true)")

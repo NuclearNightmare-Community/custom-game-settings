@@ -7,7 +7,7 @@
 --   Insta-kill box (the eight kill rows only: "kill.<enemy>"), and the refusal note (after the game refused to disable
 --   the last enemy besides the Worm, until the popup closes or the state changes).
 -- The slider and the boxes write the model through rows.lua's own onChange (the same ROWS change lines), then
--- opts.onChanged() refreshes the cards' tooltips and the Other enemies buttons. sync(diff, cm) refreshes an open popup
+-- opts.onChanged() refreshes the cards' tooltips and the enemy tiles. sync(diff, cm) refreshes an open popup
 -- (presets' onRows: an open, a preset select, a picker change). Holds no UObject: the card that opened it goes to core
 -- as returnTo (core keeps a weak handle); the game's description is kept as a string while the popup is open and never
 -- logged (its length only). Every callback runs under pcall with one log line per failure.
