@@ -138,12 +138,12 @@ do -- Enabled off and on: the game's click, the card follows, the tooltip says D
     U.click("p-on")
     eq(K.card(2).Available, false, "untick: the card off (the game's click)")
     eq(K.gi[2], false, "untick: the game instance entry off")
-    eq(tipOf(2).status, false, "untick: the tooltip says DISABLED")
+    eq(tipOf(2).status, nil, "untick: the tooltip has no STATUS line (story 21)")
     eq(txt("p-note").visible, false, "untick: no note")
     eq(last("^POPUP enabled"), "POPUP enabled meek want=false result=ok now=false", "the enabled line")
     U.click("p-on")
     eq(K.card(2).Available, true, "tick again: on")
-    eq(tipOf(2).status, true, "the tooltip ENABLED again")
+    eq(tipOf(2).status, nil, "the tooltip: no STATUS line again (story 21)")
     U.screen.close(U.windows.enemy.handle, "close")
     -- every enemy but Stalker (and the Worm) off, then untick Stalker
     for t = 2, 6 do Cd:setEnabled(cards.TYPE_ROW[t], false) end
@@ -176,7 +176,7 @@ do -- damage and Insta-kill: rows.lua's onChange (ROWS change lines), the toolti
     eq(P.rows["kill.meek"], nil, "untick: Default")
     U.input("p-dmg", nil)
     eq(P.rows["dmg.meek"], nil, "cleared: Default")
-    eq(tipOf(2).text, "Damage Default\nClick for options", "the tooltip back to Default")
+    eq(tipOf(2).text, "Click for options", "the tooltip back to Default: no summary (story 21)")
 end
 
 do -- the Other enemies row: four buttons; Leech's Enabled flips DisableLeeches; the button's tooltip follows
@@ -190,7 +190,7 @@ do -- the Other enemies row: four buttons; Leech's Enabled flips DisableLeeches;
     U.click("p-on")
     eq(K.screen.DisableLeeches, true, "Leech off again: restored")
     U.input("p-dmg", 50)
-    eq(U.buttons["b-leech"].tooltip, "Damage 50%", "the Leech button's tooltip follows")
+    eq(U.buttons["b-leech"].tooltip, "LEECH\nDamage 50%\nClick for options", "the Leech button's tooltip follows")
     U.screen.close(U.windows.enemy.handle, "close")
     U.press("b-monster")
     eq(box("p-on").checked, true, "Monster: Enabled = not NeverSpawnPlayableEnemy")
@@ -213,7 +213,7 @@ do -- a preset select refreshes an open popup and the tooltips; a disabled card 
     eq(U.sliders["p-dmg"].value, 200, "select A: the open popup shows 200")
     eq(box("p-kill").checked, true, "select A: Insta-kill ticked")
     eq(box("p-on").checked, false, "select A: Enabled shows the game's state (off)")
-    eq(tipOf(3).status, false, "select A: the Mimic tooltip says DISABLED")
+    eq(tipOf(3).status, nil, "select A: the Mimic tooltip has no STATUS line (story 21)")
     eq(tipOf(3).text, "Damage 200% \u{B7} Insta-kill\nClick for options", "select A: its summary")
 end
 

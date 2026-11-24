@@ -2,9 +2,31 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - 0.2.0
+## [Unreleased] - 0.3.0
 
-Not released yet. Earlier work is described in `README.md`.
+Not released yet.
+
+### Added
+
+- Story 21: the CONFIGURE panel in four tabs, MATCH / ENEMIES / SURVIVAL / WORLD (core 0.38.0's
+  `core.ui.game.tabs` over the game's own rows: a click, or LB / RB and Q / E with wrap; CONFIGURE opens on MATCH), and
+  a key-hint bar at the panel's end (`A SELECT`, `LB/RB TABS`, `B BACK`; BACK runs CONFIRM WORLD SETTINGS). New
+  driver scenario `tabspike` (VM only; story 21's spike, it only logs).
+- Story 21: the enemy popup closes on a click outside it (core 0.36.0's `dismiss = "outside"`).
+
+### Changed
+
+- Story 21: "Disable Leeches?" and "Disable Playable Enemy?" are on no tab while the card takeover holds (the popup's
+  Enabled box does their job); they stay in ENEMIES if the takeover fails.
+- Story 21: the card tooltip shows no STATUS line, and our summary only when something is custom; the Other enemies
+  buttons show the name, the summary when custom and "Click for options".
+- Story 21: "Playable Monster" is called "Playable Enemy", as in the game (labels, help, README). The settings keys
+  stay (`dmg.monster`), so sidecars and presets keep working.
+- Needs Nucleus `^0.38.0`.
+
+## 0.2.0 (unreleased)
+
+Earlier work is described in `README.md`.
 
 ### Changed
 

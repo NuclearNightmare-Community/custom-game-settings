@@ -128,7 +128,7 @@ param(
     [string] $FirstLog, # signal only: launch 1's log (-Log is launch 2's)
     [ValidateSet('ready', 'old-core', 'no-core', 'host', 'hand', 'unit', 'scaled', 'flip', 'per-enemy', 'default', 'clash',
                  'cold', 'cold-zero', 'frostbite', 'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen',
-                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss')]
+                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike')]
     [string] $Scenario = 'ready',
     [ValidateSet('host', 'vm')] [string] $Target = 'host'
 )
@@ -158,7 +158,7 @@ $lines1 = if ($Scenario -eq 'signal') { @(Get-Content $FirstLog) } else { @() }
 Write-Host "--- $name lines ($Scenario) ---"
 @($lines1) + @($lines) | Where-Object {
     ($_ -match "\[$C\]" -and $_ -notmatch "\[$C\] (DEBUG )?hud ") -or
-    ($_ -match "\[${C}Driver\] (OK|FAIL|NOTSHOWN|END|SCENARIO|STARTED|GRABSEEN|CLASH|REFILL|DEATH|HOOKERR|COLDRUN|FROSTRUN|REVIVE|TEXT|REINF|WHITEOUT|TERMINAL|STORM|DRIVE|BASELINE|STALE|CLEANUP|SIDECAR|NAME|SETHP|SPREAD|SPREADMODE|SPREADRUN|DEVLUA|SIGHOST|SIGSESSION|SIGCREATE|SIGBACK|SIGCLEAN|SIGDRAG|MENU|INFECTCLEAR|BOSS\w*|TEMP|CLASSIFIED|INSTAKILL|KILLBOX) ") -or
+    ($_ -match "\[${C}Driver\] (OK|FAIL|NOTSHOWN|END|SCENARIO|STARTED|GRABSEEN|CLASH|REFILL|DEATH|HOOKERR|COLDRUN|FROSTRUN|REVIVE|TEXT|REINF|WHITEOUT|TERMINAL|STORM|DRIVE|BASELINE|STALE|CLEANUP|SIDECAR|NAME|SETHP|SPREAD|SPREADMODE|SPREADRUN|DEVLUA|SIGHOST|SIGSESSION|SIGCREATE|SIGBACK|SIGCLEAN|SIGDRAG|MENU|INFECTCLEAR|BOSS\w*|TEMP|CLASSIFIED|INSTAKILL|KILLBOX|SPIKE|TABFIT|TABROWS) ") -or
     $_ -match 'Error executing script|threw an exception|removing hook|Unhandled Exception|stack traceback|\[script_hook\]'
 } | ForEach-Object { $_ -replace '^\[[^\]]+\]\s*', '' -replace '^\[Lua\]\s*', '' }
 
@@ -371,7 +371,33 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK POPLEFT "
     "\[$D\] OK POPPARENT "
     "\[$C\] POPUP closed meek \(closed parent\)\s*$"
+    # Story 21: the tabs, the key hints, the hidden duplicates, the rename, the popup's light dismiss, the tooltip.
+    "#1|\[$C\] TABS declared 4 tabs takeover=true hints=true\s*$"
+    "!\[$C\] TABS takeover=false"
+    "\[$D\] OK SCTABS open 1: "
+    "\[$D\] OK TABOPEN "
+    "\[$D\] OK TABKEY "
+    "\[$C\] TABS select enemies how=keys\s*$"
+    "\[$C\] TABS select world how=click\s*$"
+    "\[$D\] OK TABWRAP "
+    "\[$D\] OK TABTYPE "
+    "\[$D\] OK TABPOPUP "
+    "\[$D\] OK TABNIGHTMARE "
+    "\[$D\] OK TABPRESET "
+    "\[$D\] OK HIDDEN "
+    "\[$D\] OK RENAME "
+    "\[$D\] OK DISMISS "
+    "\[$D\] OK TIP "
+    # The rows' height against the scroll box per tab (story 21's S3, measured): MATCH, SURVIVAL and WORLD fit.
+    "?\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true\s*$"
+    "?\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true\s*$"
+    "?\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true\s*$"
 ) })
+
+# Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
+$expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$", "\[$D\] END result=(PASS|FAIL|NOTSHOWN) ") + @(
+    1..5 | ForEach-Object { "#1|\[$D\] SPIKE S$_ " }
+)
 
 # Each launch's not-shown comes from its own log: a launch 2 NOTSHOWN never excuses launch 1's required lines.
 $signal1NotShown = ($Scenario -eq 'signal') -and @($lines1 | Where-Object { $_ -match "\[$D\] END result=NOTSHOWN " }).Count -gt 0 -and

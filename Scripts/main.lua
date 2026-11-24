@@ -1,4 +1,4 @@
--- CustomGameSettings 0.2.0 (spec-difficulty-v1, stories 1 and 3 to 7). Connects to Nucleus (core) through the dependent
+-- CustomGameSettings 0.3.0 (spec-difficulty-v1, stories 1 and 3 to 7). Connects to Nucleus (core) through the dependent
 -- bootstrap (core's api-contract.md) and caches isHost per world. Story 3: enemy damage on the host and survivable
 -- grabs for the host's own player (hits.lua). Story 4: cold, frostbite and reinforcement tokens on the host (env.lua,
 -- tokens.lua, wired in hits.lua; one host poll started here). Story 6: the knob values a match starts with come from
@@ -11,8 +11,10 @@
 -- Holds no UObject between callbacks (AGENTS.md): world.lua keeps only world names and booleans. Every hook body and
 -- every call into core runs under pcall, with one log line per failure. Story 5: survivable grabs on modded clients
 -- through core.net (core 0.12.0: host replicated state and player presence); the mod's own id comes from mod.json.
-local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.31.0"
-local VERSION = "0.2.0"
+-- Story 21 (core 0.38.0: core.ui.game.tabs, a hint bar in a game container, the enemy tooltip without a STATUS line):
+-- the CONFIGURE rows in four tabs with a key-hint bar (rows.lua), the popup closes on a click outside it (popup.lua).
+local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.38.0"
+local VERSION = "0.3.0"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI
 local UI_CORE = "0.4.0" -- the first core with the UI (the dev core mode's WARN names it)
 
@@ -152,14 +154,22 @@ local function start(core)
             end
             R = rows.new{ ui = ui, model = P, say = say, warnOnce = warnOnce, levels = presets.levels,
                           onOther = function(key) if Pop then Pop:open(key, nil) end end,
-                          onOpened = function(screen) if Cd then Cd:opened(screen) end end,
-                          onClosed = function() if Cd then Cd:closed() end end }
+                          -- story 21: the tabs follow the card takeover's install result at every open
+                          onOpened = function(screen)
+                              if Cd then Cd:opened(screen) end
+                              if R then R:setTakeover(Cd ~= nil and Cd:installed()) end
+                          end,
+                          onClosed = function() if Cd then Cd:closed() end end,
+                          screen = function() return Cd and Cd:screen() or nil end }
             Pop = popup.new{ ui = ui, cards = Cd, rowsA = R, model = P, say = say, warnOnce = warnOnce, onChanged = changed,
                              ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil,
                              alive = world.alive }
             -- Both log their own failures; the pcall only guards against a bug in them.
             local okD, errD = pcall(R.declare, R)
             if not okD then say("error", "the rows could not be declared: %s", tostring(errD)) end
+            -- Story 21: the tabs and the key hints (the two duplicate rows out of the tabs while the takeover holds).
+            local okT, errT = pcall(R.declareTabs, R, cardsOk)
+            if not okT then say("error", "the tabs could not be declared: %s", tostring(errT)) end
             local okW, errW = pcall(R.watch, R)
             if not okW then say("error", "the create-world screen could not be watched: %s", tostring(errW)) end
         end

@@ -75,7 +75,7 @@ M.GRABS = {
     { short = "FastLearner_AI_C", class = "/Game/AI/FastLearner_AI.FastLearner_AI_C", fn = "AttackAll", victim = 2 },
     { short = "EyeMonster_AI_C", class = "/Game/AI/EyeMonster_AI.EyeMonster_AI_C", fn = "AttackMulti", victim = 2 },
 }
--- The Leech, Infected Player, Playable Monster and Worm hit through Blueprint wrappers whose UE4SS callback runs
+-- The Leech, Infected Player, Playable Enemy and Worm hit through Blueprint wrappers whose UE4SS callback runs
 -- after the body (too late to name the hit): their hits stay stock in v1 (spec decision, 2026-11-03).
 
 -- ---------------------------------------------------------------- small helpers (every UObject access guarded)

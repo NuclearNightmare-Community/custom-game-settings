@@ -20,7 +20,7 @@ if not okJ then H.done() end
 
 eq(m.id, "nuclearnightmare-community.custom-game-settings", "id")
 eq(m.name, "CustomGameSettings", "name")
-eq(m.version, "0.2.0", "version")
+eq(m.version, "0.3.0", "version")
 ok(tostring(m.version):match("^%d+%.%d+%.%d+$"), "version is semver")
 eq(m.scope, "host-plus", "scope host-plus (distribution story 14)")
 eq(m.game and m.game.version, "V8.2.3", "game.version")
@@ -28,7 +28,7 @@ eq(m.game and m.game.build, "26601774", "game.build")
 eq(m.ue4ss, "v3.0.1-1181-g83330635", "ue4ss pinned")
 ok(type(m.dependsOn) == "table" and #m.dependsOn == 1, "one dependency")
 eq(m.dependsOn[1].id, "nuclearnightmare-community.nucleus", "dependsOn nuclearnightmare-community.nucleus")
-eq(m.dependsOn[1].version, "^0.31.0", "dependsOn ^0.31.0 (story 16: core stories 46-48 for the popup and the cards)")
+eq(m.dependsOn[1].version, "^0.38.0", "dependsOn ^0.38.0 (story 21: core story 60 for the tabs, the hint bar and the tooltip without STATUS)")
 ok(not text:lower():find("infection", 1, true), "no Infection Chance anywhere in mod.json (v2)")
 
 -- key, label, min, max, step, scope (presets-and-ui.md; Decisions: 'both' (was 'all') for the survivable-grab inputs)
@@ -61,7 +61,7 @@ local ROWS = {
     { "dmg.bat", "Damage: Bat", 0, 500, 5, "host" },
     { "dmg.infectedDog", "Damage: Infected Dog", 0, 500, 5, "host" },
     { "dmg.infectedPlayer", "Damage: Infected Player", 0, 500, 5, "host" },
-    { "dmg.monster", "Damage: Playable Monster", 0, 500, 5, "host" },
+    { "dmg.monster", "Damage: Playable Enemy", 0, 500, 5, "host" },
 }
 local S = m.settings
 ok(type(S) == "table" and S.__keys, "settings is an object")

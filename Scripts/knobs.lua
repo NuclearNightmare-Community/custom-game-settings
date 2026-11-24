@@ -19,7 +19,7 @@ M.ROWS = { "meek", "mimic", "psycho", "husk", "watcher", "stalker", "slugQueen",
 -- grabs"), in the order of the published bitmask (net.lua "kills": bit 0 = meek ... bit 5 = stalker).
 M.GRAB_ROWS = { "meek", "mimic", "psycho", "husk", "watcher", "stalker" }
 -- Story 14: the enemies with an Insta-kill box ("kill.<row>"): the six grabs and the two bosses' finisher grabs
--- (CommitLethalDamage). No box on the Worm, Leech, Bat, Infected Dog, Infected Player or Playable Monster.
+-- (CommitLethalDamage). No box on the Worm, Leech, Bat, Infected Dog, Infected Player or Playable Enemy.
 M.KILL_ROWS = { "meek", "mimic", "psycho", "husk", "watcher", "stalker", "slugQueen", "apex" }
 M.IS_KILL_ROW = {}
 for _, r in ipairs(M.KILL_ROWS) do M.IS_KILL_ROW[r] = true end

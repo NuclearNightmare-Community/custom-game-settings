@@ -391,6 +391,27 @@ function F.ui()
     U.place = function(h, intent) call("place") h.place = intent U.placed[#U.placed + 1] = h.id end
     U.game = {
         watch = function(host, fn) call("game.watch") U.watchers[#U.watchers + 1] = { host = host, fn = fn } return #U.watchers end,
+        -- Story 21: core.ui.game.tabs (the groups kept as given; one bar per id, a create again replaces them)
+        tabs = {
+            create = function(o)
+                call("game.tabs.create", o)
+                assert(type(o.id) == "string" and o.host == "createServer" and type(o.container) == "string" and type(o.groups) == "table"
+                    and type(o.onSelect) == "function", "game.tabs.create: id, host, container, groups, onSelect")
+                U.gameTabs = o
+                U.gameTabsCreates = (U.gameTabsCreates or 0) + 1
+                return { kind = "gametabs", id = o.id }
+            end,
+        },
+    }
+    -- Story 21: core.ui.hints (a hint bar in a game container)
+    U.hints = {
+        create = function(o)
+            call("hints.create", o)
+            assert(type(o.id) == "string" and type(o.back) == "function" and type(o.place) == "table" and o.place.container ~= nil,
+                "hints.create: id, back, place = { host, container, at }")
+            U.hintBar = o
+            return { kind = "hints", id = o.id }
+        end,
     }
     function U.input(id, v)
         local h = U.sliders[id]
@@ -491,7 +512,7 @@ function F.fn()
     end
     function Fn.enemyTooltip(v)
         fail("enemyTooltip")
-        local tip = { name = "", threat = 2, status = true, text = "" }
+        local tip = { name = "", threat = 2, status = nil, text = "" } -- story 21: core 0.38.0, no status = no STATUS line
         function tip:set(t)
             fail("set")
             if self.freed then error("fn.set: tip is a freed tip", 0) end
@@ -517,7 +538,7 @@ function F.fn()
 end
 
 -- Story 16: the create-world screen's cards (CreateServer_C.EnemySlotButtons by EnemyType 0..8, then BatSlot) and its
--- Leech and Playable Monster checkboxes, behaving like the game's (EnemySlot_Button_C.cpp, BatSlot_Button1_C.cpp,
+-- Leech and Playable Enemy checkboxes, behaving like the game's (EnemySlot_Button_C.cpp, BatSlot_Button1_C.cpp,
 -- V8.2.3): a card's click toggles Available (and the game instance's entry, K.gi), refused for the last enabled enemy
 -- besides the Worm; the Bat toggles DisableBats with no refusal. Fn (F.fn()) intercepts the click and the tooltip like
 -- core does. Each card's tooltip panel has the game's Name, Diffculty, Description and Status (test strings only).
