@@ -49,9 +49,10 @@ M.BOSS = { slugQueen = true, apex = true }
 -- Story 22: the four enemies without a card, one text tile each at the end of the game's card row (two lines where
 -- the name has two words; the game has no image for them), laid out with the cards by core's grid: 2 rows of 7.
 M.TILE_LABEL = { leech = "LEECH", infectedDog = "INFECTED\nDOG", infectedPlayer = "INFECTED\nPLAYER", monster = "PLAYABLE\nENEMY" }
--- gap 0: the cards carry their own 10-unit margin, and ENEMIES (the tab bar, the grid and six rows) fits ScrollBox_54's
--- 404 px at 720p only without the default 4 (VM TABSPAN, story 22: 4 px over with it)
-M.GRID_ID, M.GRID_ROWS, M.GRID_GAP = "grid", 2, 0
+-- gap 2 (about 1.3 px at 720p): with gap 0 neighbouring cards overlap by a rounded pixel, and Slate's navigation then
+-- skips the next card (VM, story 22: Right moved two cards); with core's default 4 the last ENEMIES row ends a pixel
+-- below ScrollBox_54's 404 px at 720p (VM TABSPAN, story 22: bottom 668, the box's 667).
+M.GRID_ID, M.GRID_ROWS, M.GRID_GAP = "grid", 2, 2
 M.ROWS_DECLARED = #M.ORDER -- the knob rows
 
 -- Story 21: the tabs (research "ui-organization-research-2026-11-23.md" section 3: most consequential first). Each group

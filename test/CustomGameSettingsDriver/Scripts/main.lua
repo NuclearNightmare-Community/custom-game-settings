@@ -2288,6 +2288,30 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         return nil
     end
     function TB.at(r, c) return r and (tostring(r) .. "," .. tostring(c)) or "none" end
+    -- Where keyboard focus is: a grid position ("r,c"), else "none(<the deepest focused widget of the screen>)" or
+    -- "none(off screen)" (focus in a core window, the viewport or nowhere).
+    function TB.focusWhere()
+        local r, c = TB.focusAt()
+        if r then return TB.at(r, c) end
+        local s = screen()
+        local root = s and rootOf(s)
+        if not root then return "none(no screen)" end
+        local function has(w) return try(function() return w:HasKeyboardFocus() end) == true or try(function() return w:HasFocusedDescendants() end) == true end
+        if not has(root) then return "none(off screen)" end
+        local best, bestD, stack, seen = root, 0, { { root, 0 } }, 0
+        while #stack > 0 and seen < 4096 do
+            local e = table.remove(stack)
+            seen = seen + 1
+            local w, d = e[1], e[2]
+            if d > bestD then best, bestD = w, d end
+            for i = 0, nchild(w) - 1 do
+                local ch = child(w, i)
+                if ch and has(ch) then stack[#stack + 1] = { ch, d + 1 } end
+            end
+        end
+        local t = tagOf(best)
+        return ("none(%s %s%s)"):format(nameOf(best), classOf(best), t and (" tag=" .. t) or "")
+    end
 
     -- The hint bar: the last child of VerticalBox_1 tagged "hints", and its hints' tags.
     function TB.hints()
@@ -2769,6 +2793,63 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         if not check(Z.row2 ~= nil, "GRIDROW2 row 2 holds a game card (%s)", tostring(Z.row2)) then Z.row2 = "bat" end
     end)
     shot("screen-grid")
+    -- GRIDNAV: focus on row 1's first card, then real arrow keys: Right x7 stops at row 1's end, Down reaches row 2,
+    -- Left x7 stops at row 2's start, Up goes back to row 1.
+    req("grid: nav hover away", function() local x, y = pointOf(screen(), 0.04, 0.5) if x then return string.format("move %d %d", x, y) end end, 1)
+    sstep("grid: nav focus", function()
+        local rows = TB.grid() or {}
+        local first = rows[1] and rows[1][1]
+        local b = first and prop(first.w, "Button_48")
+        if b then pcall(function() b:SetKeyboardFocus() end) end
+        return after(1.5), 4
+    end)
+    sstep("grid: nav start", function()
+        -- focus again if something took it while waiting (a closing window hands focus on)
+        if TB.at(TB.focusAt()) ~= "1,1" then
+            local rows = TB.grid() or {}
+            local b = rows[1] and rows[1][1] and prop(rows[1][1].w, "Button_48")
+            if b then pcall(function() b:SetKeyboardFocus() end) end
+        end
+        Z.nav = { start = TB.focusWhere(), path = {} }
+        -- the grid's items as laid out: each item's focusable button, its rect on screen, enabled and focusable
+        for r, row in ipairs(TB.grid() or {}) do
+            local t = {}
+            for c, it in ipairs(row) do
+                local b = prop(it.w, "Button_48") or prop(it.w, "Btn") or it.w
+                local rr = b and absR(b)
+                t[#t + 1] = ("%d,%d %s %s rect=%s en=%s foc=%s"):format(r, c, it.key, b and classOf(b) or "?",
+                    rr and ("%.0f..%.0f x %.0f..%.0f"):format(rr.l, rr.r, rr.t, rr.b) or "?",
+                    tostring(try(function() return b:GetIsEnabled() end)), tostring(try(function() return b.IsFocusable end)))
+            end
+            say("GRIDLAYOUT row %d: %s", r, table.concat(t, " | "))
+        end
+        return after(0.5), 3
+    end)
+    local function navKey(label, k)
+        req("grid: " .. label, function() return "key " .. k end, 0.5)
+        sstep("grid: after " .. label, function()
+            local at = TB.focusWhere()
+            Z.nav.path[#Z.nav.path + 1] = at
+            say("GRIDNAVSTEP %s -> %s", label, at)
+        end)
+    end
+    for i = 1, 7 do navKey("Right " .. i, "RIGHT") end
+    sstep("grid: nav right", function() Z.nav.right = Z.nav.path[#Z.nav.path] end)
+    navKey("Down", "DOWN")
+    sstep("grid: nav down", function() Z.nav.down = Z.nav.path[#Z.nav.path] end)
+    for i = 1, 7 do navKey("Left " .. i, "LEFT") end
+    sstep("grid: nav left", function() Z.nav.left = Z.nav.path[#Z.nav.path] end)
+    navKey("Up", "UP")
+    sstep("grid: nav up", function()
+        Z.nav.up = Z.nav.path[#Z.nav.path]
+        local n = Z.nav
+        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,",
+            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1); start %s; path %s",
+            n.right, n.down, n.left, n.up, n.start, table.concat(n.path, " / "))
+    end)
+    -- focus back on the ENEMIES tab (a real click), where story 21's popup steps start from
+    tabClick("to ENEMIES (after the grid keys)", "ENEMIES")
+    tabIs("click: ENEMIES (after the grid keys)", "ENEMIES")
     sstep("pop: scroll to Meek", function() scrollToW(meek, true) return after(1), 3 end)
     sstep("pop: taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
     -- POPHOVER: a real hover on the Meek card shows the game's enemy panel with our values.
@@ -2897,7 +2978,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         Z.gc1 = POP.isFor(Z.row2)
         say("NOTE GRIDFOCUS the row 2 card's popup: Enabled has keyboard focus %s", tostring(POP.focused(POP.get("p-on"))))
     end)
-    req("grid: Escape (card)", function() return "key ESCAPE" end, 1)
+    click("grid: BACK (card)", function() return POP.el("#close:enemy") end)
+    sstep("grid: card popup closed", function() return function() return not POP.isOpen() end, 4, "the row 2 card's popup closed" end)
     click("grid: Leech tile", function() return otherW("leech") end)
     sstep("grid: leech popup", function()
         return function() return POP.isFor("leech") end, 4, "the Leech's popup from its tile"
@@ -2906,31 +2988,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         check(Z.gc1 == true and POP.isFor("leech"), "GRIDCLICK real clicks: %s in row 2 opens its popup (%s), the Leech tile opens the Leech's (%s)",
             tostring(Z.row2), tostring(Z.gc1), tostring(POP.isFor("leech")))
     end)
-    req("grid: Escape (tile)", function() return "key ESCAPE" end, 1)
-    -- GRIDNAV: focus on row 1's first card, then real arrow keys: Right x7 stops at row 1's end, Down reaches row 2,
-    -- Left x7 stops at row 2's start, Up goes back to row 1.
-    sstep("grid: nav focus", function()
-        local rows = TB.grid() or {}
-        local first = rows[1] and rows[1][1]
-        local b = first and prop(first.w, "Button_48")
-        if b then pcall(function() b:SetKeyboardFocus() end) end
-        return after(0.6), 3
-    end)
-    sstep("grid: nav start", function() Z.nav = { start = TB.at(TB.focusAt()) } end)
-    for i = 1, 7 do req("grid: Right " .. i, function() return "key RIGHT" end, 0.4) end
-    sstep("grid: nav right", function() Z.nav.right = TB.at(TB.focusAt()) end)
-    req("grid: Down", function() return "key DOWN" end, 0.5)
-    sstep("grid: nav down", function() Z.nav.down = TB.at(TB.focusAt()) end)
-    for i = 1, 7 do req("grid: Left " .. i, function() return "key LEFT" end, 0.4) end
-    sstep("grid: nav left", function() Z.nav.left = TB.at(TB.focusAt()) end)
-    req("grid: Up", function() return "key UP" end, 0.5)
-    sstep("grid: nav up", function()
-        Z.nav.up = TB.at(TB.focusAt())
-        local n = Z.nav
-        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,",
-            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1); start %s",
-            n.right, n.down, n.left, n.up, n.start)
-    end)
+    click("grid: BACK (tile)", function() return POP.el("#close:enemy") end)
+    sstep("grid: tile popup closed", function() return function() return not POP.isOpen() end, 4, "the Leech's popup closed" end)
     sstep("grid: scroll back", function()
         local s = screen()
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
