@@ -248,7 +248,7 @@ next to the game's enemy cards:
   0.39.0's `core.ui.game.grid` lays the ten cards (the game's order) and then the four tiles out as **2 rows of 7**,
   each tile the size of a card; so ENEMIES fits at 1280x720 without scrolling. With a pad or the arrow keys, Left /
   Right move along a row and stop at its ends; Up / Down move between the rows (Up from the first row reaches the
-  tabs). If the grid can't be made (an older core), the tiles sit after the cards in their row, still opening the
+  tabs). If core refuses the grid, the tiles sit after the cards in their row, still opening the
   popup, with one ERROR (`GRID could not be declared`). (Until story 16 the fourteen per-enemy rows sat here; their
   settings are the popup's now, with the same keys.)
 - **Default** is an empty box. Its hint (and the slider) shows the value the screen's own Difficulty gives:
