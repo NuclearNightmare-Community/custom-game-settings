@@ -2,7 +2,7 @@
 -- the summary line) and the adapter over a fake core.fn and fake cards behaving like the game's: the rules installed
 -- on every open (two click rules, ten tooltip rules, the same ids again), a click skipped and turned into the popup's
 -- open, the tooltips refreshed, the game's description read through runOriginal, Enabled set the game's way (ok,
--- refused for the last enemy besides the Worm, gone), the Leech and Playable Monster handlers' arguments, handles
+-- refused for the last enemy besides the Worm, gone), the Leech and Playable Enemy handlers' arguments, handles
 -- freed on closed, and a core without core.fn.
 -- Run from the repo root:  texlua test/unit/cards_test.lua
 local ROOT = (arg and arg[0] or ""):match("^(.*)[/\\]test[/\\]unit[/\\][^/\\]+$") or "."
@@ -40,6 +40,15 @@ do
     eq(cards.summary({ ["dmg.worm"] = 0, ["kill.worm"] = 1 }, "worm"), "Damage 0%", "summary: no Insta-kill on a non-kill row")
     eq(cards.summary(nil, "bat"), "Damage Default", "summary: no model")
     eq(cards.tipText({ ["dmg.husk"] = 25 }, "husk"), "Damage 25%\nClick for options", "the tooltip text: summary, then Click for options")
+    -- Story 21: the summary only when something is custom; the Other enemies buttons add the name, no difficulty line
+    eq(cards.tipText({ ["dmg.meek"] = 150 }, "meek"), "Damage 150%\nClick for options", "tooltip: Meek with Damage 150%: the summary, then Click for options")
+    eq(cards.tipText({ ["dmg.meek"] = 150 }, "stalker"), "Click for options", "tooltip: Stalker with nothing custom: Click for options only")
+    eq(cards.tipText({ ["kill.meek"] = 1 }, "meek"), "Damage Default \u{B7} Insta-kill\nClick for options", "tooltip: a ticked Insta-kill alone is custom")
+    eq(cards.tipText({ ["kill.worm"] = 1 }, "worm"), "Click for options", "tooltip: a kill key on a non-kill row is not custom")
+    eq(cards.tipText({ ["dmg.bat"] = 0 }, "bat"), "Damage 0%\nClick for options", "tooltip: 0% is custom")
+    ok(cards.custom({ ["dmg.leech"] = 100 }, "leech") and not cards.custom({}, "leech") and not cards.custom(nil, "leech"), "custom: a set value (even 100), not Default")
+    eq(cards.otherTip({ ["dmg.leech"] = 50 }, "leech", "Leech"), "LEECH\nDamage 50%\nClick for options", "Other enemies button: the name, the summary, Click for options")
+    eq(cards.otherTip({}, "monster", "Playable Enemy"), "PLAYABLE ENEMY\nClick for options", "Other enemies button: nothing custom (the rename: Playable Enemy)")
 end
 
 -- ---------------------------------------------------------------- the adapter
@@ -78,9 +87,10 @@ do -- opened: two click rules (any), ten tooltip rules (exact), the names and th
     local tipMeek = select(2, ruleOf(cards.TIP.slot, K.card(2))).value
     eq(tipMeek.name, "ENEMY2", "Meek's tip: the game's name")
     eq(tipMeek.threat, 2, "Meek's tip: the game's threat")
-    eq(tipMeek.status, true, "Meek's tip: Status = Available")
-    eq(tipMeek.text, "Damage Default\nClick for options", "Meek's tip: our summary and Click for options")
-    eq(select(2, ruleOf(cards.TIP.slot, K.card(1))).value.status, false, "Slug Queen (off by default): DISABLED")
+    eq(tipMeek.status, nil, "Meek's tip: no Status (story 21: no STATUS line)")
+    eq(tipMeek.text, "Click for options", "Meek's tip (story 21): nothing custom, so only Click for options")
+    eq(tipMeek.status, nil, "Meek's tip (story 21): no status (no STATUS line)")
+    eq(select(2, ruleOf(cards.TIP.slot, K.card(1))).value.status, nil, "Slug Queen (off by default): no status either (story 21)")
     eq(K.card(2):GetToolTipWidget(), tipMeek, "a hover now gets our tip")
     eq(count("^CARDS opened cards=10 tips=10"), 1, "one CARDS opened line")
     -- a second open (new cards, the same click ids; the old tooltip rules end with their cards in core)
@@ -149,9 +159,9 @@ do -- Enabled: ok, unchanged, refused for the last enemy besides the Worm, the B
     eq(K.card(2).Available, false, "Meek's card: Available false (the game's click ran)")
     eq(K.gi[2], false, "the game instance entry off")
     eq(K.clicks, 1, "the click event ran once (through runOriginal)")
-    eq(select(2, ruleOf(cards.TIP.slot, K.card(2))).value.status, true, "the tip waits for refreshTips")
+    eq(select(2, ruleOf(cards.TIP.slot, K.card(2))).value.status, nil, "the tip waits for refreshTips (no status either way)")
     C:refreshTips()
-    eq(select(2, ruleOf(cards.TIP.slot, K.card(2))).value.status, false, "refreshTips: Meek DISABLED")
+    eq(select(2, ruleOf(cards.TIP.slot, K.card(2))).value.status, nil, "refreshTips: Meek off, still no status (story 21)")
     eq(C:setEnabled("meek", false), "ok", "already off: ok")
     eq(K.clicks, 1, "already off: no click")
     eq(C:setEnabled("meek", true), "ok", "tick again: ok")
@@ -174,7 +184,7 @@ do -- Enabled: ok, unchanged, refused for the last enemy besides the Worm, the B
     eq(C:enabled("meek"), nil, "the screen gone: enabled nil")
 end
 
-do -- the Leech and the Playable Monster: the screen's own handlers with "disable?"; the Dog and Player: none
+do -- the Leech and the Playable Enemy: the screen's own handlers with "disable?"; the Dog and Player: none
     setup()
     C:opened(K.screen)
     eq(C:enabled("leech"), false, "Leech: DisableLeeches true -> not enabled")

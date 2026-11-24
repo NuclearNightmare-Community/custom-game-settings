@@ -74,6 +74,13 @@
 --                   / Enter / BACK with focus on the card, the refusal through Lua clicks (screen-refused, all put back),
 --                   the Leech's button and its Enabled, the Bat card scrolled into view; Mimic off for DT7-A, checked
 --                   with Meek's popup open at the select (POPPRESET); at the end Back with the popup open (POPPARENT).
+-- Story 21 (the tabs; VM only):
+--   screen          since story 21 the rows sit in four tabs (core.ui.game.tabs): each open checks the bar and MATCH's
+--                   rows in the box and every row once in the box or core's stash (SCTABS, SCSTOCK, SCONE); the eleventh
+--                   open adds TABOPEN, TABKEY (real E, E, Q, a click on WORLD), TABWRAP, HIDDEN, TABTYPE, TABNIGHTMARE,
+--                   TABPOPUP, DISMISS (a real click outside the popup), TIP, RENAME and TABPRESET, TABFIT per tab, and
+--                   shots screen-tab-{match,enemies,survival,world}; a row on another tab is switched to before real input.
+--   tabspike        story 21's spike (spike.lua next to this file): S1..S5 with raw UMG calls, one SPIKE line each.
 -- Story 8 (the epic's success checks):
 --   spread          Normal, Damage Spread 20: 200 Meek standard hits at full Health (refilled between hits), straight
 --                   through the hooked static NNEnemyAttackContext:ApplyLockedDamage(<an idle spawned Meek>, 25) after
@@ -151,6 +158,8 @@ local SCENARIOS = {
     ["presets"] = { diff = 2, special = "presets", cases = {} },
     -- Story 7: the rows on the create-world screen (the main menu only; real input, VM only).
     ["screen"] = { diff = 2, special = "screen", cases = {} },
+    -- Story 21: the spike for the create-world tabs (the main menu only; real input, VM only; spike.lua).
+    ["tabspike"] = { diff = 2, special = "tabspike", cases = {} },
     -- Story 8.
     ["spread"] = { diff = 2, special = "spread", n = 200, cases = {} },
     ["spread-grab"] = { diff = 0, cases = {} }, -- 20 grab cases, below
@@ -1531,9 +1540,12 @@ do
         if not valid(w) then return nil end
         local d = try(function() return w.Description:ToString() end)
         if type(d) == "string" and not d:find(POP.HINT, 1, true) then d = ("<the game's own text, %d bytes>"):format(#d) end
+        -- story 21: the STATUS line (CostLabel_7's line) is collapsed when core's tip has no status
+        local line = try(function() return w.CostLabel_7:GetParent() end)
         return { class = classOf(w), text = d,
                  status = try(function() return w.Status end), threat = try(function() return w.Diffculty end),
-                 nameLen = #(try(function() return w.Name:ToString() end) or "") }
+                 nameLen = #(try(function() return w.Name:ToString() end) or ""),
+                 statusVis = valid(line) and try(function() return line:GetVisibility() end) or nil }
     end
     -- Whether CustomGameSettings has taken the card over (its tooltip shows our summary and the click hint).
     function POP.taken(key) local t = POP.tip(key) return t ~= nil and type(t.text) == "string" and t.text:find(POP.HINT, 1, true) ~= nil end
@@ -1596,7 +1608,7 @@ do
     end
     -- The popup is open for key: its heading is that enemy's name (a card: the game's name, which the mod's tooltip
     -- panel for that card also carries, compared here and never logged; the others: CustomGameSettings' label).
-    POP.LABEL = { leech = "LEECH", infectedDog = "INFECTED DOG", infectedPlayer = "INFECTED PLAYER", monster = "PLAYABLE MONSTER" }
+    POP.LABEL = { leech = "LEECH", infectedDog = "INFECTED DOG", infectedPlayer = "INFECTED PLAYER", monster = "PLAYABLE ENEMY" }
     function POP.isFor(key)
         if not POP.isOpen() then return false end
         local h = POP.text("p-title")
@@ -1904,7 +1916,7 @@ end
 -- follows), then a preset: Cold cleared, Enemy Damage 17 saved as DT7-A on Hard, 40 typed, None (rows unchanged), the
 -- screen put on Easy, DT7-A (17 again, Default rows follow DT7-A's Hard), DT7-A deleted; CONFIRM, Back and one more
 -- open that starts Default on Normal. CustomGameSettings' own ROWS lines are judged by check.ps1. Never clicks Create.
-if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b" then
+if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a" or SC.special == "signal-b" then
     -- signal-b keeps the match steps (from "match world" on: the grab cases, cold and the computer's text) as its tail.
     local tail = {}
     if SC.special == "signal-b" then for i = MATCH_WORLD_IDX, #steps do tail[#tail + 1] = steps[i] end end
@@ -1926,6 +1938,8 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     local NROWS = #KNOBS + 1 -- the knob rows and the Other enemies row (8)
     local OTHER = { "leech", "infectedDog", "infectedPlayer", "monster" }
     local Z = { snap = nil, snaps = 0, snapOurs = nil, paths = {}, abort = false, allOk = true }
+    -- Story 21: the tabs' helpers (filled below; a table, so the block adds one local).
+    local TB = {}
     local function try(f) local ok, r = pcall(f) if ok then return r end return nil end
     local function prop(o, k) local r = try(function() return o[k] end) return valid(r) and r or nil end
     local function str(x) if type(x) == "string" then return x end return try(function() return x:ToString() end) end
@@ -1956,14 +1970,20 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local l = {}
         for i = 0, nchild(vb) - 1 do
             local c = child(vb, i)
-            local t = c and classOf(c) == ROW_SHORT and tagOf(c)
+            local t = c and tagOf(c) -- story 21: any core widget by its tag (the tab bar is "tabs")
             local id = type(t) == "string" and t:sub(1, #TAG) == TAG and t:sub(#TAG + 1) or nil
             l[#l + 1] = { name = id or (c and nameOf(c) or "?"), ours = id ~= nil, w = c }
         end
         return l
     end
     local function names(l) local t = {} for _, e in ipairs(l) do t[#t + 1] = e.name end return table.concat(t, ",") end
-    local function rowW(key) local vb = vbOf() for _, e in ipairs(vb and listOf(vb) or {}) do if e.name == "r-" .. key then return e.w end end return nil end
+    -- Story 21: a row in the box, else in core's stash (the rows of the tabs not shown).
+    local function rowW(key)
+        for _, box in ipairs({ vbOf() or false, TB.stash and TB.stash() or false }) do
+            if box then for _, e in ipairs(listOf(box)) do if e.name == "r-" .. key then return e.w end end end
+        end
+        return nil
+    end
     -- Our slider widget inside a row (tagged s-<key>), searched in the row's own widget tree. Story 16: a per-enemy
     -- key ("dmg.<enemy>") is the popup's slider (the popup must be open for that enemy).
     local function sliderW(key)
@@ -2078,7 +2098,103 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         end
         return table.concat(t, ",")
     end
-    local function ours(vb) local k = 0 for _, e in ipairs(listOf(vb)) do if e.ours then k = k + 1 end end return k end
+    local function ours(vb) local k = 0 for _, e in ipairs(listOf(vb)) do if e.ours and e.name:sub(1, 2) == "r-" then k = k + 1 end end return k end
+
+    -- ---------------------------------------------------------------- story 21: the tabs
+    -- The bar first in VerticalBox_202 (tag "tabs"), then the selected tab's rows; the others in core's stash (a
+    -- collapsed VerticalBox NucleusTabStash_<n> on the screen's root canvas); the key hints at the end of VerticalBox_1.
+    TB.FIRST = { MATCH = "Overlay_28", ENEMIES = "Overlay_738", SURVIVAL = "Overlay_18", WORLD = "Overlay_31" }
+    TB.ROWS = { MATCH = "Overlay_28,Overlay_29,Overlay_27,Overlay_32,Overlay_30,Overlay_9,Overlay_11,Overlay_23,Overlay_19",
+                ENEMIES = "Overlay_738,r-other,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14",
+                SURVIVAL = "Overlay_18,r-revives,r-classifiedTokens,r-classifiedTokensMax,r-cold,r-frostbite,Overlay_21,Overlay_25,Overlay_13,Overlay_15",
+                WORLD = "Overlay_31,Overlay_36,Overlay_35,Overlay_34,Overlay_16,Overlay_24,Overlay_20" }
+    TB.HIDDEN = { "Overlay_22", "Overlay_17" }
+    TB.seen = {}
+    function TB.stash()
+        local s = screen()
+        local root = s and rootOf(s)
+        if not root then return nil end
+        for i = 0, nchild(root) - 1 do
+            local c = child(root, i)
+            if c and nameOf(c):find("^" .. CORE_NAME .. "TabStash_") then return c end
+        end
+        return nil
+    end
+    -- The selected tab, from the box (the bar first, then that tab's first row), or nil.
+    function TB.cur()
+        local vb = vbOf()
+        local l = vb and listOf(vb) or {}
+        if not (l[1] and l[1].name == "tabs" and l[2]) then return nil end
+        for t, first in pairs(TB.FIRST) do if l[2].name == first then return t end end
+        return nil
+    end
+    -- The box's rows after the bar (names, and every name seen there kept for HIDDEN).
+    function TB.rows()
+        local vb = vbOf()
+        local l = vb and listOf(vb) or {}
+        local t = {}
+        for i = 2, #l do t[#t + 1] = l[i].name TB.seen[l[i].name] = true end
+        return table.concat(t, ","), l[1] and l[1].name
+    end
+    -- One tab's widget in the bar (tag #tab:tabs:<id>).
+    function TB.tabW(id)
+        local vb = vbOf()
+        local l = vb and listOf(vb) or {}
+        local hb = l[1] and l[1].name == "tabs" and prop(l[1].w, "HBox")
+        local want = TAG .. "#tab:tabs:" .. id:lower()
+        for i = 0, (hb and nchild(hb) or 0) - 1 do
+            local c = child(hb, i)
+            if c and tagOf(c) == want then return c end
+        end
+        return nil
+    end
+    function TB.scroll()
+        local s = screen()
+        local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
+        return sb and try(function() return sb:GetScrollOffset() end)
+    end
+    -- The rows' height against ScrollBox_54's (desktop pixels): one TABFIT line per tab (story 21's S3, measured).
+    function TB.fit(tab)
+        local s = screen()
+        local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
+        local rb = sb and absR(sb)
+        local vb = vbOf()
+        local sum = 0
+        for _, e in ipairs(vb and listOf(vb) or {}) do local r = absR(e.w) if r then sum = sum + (r.b - r.t) end end
+        local box = rb and (rb.b - rb.t) or 0
+        say("TABFIT %s rows=%.0f box=%.0f fits=%s", tab, sum, box, tostring(sum > 0 and sum <= box + 1))
+        return sum > 0 and sum <= box + 1
+    end
+    -- The hint bar: the last child of VerticalBox_1 tagged "hints", and its hints' tags.
+    function TB.hints()
+        local s = screen()
+        local vb1 = s and rootOf(s) and findIn(rootOf(s), "VerticalBox_1")
+        local n = vb1 and nchild(vb1) or 0
+        local last = n > 0 and child(vb1, n - 1) or nil
+        if not (last and tagOf(last) == TAG .. "hints") then return nil end
+        local hb = prop(last, "HBox")
+        local t = {}
+        for i = 0, (hb and nchild(hb) or 0) - 1 do local c = child(hb, i) local g = c and tagOf(c) if g then t[#t + 1] = g:sub(#TAG + 1) end end
+        return t
+    end
+    local function tabClick(label, id) click("tab " .. id .. " (" .. label .. ")", function() return TB.tabW(id) end) end
+    local function tabKey(label, k) req("tab key " .. k .. " (" .. label .. ")", function() return "key " .. k end, 0.8) end
+    -- Waits for tab (a key or click just asked for it), then checks the box holds the bar and that tab's rows.
+    local function tabIs(label, tab, fn)
+        sstep("tab: " .. label, function()
+            local t0 = os.clock()
+            return function()
+                if TB.cur() == tab or os.clock() - t0 > 3 then
+                    local got, first = TB.rows()
+                    local okT = first == "tabs" and got == TB.ROWS[tab]
+                    if not okT then say("TABROWS %s: %s %s", label, tostring(first), got) end
+                    if fn then local ok, err = pcall(fn, okT) if not ok then check(false, "TABSTEP %s threw: %s", label, tostring(err)) end end
+                    return true
+                end
+                return false
+            end, 6, label
+        end)
+    end
 
     step("menu", function() return function() return worldName():find("NewMainMenu", 1, true) ~= nil end, 240, "menu world" end)
     step("sc: class and the Construct snapshot", function()
@@ -2115,27 +2231,45 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     local function openOnce(n)
         click("START GAME " .. n, function() return prop(liveOf(MENU_SHORT), START) end)
         sstep("sc: rows attached " .. n, function()
-            return function() local vb = vbOf() return vb ~= nil and ours(vb) >= NROWS end, 12, "open " .. n .. ": the " .. NROWS .. " rows attached"
+            -- story 21: the bar first in the box, the rows in the box and core's stash
+            return function()
+                local vb = vbOf()
+                if not vb then return false end
+                local l = listOf(vb)
+                if not (l[1] and l[1].name == "tabs") then return false end
+                local st = TB.stash()
+                return ours(vb) + (st and ours(st) or 0) >= NROWS
+            end, 12, "open " .. n .. ": the tab bar and the " .. NROWS .. " rows attached"
         end)
         sstep("sc: settle attach " .. n, function() return after(1), 4 end) -- the insert pass runs on the opened tick
         sstep("sc: order " .. n, function()
             local vb = vbOf()
             if not check(vb ~= nil, "SCLIST open %d: %s found", n, VB) then Z.allOk = false return end
+            -- Story 21: the box holds the tab bar and MATCH's rows; every game row and every row of ours is once in the box
+            -- or core's stash.
             local l = listOf(vb)
-            local got, want = names(l), wanted()
+            local got = names(l)
+            local st = TB.stash()
             local seen, games = {}, {}
-            for _, e in ipairs(l) do if e.ours then seen[e.name] = (seen[e.name] or 0) + 1 else games[#games + 1] = e.name end end
+            for _, box in ipairs({ vb, st or false }) do
+                if box then
+                    for _, e in ipairs(listOf(box)) do
+                        if e.ours then seen[e.name] = (seen[e.name] or 0) + 1 else games[#games + 1] = e.name end
+                    end
+                end
+            end
             local one = true
             for _, k in ipairs(KNOBS) do if seen["r-" .. k] ~= 1 then one = false end end
-            if seen["r-other"] ~= 1 then one = false end
-            local kIdx
-            for i, e in ipairs(l) do if e.name == "r-enemyDamage" then kIdx = i - 1 break end end
-            local stock = #games > 0 and table.concat(games, ",") == table.concat(Z.snap or {}, ",") and Z.snapOurs == 0
-            local okOrder = got == want and kIdx == 2
-            check(okOrder, "SCORDER open %d: the knob rows at children 2-8 after Overlay_28, the Other enemies row right after Overlay_738 (enemyDamage at %s)%s",
-                n, tostring(kIdx), okOrder and "" or (": got " .. got .. " want " .. want))
-            check(stock, "SCSTOCK open %d: the %d game rows in their stock order (as read at Construct, none of ours there yet)", n, #games)
-            check(one, "SCONE open %d: one widget per row (%d ids)", n, NROWS)
+            if seen["r-other"] ~= 1 or seen["tabs"] ~= 1 then one = false end
+            local sortedG, sortedS = {}, {}
+            for _, g in ipairs(games) do sortedG[#sortedG + 1] = g end
+            for _, g in ipairs(Z.snap or {}) do sortedS[#sortedS + 1] = g end
+            table.sort(sortedG) table.sort(sortedS)
+            local stock = #games == 29 and table.concat(sortedG, ",") == table.concat(sortedS, ",") and Z.snapOurs == 0
+            local okOrder = got == "tabs," .. TB.ROWS.MATCH
+            check(okOrder, "SCTABS open %d: MATCH selected, the box holds the bar and MATCH's rows in order%s", n, okOrder and "" or (": got " .. got))
+            check(stock, "SCSTOCK open %d: the %d game rows each once in the box or core's stash (as read at Construct, none of ours there yet)", n, #games)
+            check(one, "SCONE open %d: one widget per row and one tab bar (%d ids)", n, NROWS)
             local w = rowW("enemyDamage")
             local p = w and pathOf(w)
             local new = p ~= nil and not Z.paths[p]
@@ -2178,7 +2312,18 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         click("Back " .. label, function() return prop(screen(), "Back") end)
         sstep("sc: closed " .. label, function() return function() return screen() == nil end, 10, "screen closed " .. label end)
     end
-    if SC.special == "screen" then
+    if SC.special == "tabspike" then
+    -- Story 21's spike (spike.lua, next to this file): S1..S5, one SPIKE line each.
+    local spikeFn, spikeErr = loadfile(scriptDir .. "\\spike.lua")
+    if not spikeFn then check(false, "SPIKE spike.lua: %s", tostring(spikeErr)) else
+        spikeFn()({ say = say, check = check, step = step, sstep = sstep, after = after, request = request, req = req, click = click,
+            shot = shot, screen = screen, vbOf = vbOf, rootOf = rootOf, findIn = findIn, prop = prop, try = try, str = str,
+            nameOf = nameOf, classOf = classOf, pathOf = pathOf, valid = valid, absR = absR, pointOf = pointOf,
+            presetNames = presetNames, selectAt = selectAt, deletePreset = deletePreset, drive = drive, configure = configure,
+            liveOf = liveOf, num = num, POP = POP, Z = Z, hook = hook, TAG = TAG, CS_CLASS = CS_CLASS, MENU_SHORT = MENU_SHORT,
+            START = START, H = { DIFF = H_DIFF, TEXT = H_TEXT, SAVE = H_SAVE, BACK = H_BACK } })
+    end
+    elseif SC.special == "screen" then
     Z.picks = 0
     for n = 1, OPENS do
         openOnce(n)
@@ -2223,6 +2368,67 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     configure(tostring(OPENS + 1))
     shot("screen-rows")
 
+    -- Story 21: TABOPEN (MATCH, the bar, the hints), the four tabs by E, E, Q and a click (TABKEY, shots and TABFIT
+    -- per tab), the wrap (TABWRAP), typing in the preset name (TABTYPE), the duplicate rows on no tab (HIDDEN).
+    sstep("tab: open", function()
+        local got, first = TB.rows()
+        local h = TB.hints() or {}
+        local hs = table.concat(h, ",")
+        check(TB.cur() == "MATCH" and first == "tabs" and got == TB.ROWS.MATCH and hs:find("#hint:hints:1:1", 1, true) ~= nil
+            and hs:find("#hint:hints:2:2", 1, true) ~= nil and hs:find("#hint:hints:back", 1, true) ~= nil,
+            "TABOPEN CONFIGURE opened on MATCH: the box holds the bar and %s; the hint bar at the end of VerticalBox_1 (%s)", got, hs)
+        TB.fit("MATCH")
+    end)
+    shot("screen-tab-match")
+    tabKey("to ENEMIES", "E")
+    tabIs("E: ENEMIES", "ENEMIES", function() Z.k1, Z.s1 = TB.cur(), TB.scroll() TB.fit("ENEMIES") end)
+    shot("screen-tab-enemies")
+    tabKey("to SURVIVAL", "E")
+    tabIs("E: SURVIVAL", "SURVIVAL", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("SURVIVAL") end)
+    shot("screen-tab-survival")
+    tabKey("back to ENEMIES", "Q")
+    tabIs("Q: ENEMIES", "ENEMIES", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() end)
+    tabClick("to WORLD", "WORLD")
+    tabIs("click: WORLD", "WORLD", function(okT)
+        Z.k4, Z.s4 = TB.cur(), TB.scroll()
+        check(okT and Z.k1 == "ENEMIES" and Z.k2 == "SURVIVAL" and Z.k3 == "ENEMIES" and Z.k4 == "WORLD" and Z.s1 == 0 and Z.s2 == 0 and Z.s3 == 0 and Z.s4 == 0,
+            "TABKEY E, E, Q, then a click on WORLD: %s %s %s %s, the scroll at the top each time (%s %s %s %s)",
+            tostring(Z.k1), tostring(Z.k2), tostring(Z.k3), tostring(Z.k4), tostring(Z.s1), tostring(Z.s2), tostring(Z.s3), tostring(Z.s4))
+        TB.fit("WORLD")
+    end)
+    shot("screen-tab-world")
+    tabKey("wrap", "E")
+    tabIs("E on WORLD: MATCH", "MATCH", function(okT)
+        check(okT and TB.cur() == "MATCH", "TABWRAP E on WORLD selects MATCH (%s)", tostring(TB.cur()))
+        local st = TB.stash()
+        local inStash = {}
+        for _, e in ipairs(st and listOf(st) or {}) do inStash[e.name] = true end
+        local bad = {}
+        for _, n in ipairs(TB.HIDDEN) do if TB.seen[n] or not inStash[n] then bad[#bad + 1] = n end end
+        check(#bad == 0, "HIDDEN Disable Leeches? (Overlay_22) and Disable Playable Enemy? (Overlay_17) on no tab, kept in core's stash%s", #bad > 0 and (": " .. table.concat(bad, ",")) or "")
+    end)
+    -- TABTYPE: Q typed into the preset name (a real click there first): no switch, the Q is in the box.
+    click("preset name", function() return prop(screen(), "EditableText") end)
+    tabKey("typed", "Q")
+    sstep("tab: typed", function()
+        local et = prop(screen(), "EditableText")
+        local txt = et and str(try(function() return et:GetText() end)) or "?"
+        check(TB.cur() == "MATCH" and type(txt) == "string" and txt:lower():find("q", 1, true) ~= nil,
+            "TABTYPE Q with the preset name focused: no switch (%s), Q typed ('%s')", tostring(TB.cur()), tostring(txt))
+    end)
+    req("typed: back", function() return "key BACK" end, 0.6)
+    click("leave the name box", function() return prop(screen(), "Button_216") end)
+    sstep("tab: left the name box", function()
+        local et = prop(screen(), "EditableText")
+        local still = et and try(function() return et:HasKeyboardFocus() end)
+        -- still typing after the click: focus moved by Lua (the next keys must reach the tabs, not the name box)
+        if still then pcall(function() prop(screen(), "Button_216"):SetKeyboardFocus() end) end
+        say("NOTE TABTYPE after: the name box focused %s (then %s), text '%s'", tostring(still), tostring(et and try(function() return et:HasKeyboardFocus() end)),
+            tostring(et and str(try(function() return et:GetText() end))))
+    end)
+    tabKey("to ENEMIES for the rows", "E")
+    tabIs("E: ENEMIES (rows)", "ENEMIES")
+
     -- Enemy Damage: a drag, then 57, 999 and empty typed into its box. CustomGameSettings' ROWS change lines are check.ps1's.
     req("drag Enemy Damage", function()
         local bar = prop(sliderW("enemyDamage"), "Bar")
@@ -2250,6 +2456,8 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local val, box, hint = sstate("enemyDamage")
         check(box == "" and hint == "25" and near(val, 25), "SCTYPE empty: Default, box '%s' hint %s bar %s", tostring(box), tostring(hint), fmtv(val))
     end)
+    tabKey("to SURVIVAL (cold)", "E")
+    tabIs("E: SURVIVAL (cold)", "SURVIVAL")
     typeInto("cold 150", "cold", "150")
     sstep("sc: cold 150", function()
         local val, box = sstate("cold")
@@ -2263,6 +2471,8 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     end)
 
     -- Nightmare through the Difficulty picker's own handler: the Default rows follow, the custom Cold stays.
+    tabKey("to ENEMIES (Nightmare)", "Q")
+    tabIs("Q: ENEMIES (Nightmare)", "ENEMIES")
     sstep("sc: Nightmare", function()
         drive("Difficulty Nightmare (handler)", function(cs)
             local msb = cs.MultipleSelectBox_6
@@ -2283,9 +2493,20 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         check(d == 0, "SCDIFF the screen's Diffculty is 0 (Nightmare): %s", tostring(d))
         check(box == "" and hint == "100" and near(val, 100), "SCNIGHTMARE Enemy Damage Default: hint %s, slider at %s, box '%s'", tostring(hint), fmtv(val), tostring(box))
         check(cb == "150" and near(cv, 150) and ch == "200", "SCNIGHTMARE Cold keeps 150 (box '%s', bar %s, hint %s)", tostring(cb), fmtv(cv), tostring(ch))
+        -- Story 21: ENEMIES shown; the game collapsed Overlay_12 itself (Nightmare), the other rows shown, all in the box.
+        local got = TB.rows()
+        local vis = {}
+        local vb = vbOf()
+        for _, e in ipairs(vb and listOf(vb) or {}) do vis[e.name] = try(function() return e.w:GetVisibility() end) end
+        local others = true
+        for _, n in ipairs({ "Overlay_738", "Overlay_33", "Overlay", "Overlay_14" }) do if vis[n] == 1 or vis[n] == 2 then others = false end end
+        check(TB.cur() == "ENEMIES" and got == TB.ROWS.ENEMIES and vis["Overlay_12"] == 1 and others,
+            "TABNIGHTMARE Nightmare on ENEMIES: Overlay_12 collapsed by the game (%s), the other rows shown, the box %s", tostring(vis["Overlay_12"]), got)
     end)
     shot("screen-nightmare")
     -- The game's own picker still works: a real click on its previous arrow (Nightmare -> Hard).
+    tabClick("to MATCH (picker)", "MATCH")
+    tabIs("click: MATCH (picker)", "MATCH")
     click("Difficulty prev arrow", function() return prop(prop(screen(), "MultipleSelectBox_6"), "Button_60") end)
     sstep("sc: picker check", function()
         local cs = screen()
@@ -2368,6 +2589,8 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         return { run = function() done = request("key ESCAPE") end, wait = function() return done() and not POP.isOpen() end }
     end
 
+    tabClick("to ENEMIES (cards)", "ENEMIES")
+    tabIs("click: ENEMIES (cards)", "ENEMIES")
     sstep("pop: scroll to Meek", function() scrollToW(meek, true) return after(1), 3 end)
     sstep("pop: taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
     -- POPHOVER: a real hover on the Meek card shows the game's enemy panel with our values.
@@ -2378,9 +2601,11 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local hovered = try(function() return btnOf(meek()):IsHovered() end)
         local t = POP.tip("meek") or {}
         local av = POP.available("meek")
-        check(hovered == true and t.class == "W_ToolTip_EnemySelect_C" and t.text == "Damage Default\n" .. POP.HINT and t.status == av and (t.nameLen or 0) > 0,
-            "POPHOVER a real hover on Meek: hovered %s; its tooltip %s with our text '%s', Status %s (Available %s), the game's name (%d bytes)",
-            tostring(hovered), tostring(t.class), tostring(t.text and (t.text:gsub("\n", " / "))), tostring(t.status), tostring(av), t.nameLen or 0)
+        -- Story 21: nothing custom: only Click for options; no STATUS line (collapsed); the game's name and threat
+        check(hovered == true and t.class == "W_ToolTip_EnemySelect_C" and t.text == POP.HINT and t.statusVis == 1 and (t.nameLen or 0) > 0
+            and type(t.threat) == "number",
+            "POPHOVER a real hover on Meek: hovered %s; its tooltip %s with our text '%s', the STATUS line collapsed (%s), threat %s (Available %s), the game's name (%d bytes)",
+            tostring(hovered), tostring(t.class), tostring(t.text and (t.text:gsub("\n", " / "))), tostring(t.statusVis), tostring(t.threat), tostring(av), t.nameLen or 0)
     end)
     -- POPCLICK: a real click opens Meek's popup without toggling it; focus on its first control.
     sstep("pop: before the click", function() Z.av, Z.gi = POP.available("meek"), POP.gi("meek") end)
@@ -2396,6 +2621,10 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         killBoxCheck(POP.get("p-kill"), "open", false)
     end)
     shot("screen-popup")
+    tabKey("with the popup open", "E")
+    sstep("tab: popup", function()
+        check(POP.isFor("meek") and TB.cur() == "ENEMIES", "TABPOPUP E (RB's key) with the enemy popup open: no switch (%s), the popup open (%s)", tostring(TB.cur()), tostring(POP.isFor("meek")))
+    end)
     -- POPENABLE: untick and re-tick Enabled; the card, the game instance and the tooltip follow.
     click("Enabled off", function() return POP.get("p-on") end)
     sstep("pop: enabled off", function()
@@ -2407,7 +2636,7 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     sstep("pop: enabled on", function()
         local t = POP.tip("meek") or {}
         local on = { POP.available("meek"), POP.gi("meek"), t.status, POP.ticked("p-on") }
-        check(Z.off[1] == false and Z.off[2] == false and Z.off[3] == false and Z.off[4] == false and on[1] == true and on[2] == true and on[3] == true and on[4] == true,
+        check(Z.off[1] == false and Z.off[2] == false and Z.off[4] == false and on[1] == true and on[2] == true and on[4] == true,
             "POPENABLE untick and re-tick by real clicks: Available, GI entry, tooltip Status and box %s,%s,%s,%s then %s,%s,%s,%s",
             tostring(Z.off[1]), tostring(Z.off[2]), tostring(Z.off[3]), tostring(Z.off[4]), tostring(on[1]), tostring(on[2]), tostring(on[3]), tostring(on[4]))
     end)
@@ -2430,6 +2659,15 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     end)
     -- POPKILL: a real click on Insta-kill; the tooltip's summary follows.
     click("Meek Insta-kill", function() return POP.get("p-kill") end)
+    sstep("pop: tip check", function()
+        -- Story 21: Meek with Damage 150% (and its Insta-kill), Stalker with nothing custom; the STATUS line collapsed
+        local m, st = POP.tip("meek") or {}, POP.tip("stalker") or {}
+        check(m.text == "Damage 150% \u{B7} Insta-kill\n" .. POP.HINT and st.text == POP.HINT and m.statusVis == 1 and st.statusVis == 1
+            and type(m.threat) == "number" and type(st.threat) == "number" and (st.nameLen or 0) > 0,
+            "TIP Meek '%s', Stalker '%s': the name, the difficulty (threat %s, %s), the summary only when custom, Click for options; no STATUS line (%s, %s)",
+            tostring(m.text and (m.text:gsub("\n", " / "))), tostring(st.text and (st.text:gsub("\n", " / "))), tostring(m.threat), tostring(st.threat),
+            tostring(m.statusVis), tostring(st.statusVis))
+    end)
     sstep("pop: kill check", function()
         killBoxCheck(POP.get("p-kill"), "click", true)
         local t = POP.tip("meek") or {}
@@ -2449,6 +2687,18 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     click("BACK", function() return POP.el("#close:enemy") end)
     waitThen("back check", function() return not POP.isOpen() and POP.focused(btnOf(meek())) end, 3, function()
         check(not POP.isOpen() and POP.focused(btnOf(meek())), "POPCLOSE BACK: the popup closed (%s), focus on the Meek card (%s)", tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
+    end)
+    -- Story 21 (DISMISS): opened again by Enter on the card, closed by a real click on the backdrop (left of the card).
+    keyReq("Enter for the dismiss", "ENTER", 1)
+    waitThen("dismiss open", function() return POP.isFor("meek") end, 4, function() end)
+    req("click outside the popup", function()
+        local w, c = POP.win()
+        local x, y = pointOf(c or w, 0.04, 0.5)
+        if x then return string.format("click %d %d", x, y) end
+    end, 1)
+    waitThen("dismiss check", function() return not POP.isOpen() and POP.focused(btnOf(meek())) end, 3, function()
+        check(not POP.isOpen() and POP.focused(btnOf(meek())), "DISMISS a click outside the popup: closed as B (%s), focus on the Meek card (%s)",
+            tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
     end)
     -- POPREFUSE: every enemy but Stalker and the Worm switched off through their popups (Lua clicks: the mod's
     -- runOriginal), then Stalker unticked: refused, the note shown; everything put back.
@@ -2490,7 +2740,11 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local cs = screen()
         Z.dl, Z.cb = cs and try(function() return cs.DisableLeeches end), cs and try(function() return cs.CheckBox_11:IsChecked() end)
         check(otherW("leech") ~= nil and otherW("infectedDog") ~= nil and otherW("infectedPlayer") ~= nil and otherW("monster") ~= nil,
-            "POPOTHERROW the Other enemies row has the Leech, Infected Dog, Infected Player and Playable Monster buttons")
+            "POPOTHERROW the Other enemies row has the Leech, Infected Dog, Infected Player and Playable Enemy buttons")
+        -- Story 21: the rename (the game says "Playable Enemy")
+        local lbl = prop(otherW("monster"), "Label")
+        local txt = lbl and str(try(function() return lbl:GetText() end))
+        check(txt == "Playable Enemy", "RENAME the Other enemies button reads '%s' (want 'Playable Enemy')", tostring(txt))
     end)
     click("Leech button", function() return otherW("leech") end)
     waitThen("leech open", function() return POP.isFor("leech") end, 4, function()
@@ -2530,7 +2784,11 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
 
     -- A preset: Enemy Damage 17 (Cold back to Default) saved as DT7-A on Hard; 40 typed; None leaves the rows; the
     -- screen put on Easy; DT7-A brings 17 back and the Default rows follow its Hard.
+    tabClick("to SURVIVAL (preset)", "SURVIVAL")
+    tabIs("click: SURVIVAL (preset)", "SURVIVAL")
     typeInto("cold empty", "cold", "")
+    tabClick("to ENEMIES (preset)", "ENEMIES")
+    tabIs("click: ENEMIES (preset)", "ENEMIES")
     typeInto("ed 17", "enemyDamage", "17")
     sstep("sc: save", function()
         drive("save " .. PREFIX .. "A", function(cs)
@@ -2575,6 +2833,8 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         local _, _, ch = sstate("cold")
         check(d == 3 and ch == "50", "SCEASY the screen on Easy before the select: Diffculty %s, Cold hint %s (want 3, 50)", tostring(d), tostring(ch))
     end)
+    tabClick("to WORLD (preset select)", "WORLD")
+    tabIs("click: WORLD (preset select)", "WORLD")
     plan("Meek's popup for the select", function() return { openFor("meek") } end, 10)
     sstep("sc: select A", function()
         drive("select " .. PREFIX .. "A", function(cs)
@@ -2597,7 +2857,7 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
         killBoxCheck(POP.get("p-kill"), "select", true) -- DT7-A was saved with Meek's box ticked
         local pv, pb = POP.slider()
         local mt = POP.tip("mimic") or {}
-        check(POP.isFor("meek") and pb == "150" and near(pv, 150) and POP.available("mimic") == false and mt.status == false,
+        check(POP.isFor("meek") and pb == "150" and near(pv, 150) and POP.available("mimic") == false,
             "POPPRESET DT7-A selected: Meek's open popup shows 150 (box '%s' bar %s); Mimic Available %s, its tooltip Status %s",
             tostring(pb), fmtv(pv), tostring(POP.available("mimic")), tostring(mt.status))
     end)
@@ -2610,6 +2870,14 @@ if SC.special == "screen" or SC.special == "signal-a" or SC.special == "signal-b
     click("BACK after the select", function() return POP.el("#close:enemy") end)
     waitThen("close after the select", function() return not POP.isOpen() end, 5, function()
         check(not POP.isOpen(), "POPCLOSESELECT BACK after the select: the popup closed (%s)", tostring(not POP.isOpen()))
+    end)
+    -- Story 21 (TABPRESET): DT7-A (saved on Hard) was selected with WORLD shown; MATCH shows its Difficulty.
+    tabClick("to MATCH (preset shown)", "MATCH")
+    tabIs("click: MATCH (preset shown)", "MATCH", function(okT)
+        local cs = screen()
+        local d = cs and num(try(function() return cs.Diffculty end))
+        local opt = cs and str(try(function() return cs.MultipleSelectBox_6.SelectedOption end))
+        check(okT and d == 1 and opt == "Hard", "TABPRESET DT7-A selected on WORLD, then MATCH: its Difficulty shows (%s, Diffculty %s)", tostring(opt), tostring(d))
     end)
     shot("screen-preset")
     sstep("sc: delete A", function()

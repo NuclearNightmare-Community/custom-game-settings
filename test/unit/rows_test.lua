@@ -77,7 +77,7 @@ do
     ok(rows.HELP.cold:find("Nightmare 200, Hard 133, Normal 100, Easy 50", 1, true), "cold: defaults per difficulty")
     ok(rows.HELP.revives:find("Nightmare 2, Hard 4, Normal 6, Easy 8", 1, true), "revives: defaults per Classified Minimum")
     ok(rows.HELP["dmg.meek"]:find("execution 100", 1, true) and rows.HELP["dmg.stalker"]:find("execution 100", 1, true), "Meek and Stalker: execution 100")
-    ok(rows.HELP["dmg.leech"]:find("25 on every", 1, true) and rows.HELP["dmg.monster"]:find("45 on every", 1, true), "Leech 25, Playable Monster 45")
+    ok(rows.HELP["dmg.leech"]:find("25 on every", 1, true) and rows.HELP["dmg.monster"]:find("45 on every", 1, true), "Leech 25, Playable Enemy 45")
     for _, r in ipairs(knobs.ROWS) do
         local has = rows.HELP["dmg." .. r]:find("Insta-kill box: unticked on every difficulty.", 1, true) ~= nil
         eq(has, knobs.IS_KILL_ROW[r] == true, "dmg." .. r .. ": the Insta-kill help line only in a row with a box")
@@ -170,12 +170,12 @@ do -- declare: 7 knob rows with sliders and the Other enemies row (story 16), on
     local o = U.rows["r-other"].opts
     ok(o.like == "Overlay_28" and o.label == "Other enemies" and o.help == rows.OTHER_HELP, "Other enemies: a game-style row with its help")
     ok(o.place.container == "VerticalBox_202" and o.place.after == "Overlay_738", "Other enemies: right after the enemy slots")
-    local want = { leech = "Leech", infectedDog = "Infected Dog", infectedPlayer = "Infected Player", monster = "Playable Monster" }
+    local want = { leech = "Leech", infectedDog = "Infected Dog", infectedPlayer = "Infected Player", monster = "Playable Enemy" }
     for _, key in ipairs({ "leech", "infectedDog", "infectedPlayer", "monster" }) do
         local b = U.buttons["b-" .. key]
         ok(b and b.row == U.rows["r-other"], key .. ": a button in the Other enemies row")
         eq(b.label, want[key], key .. ": its label")
-        eq(b.tooltip, "Damage Default", key .. ": its tooltip is the summary")
+        eq(b.tooltip, string.upper(rows.ENEMY[key]) .. "\nClick for options", key .. ": its tooltip is the name and Click for options (story 21: nothing custom, no summary)")
     end
     eq(hints(), NORMAL_HINTS, "declare: the hints are Normal's")
     eq(count("^ROWS declared 8$"), 1, "one ROWS declared 8 line")
@@ -196,14 +196,14 @@ do -- story 16: the Other enemies buttons open the popup (onOther) and their too
     P.rows["dmg.leech"] = 150
     local before = #U.calls
     R:refreshOther()
-    eq(U.buttons["b-leech"].tooltip, "Damage 150%", "refreshOther: the Leech's summary")
+    eq(U.buttons["b-leech"].tooltip, "LEECH\nDamage 150%\nClick for options", "refreshOther: the Leech's name, summary and Click for options")
     eq(#U.calls, before + 1, "refreshOther: only the changed tooltip is set")
     local S = F.screen(W, { "A" })
     D.files[FILE] = HDR .. "0\tA\tdmg.monster=200\n"
     S:open()
     S:select(1)
-    eq(U.buttons["b-monster"].tooltip, "Damage 200%", "a preset select: the buttons' tooltips follow")
-    eq(U.buttons["b-leech"].tooltip, "Damage Default", "a preset select: the Leech back to Default")
+    eq(U.buttons["b-monster"].tooltip, "PLAYABLE ENEMY\nDamage 200%\nClick for options", "a preset select: the buttons' tooltips follow")
+    eq(U.buttons["b-leech"].tooltip, "LEECH\nClick for options", "a preset select: the Leech back to Default (no summary)")
     R.o.onOther = function() error("popup broke") end
     U.press("b-leech")
     eq(count("^ERROR ROWS leech button failed: .*popup broke"), 1, "a throwing onOther: one ERROR")
@@ -420,6 +420,94 @@ do -- core calls that fail: logged, never thrown
     R.o.levels = function() error("levels broke") end
     U.open(F.tree({ "Overlay_738" }))
     eq(count("^ERROR ROWS opened failed: .*levels broke"), 1, "opened throws: one ERROR")
+end
+
+do -- story 21: the tabs (the research's groups over VerticalBox_202) and the key hints
+    -- every V8.2.3 child exactly once over the groups and none, with the takeover and without it
+    for _, takeover in ipairs({ true, false }) do
+        local L = rows.layout(takeover)
+        local seen, dup, ours = {}, {}, {}
+        for k, list in pairs(L) do
+            for _, e in ipairs(list) do
+                if e:sub(1, 2) == "r-" then ours[#ours + 1] = e
+                else
+                    if seen[e] then dup[#dup + 1] = e end
+                    seen[e] = k
+                end
+            end
+        end
+        local missing = {}
+        for _, n in ipairs(rows.GAME_CHILDREN) do if not seen[n] then missing[#missing + 1] = n end end
+        local n = 0
+        for _ in pairs(seen) do n = n + 1 end
+        eq(#rows.GAME_CHILDREN, 29, "the V8.2.3 box has 29 children")
+        ok(#missing == 0 and #dup == 0 and n == 29, ("takeover %s: every V8.2.3 child exactly once (missing %s, twice %s, %d names)"):format(tostring(takeover), table.concat(missing, ","), table.concat(dup, ","), n))
+        eq(#ours, 8, ("takeover %s: the eight rows of this mod in the tabs"):format(tostring(takeover)))
+        eq(L.none[1], "Overlay_10", "the header is in none")
+        if takeover then
+            eq(table.concat(L.none, ","), "Overlay_10,Overlay_22,Overlay_17", "takeover: Disable Leeches? and Disable Playable Enemy? in none")
+        else
+            eq(table.concat(L.none, ","), "Overlay_10", "no takeover: only the header in none")
+            eq(table.concat(L.enemies, ",", #L.enemies - 2), "Overlay_14,Overlay_22,Overlay_17", "no takeover: the two rows in ENEMIES after Overlay_14")
+        end
+    end
+    eq(table.concat(rows.layout(true).match, ","), "Overlay_28,Overlay_29,Overlay_27,Overlay_32,Overlay_30,Overlay_9,Overlay_11,Overlay_23,Overlay_19", "MATCH in the research's order")
+    eq(table.concat(rows.layout(true).enemies, ","), "Overlay_738,r-other,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14", "ENEMIES: the cards, Other enemies, Enemy Damage, Damage Spread, ...")
+    eq(table.concat(rows.layout(true).survival, ","), "Overlay_18,r-revives,r-classifiedTokens,r-classifiedTokensMax,r-cold,r-frostbite,Overlay_21,Overlay_25,Overlay_13,Overlay_15", "SURVIVAL in order")
+    eq(table.concat(rows.layout(true).world, ","), "Overlay_31,Overlay_36,Overlay_35,Overlay_34,Overlay_16,Overlay_24,Overlay_20", "WORLD in order")
+    -- declareTabs: the bar with the rows' handles, MATCH first and the fallback; the hint bar at the end of VerticalBox_1
+    setup()
+    R:declare()
+    ok(R:declareTabs(true), "declareTabs: true")
+    local o = U.gameTabs
+    eq(o and o.id, "tabs", "game.tabs.create: id tabs")
+    eq(o and o.container, "VerticalBox_202", "game.tabs.create: in VerticalBox_202")
+    eq(o and o.selected, "match", "game.tabs.create: MATCH on every open")
+    eq(o and o.fallback, "match", "game.tabs.create: the fallback is MATCH")
+    local labels = {}
+    for _, t in ipairs(o and o.tabs or {}) do labels[#labels + 1] = t.label end
+    eq(table.concat(labels, ","), "MATCH,ENEMIES,SURVIVAL,WORLD", "the four tabs, named as the research names them")
+    eq(o.groups.enemies[2], U.rows["r-other"], "ENEMIES: the Other enemies row's handle after the cards")
+    eq(o.groups.enemies[3], U.rows["r-enemyDamage"], "ENEMIES: Enemy Damage's handle")
+    eq(o.groups.survival[2], U.rows["r-revives"], "SURVIVAL: Reinforcement Tokens' handle after Overlay_18")
+    eq(#o.groups.none, 3, "takeover: three in none")
+    local hb = U.hintBar
+    eq(hb and hb.place.container, "VerticalBox_1", "hints: in VerticalBox_1")
+    eq(hb and hb.place.at, "end", "hints: at its end")
+    eq(hb and (hb.items[1].key .. " " .. hb.items[1].label .. ", " .. hb.items[2].key .. " " .. hb.items[2].label), "a SELECT, lbrb TABS", "hints: A SELECT, LB/RB TABS (B BACK is core's)")
+    eq(count("^TABS declared 4 tabs takeover=true hints=true$"), 1, "one TABS declared line")
+    ok(R:declareTabs(true), "declareTabs again: once per Lua state")
+    eq(U.gameTabsCreates, 1, "declareTabs again: no second create")
+    -- the takeover follows the cards' install result: a change re-creates the bar with the other groups
+    R:setTakeover(false)
+    eq(U.gameTabsCreates, 2, "setTakeover(false): created again")
+    eq(table.concat(U.gameTabs.groups.none, ","), "Overlay_10", "setTakeover(false): only the header in none")
+    eq(count("^TABS takeover=false$"), 1, "setTakeover(false): one line")
+    R:setTakeover(false)
+    eq(U.gameTabsCreates, 2, "setTakeover unchanged: nothing")
+    -- onSelect logs; BACK runs CONFIRM's handler on the live screen
+    U.gameTabs.onSelect("world", "keys")
+    eq(count("^TABS select world how=keys$"), 1, "onSelect: one TABS select line")
+    local ran = 0
+    R.o.screen = function() return { [rows.BACK_FN] = function() ran = ran + 1 end } end
+    U.hintBar.back()
+    eq(ran, 1, "BACK: CONFIRM WORLD SETTINGS' handler ran once")
+    eq(count("^HINTS back$"), 1, "BACK: one HINTS back line")
+    R.o.screen = function() return nil end
+    U.hintBar.back()
+    eq(count("^WARN HINTS BACK failed: the screen is not open$"), 1, "BACK without the screen: one WARN, no throw")
+    -- a core without game tabs: one WARN, false
+    setup()
+    R:declare()
+    U.game.tabs = nil
+    eq(R:declareTabs(true), false, "no game tabs: false")
+    eq(count("^WARN TABS this core has no game tabs or hint bars; the rows stay one list$"), 1, "no game tabs: one WARN")
+    -- a failing create: one ERROR
+    setup()
+    R:declare()
+    U.fails["game.tabs.create"] = true
+    eq(R:declareTabs(true), false, "a failing create: false")
+    eq(count("^ERROR TABS could not be declared: "), 1, "a failing create: one ERROR")
 end
 
 H.done()

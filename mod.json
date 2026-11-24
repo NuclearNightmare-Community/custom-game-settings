@@ -4,11 +4,11 @@
   "displayName": "Custom Game Settings",
   "description": "Separate difficulty options.",
   "categories": ["gameplay"],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scope": "host-plus",
   "game": { "version": "V8.2.3", "build": "26601774" },
   "ue4ss": "v3.0.1-1181-g83330635",
-  "dependsOn": [ { "id": "nuclearnightmare-community.nucleus", "version": "^0.31.0" } ],
+  "dependsOn": [ { "id": "nuclearnightmare-community.nucleus", "version": "^0.38.0" } ],
   "settings": {
     "enemyDamage": { "type": "number", "min": 0, "max": 200, "step": 1, "default": null, "label": "Enemy Damage", "scope": "both", "changeable": "menu", "source": "presets" },
     "spread": { "type": "number", "min": 0, "max": 50, "step": 1, "default": null, "label": "Damage Spread", "scope": "host", "changeable": "menu", "source": "presets" },
@@ -38,7 +38,7 @@
     "dmg.bat": { "type": "number", "min": 0, "max": 500, "step": 5, "default": null, "label": "Damage: Bat", "scope": "host", "changeable": "menu", "source": "presets" },
     "dmg.infectedDog": { "type": "number", "min": 0, "max": 500, "step": 5, "default": null, "label": "Damage: Infected Dog", "scope": "host", "changeable": "menu", "source": "presets" },
     "dmg.infectedPlayer": { "type": "number", "min": 0, "max": 500, "step": 5, "default": null, "label": "Damage: Infected Player", "scope": "host", "changeable": "menu", "source": "presets" },
-    "dmg.monster": { "type": "number", "min": 0, "max": 500, "step": 5, "default": null, "label": "Damage: Playable Monster", "scope": "host", "changeable": "menu", "source": "presets" }
+    "dmg.monster": { "type": "number", "min": 0, "max": 500, "step": 5, "default": null, "label": "Damage: Playable Enemy", "scope": "host", "changeable": "menu", "source": "presets" }
   },
   "license": "MIT"
 }

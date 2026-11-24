@@ -2,7 +2,7 @@
 
 Separate difficulty options for Nuclear Nightmare. Spec: `_bmad-output/specs/spec-difficulty-v1/` in the workspace.
 
-Version 0.2.0 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucleus (core) and works out per world whether this machine hosts.
+Version 0.3.0 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucleus (core) and works out per world whether this machine hosts.
 Story 3 adds enemy damage on the host and survivable grabs for the host's own player; story 4 adds cold, frostbite and
 reinforcement tokens on the host; story 5 adds survivable grabs on modded clients (below); story 6 keeps the knob
 values with the game's own world presets in a sidecar file (below, "World presets"); story 7 shows and edits the
@@ -12,9 +12,9 @@ the game's own enemy cards (below, "Enemy popup"). A row left empty is Default, 
 touches the rows plays the stock game, except the soft-lock recovery (story 5, every machine with the mod, own player
 only). Scope `host-plus`: the host needs it; clients who have it get the full experience (survivable grabs, the
 soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.2.3 (build 26601774) with the pinned UE4SS
-`v3.0.1-1181-g83330635`, and needs Nucleus `^0.31.0` (story 16: core's function interception and enemy tooltip,
+`v3.0.1-1181-g83330635`, and needs Nucleus `^0.38.0` (story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
 windows over a game screen and wrapped text, core stories 43 and 46-48; story 7: core's game-style rows and sliders on
-the create-world screen; story 5: `core.net`): Nucleus 0.31.0 or later (core reads the caret as a minimum).
+the create-world screen; story 5: `core.net`): Nucleus 0.38.0 or later (core reads the caret as a minimum).
 
 ## Install
 
@@ -53,7 +53,7 @@ runtime refuse core 0.3.0.
   grab leaves at least 1 HP. Falls, fire, water, frostbite and anything not from an enemy are never touched. The
   attacker comes from the hook (`ApplyLockedDamage`'s attacker, the Stalker's presentation source,
   `CommitLethalDamage`'s boss, a phase-3 bat within 3 m, the attacking Infected Dog); an attacker of an unknown class
-  in those contexts gets Enemy Damage's ratio only. The Leech, Infected Player, Playable Monster and Worm hit through
+  in those contexts gets Enemy Damage's ratio only. The Leech, Infected Player, Playable Enemy and Worm hit through
   Blueprint wrappers whose hooks run after the hit, so their hits stay stock in v1.
 - **Survivable grabs** for the host's own player: at each grab's `HasPerk(0x27)` the expected hit decides
   (`Health - E > 0` is survivable). When that differs from the game's choice, `Health` is set to standard + 1 (or 0.01)
@@ -76,7 +76,7 @@ runtime refuse core 0.3.0.
   every victim, modded or not, like the stock finisher. A dodge (Elusive Fighter) stays the game's. Hits outside a grab
   and other enemies are unchanged; unticked changes nothing at all (no line, no flip, no cap on boss grabs). The
   GRAB line ends with ` kill=yes` when the box is ticked. No box on the Worm, Leech, Bat, Infected Dog, Infected
-  Player or Playable Monster (no grab decision CustomGameSettings sees).
+  Player or Playable Enemy (no grab decision CustomGameSettings sees).
 - **The Watcher's victim** (story 11). The Watcher calls `HasPerk(0x27)` on its chase `Target`, but the game decides
   its grab from `AttackedPlayer`'s Health (`AttackMulti` sets `AttackedPlayer` to the grabbed player first). So before
   deciding, the HasPerk self v is resolved to the real victim, and only for the Watcher's own grab (guard, user
@@ -241,7 +241,7 @@ On the create-world screen (START GAME, then CONFIGURE) the mod adds eight rows 
 - **Knob rows**, right after Difficulty: Enemy Damage (0-200), Damage Spread (0-50), Reinforcement Tokens (0-20),
   Tokens per Classified (0-4), Max Classified Tokens (0-40), Cold Exposure (0-400), Frostbite Damage (0-20, step 0.5).
 - **Other enemies** (story 16), right after the enemy slots (`Overlay_738`): one button each for the four enemies
-  without a card (Leech, Infected Dog, Infected Player, Playable Monster), opening the enemy popup (below); each
+  without a card (Leech, Infected Dog, Infected Player, Playable Enemy), opening the enemy popup (below); each
   button's tooltip is that enemy's summary (`Damage 150%`, `Damage Default`). If `Overlay_738` is missing from the
   screen, the row follows the knob rows instead, with one WARN. (Until story 16 the fourteen per-enemy rows sat here;
   their settings are the popup's now, with the same keys.)
@@ -266,29 +266,63 @@ On the create-world screen (START GAME, then CONFIGURE) the mod adds eight rows 
   Normal with one WARN. No UObject is kept, every callback runs under `pcall`, and the dev core mode (`-PreCore`) adds
   no rows.
 
+## Tabs and key hints (story 21)
+
+CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, named as the UI research names them
+(`_bmad-output/planning-artifacts/research/ui-organization-research-2026-11-23.md`, section 3), through core 0.38.0's
+`core.ui.game.tabs` over `VerticalBox_202`:
+
+| Tab | Rows, in this order (most consequential first) |
+|---|---|
+| MATCH | Difficulty, Classified Minimum Difficulty, Lobby Time, and the game's other match rows (`Overlay_28, _29, _27, _32, _30, _9, _11, _23, _19`) |
+| ENEMIES | the enemy cards, Other enemies, Enemy Damage, Damage Spread, Enemy Random Frequency, and the game's other enemy rows (`Overlay_738`, our rows, `Overlay_33, Overlay, Overlay_12, Overlay_14`) |
+| SURVIVAL | `Overlay_18`, Reinforcement Tokens, Tokens per Classified, Max Classified Tokens, Cold Exposure, Frostbite Damage, then `Overlay_21, _25, _13, _15` |
+| WORLD | `Overlay_31, _36, _35, _34, _16, _24, _20` |
+
+- CONFIGURE opens on MATCH every time. A click on a tab, or LB / RB (Q / E on a keyboard), switches; LB / RB wrap
+  (WORLD then MATCH) and work from any row, but not while a text box has focus (the preset name: Q and E are typed),
+  while the enemy popup is open, or while CONFIGURE is closed. With a pad: Up from the first row reaches the tabs,
+  Left / Right move between them, A selects. The list scrolls back to its top at every switch.
+- The game's own rows are moved, never hidden or changed: core takes a tab's rows out of the box and keeps the others
+  aside, so the game's handlers (Difficulty, presets, Nightmare collapsing `Overlay_12`, Disable Playable Enemy
+  greying `Overlay_14`) keep working on rows that aren't shown. "Disable Text Chat?" (`Overlay_23`) stays hidden by the
+  game itself, so MATCH shows 8 rows.
+- **"Disable Leeches?" and "Disable Playable Enemy?"** are on no tab while the card takeover is installed: the enemy
+  popup's Enabled box sets the same game state. If the takeover can't be installed, both rows stay, in ENEMIES after
+  `Overlay_14`. The header row ("WORLD SETTINGS", `Overlay_10`) is on no tab either.
+- **Key hints** at the end of the panel, below SAVE / CONFIRM: `A SELECT`, `LB/RB TABS` and `B BACK` (core's glyphs of
+  the last-used device). A click on BACK runs CONFIRM WORLD SETTINGS' own handler: the panel closes and the values
+  stay. (The game's B and Escape do nothing on this screen; story 21's spike.)
+- **Log lines:** `TABS declared 4 tabs takeover=true hints=true` once, `TABS select <tab> how=click|keys` per switch,
+  `TABS takeover=<bool>` if the card takeover changes at an open, `HINTS back` per BACK click.
+
 ## Enemy popup (story 16)
 
 The game's enemy cards on the create-world screen (the nine `EnemySlot_Button_C` and the Bat's `BatSlot_Button1_C`)
 are taken over through core's function interception (`core.fn`, core stories 43 and 48), and the per-enemy settings
 live in one popup:
 
-- **Hover a card:** the game's own enemy tooltip panel with the game's name, threat rating and ENABLED/DISABLED, and in
-  place of the game's description our summary (`Damage 150%` or `Damage Default`, plus ` · Insta-kill` when ticked)
-  and `Click for options`. It follows every change, a preset select and each open.
+- **Hover a card:** the game's own enemy tooltip panel with the game's name and its difficulty word in its colour; in
+  place of the game's description our summary (`Damage 150%`, plus ` · Insta-kill` when ticked) only when something
+  is custom, then `Click for options`. Story 21: no STATUS line (core 0.38.0's tooltip without a status; the card
+  itself shows whether the enemy is on). It follows every change, a preset select and each open. The Other enemies
+  buttons' tooltips show the same text without the difficulty line: the name, the summary when custom, `Click for
+  options`.
 - **Click a card** (mouse, or Enter / the gamepad's A on a focused card): the game's own toggle doesn't run; the popup
   for that enemy opens instead (a core window over the create-world screen, core story 46). The four enemies without a
-  card (Leech, Infected Dog, Infected Player, Playable Monster) open it from the Other enemies row (mouse only until
+  card (Leech, Infected Dog, Infected Player, Playable Enemy) open it from the Other enemies row (mouse only until
   core gives game-screen buttons a focus look).
 - **The popup:** the enemy's name; the game's own description, wrapped (cards only, read from the game in the
   player's language when the popup opens; never copied into the mod or its log); **Enabled** (cards, the Leech and
-  the Playable Monster); **Damage** (0-500 %, step 5, empty = 100: the old row's slider, key `dmg.<enemy>`, same tooltip);
+  the Playable Enemy); **Damage** (0-500 %, step 5, empty = 100: the old row's slider, key `dmg.<enemy>`, same tooltip);
   **Insta-kill** (story 14's box, key `kill.<enemy>`, only for the Meek, Mimic, Psycho, Husk, Watcher, Stalker, Slug
   Queen and Apex Predator); BACK. Keys and gamepad: Up / Down between lines, Left / Right step the slider, Accept
-  ticks a box, Escape or B closes it, and focus goes back to the card that opened it (from an Other enemies button, to the screen: core's API gives no widget for a core button).
+  ticks a box, Escape or B closes it, and so does a click outside it (story 21; a number box in edit keeps its value),
+  and focus goes back to the card that opened it (from an Other enemies button, to the screen: core's API gives no widget for a core button).
 - **Enabled is the game's own state:** for a card, the card's own click event runs (through `core.fn.runOriginal`):
   the game's safety check, its game-instance write and the card's redraw, so the game's presets and the session agree.
   The game refuses to disable the last enemy besides the Worm; the box then shows the real state and the note "At least
-  one enemy besides the Worm must stay enabled." appears. The Leech and the Playable Monster use the screen's own
+  one enemy besides the Worm must stay enabled." appears. The Leech and the Playable Enemy use the screen's own
   checkbox handlers ("Disable Leeches?", "Disable Playable Enemy?"). The Infected Dog and the Infected Player have no
   Enabled box: the game has no on/off for them.
 - **Values** are the same presets model, sidecar and keys as before (`ROWS change dmg.<enemy>=...`,
@@ -317,7 +351,7 @@ writes no `dev.lua`, so a release takes the knobs only from the presets.
 ## What it logs
 
 - `CONNECT ok Nucleus <v> (...)` (from core's connect), then one `WORLD host=<bool> standalone=<bool> map=<short>` for
-  the world already loaded, then `READY version=0.2.0 Nucleus=<v> need=<need>`.
+  the world already loaded, then `READY version=0.3.0 Nucleus=<v> need=<need>`.
 - One `WORLD ...` line per world name (map path) loaded after that (the `LoadMap` post-hook); a reload of the same
   map with the same answer logs a DEBUG line. `isHost` is `KismetSystemLibrary:IsServer(world) and not
   IsStandalone(world)`, cached per world name. If a call
@@ -426,6 +460,18 @@ stale line, and no ERROR or WARN. Since story 16 Meek's Insta-kill box is the po
 startup screen (core windows open over the title menu only) and opens Meek's popup by a Lua call of its card's click.
 
 ### Story 7 scenario (`run.ps1 -Scenario screen -Target vm`, the main menu only)
+
+Story 21 (tabs): on every open the box holds the tab bar and MATCH's rows (`SCTABS`), and every game row and row of
+ours is once in the box or core's stash (`SCSTOCK`, `SCONE`). On the eleventh open: `TABOPEN` (MATCH, the hint bar),
+`TABKEY` (real E, E, Q and a click on WORLD: ENEMIES, SURVIVAL, ENEMIES, WORLD, scrolled to the top each time),
+`TABWRAP` (E on WORLD: MATCH), `HIDDEN` (the two duplicate rows on no tab), `TABTYPE` (Q typed into the preset name: no
+switch), `TABNIGHTMARE` (Nightmare on ENEMIES: `Overlay_12` collapsed by the game), `TABPOPUP` (E with the popup open:
+no switch), `DISMISS` (a real click outside the popup), `TIP` (Meek at 150 %, Stalker at Default, no STATUS line),
+`RENAME` (the Playable Enemy button) and `TABPRESET` (DT7-A selected on WORLD, then MATCH shows its Difficulty); one
+`TABFIT <tab> rows=<px> box=<px>` line per visited tab (soft: MATCH, SURVIVAL and WORLD fit at 720p); shots
+`sp-screen-tab-{match,enemies,survival,world}.png`. Rows on another tab are switched to before a real drag or typing.
+The `tabspike` scenario (VM only) is story 21's spike: it only logs `SPIKE S1..S5` (`check.ps1 -Scenario tabspike`
+requires the five lines).
 
 `screen` needs real mouse input, so it runs only in the VM (`run.ps1` refuses it without `-Target vm`, before
 anything is deployed), under `dumps\vm.lock`. The driver presses Enter at the startup screen, then opens the
@@ -557,6 +603,21 @@ replaces neither.
    70). The log's `HIT enemy=meek ... applied=` and `HIT enemy=stalker ... applied=` lines show the exact numbers.
 8. At the military computer: the reinforcement tokens read **8** (`TOKENS start ... N=8` in the log).
 9. Afterwards, delete `MY-SIGNAL` on the create-world screen if you don't want to keep it.
+
+Since story 21 the rows sit in tabs: steps 1 and 2 use MATCH (Difficulty), ENEMIES (Enemy Damage, Damage Spread, the
+Stalker card's popup for its damage) and SURVIVAL (the other rows).
+
+### Story 21's hand check (a pad, on the host PC)
+
+With CONFIGURE open (the VM has no pad, so this part is yours):
+
+1. From any row press **LB** and **RB**: the tabs switch (and wrap from WORLD to MATCH). They don't while the preset
+   name box has focus, the enemy popup is open, or CONFIGURE is closed.
+2. From the first row press **Up**: focus reaches the tabs (a red underline). **Left / Right** move the underline
+   without switching; **A** selects the underlined tab.
+3. Open an enemy's popup (a card on ENEMIES) and **click outside it**: it closes, and focus is back on its card.
+4. Look at the key hints below SAVE / CONFIRM: `A SELECT`, `LB/RB TABS`, `B BACK` with pad glyphs after a pad press and
+   keyboard glyphs after a key press; a click on BACK closes the panel and keeps the values.
 
 ## Tests
 

@@ -7,8 +7,13 @@
 --     state through core's public UI (core.ui.row, core.ui.slider, core.ui.place; core 0.15.0). Story 16: the
 --     fourteen per-enemy rows and their Insta-kill boxes moved into the popup (popup.lua, which writes the model through
 --     onChange below); in their place one Other enemies row with a button per enemy without a card (Leech, Infected
---     Dog, Infected Player, Playable Monster), each opening the popup, its tooltip that enemy's summary. Core rebuilds
+--     Dog, Infected Player, Playable Enemy), each opening the popup, its tooltip that enemy's summary. Core rebuilds
 --     the rows on every open of the screen.
+--   * story 21 (core 0.38.0): the CONFIGURE panel in four tabs, MATCH / ENEMIES / SURVIVAL / WORLD (core.ui.game.tabs
+--     over VerticalBox_202; the research's groups, layout(takeover) below), with "Disable Leeches?" and "Disable
+--     Playable Enemy?" kept out of every tab while the card takeover is installed (the popup's Enabled box does their
+--     job), and a key-hint bar (A SELECT, LB/RB TABS, B BACK) at the end of VerticalBox_1; BACK runs CONFIRM WORLD
+--     SETTINGS' own handler (the panel's way out: the game's B and Escape do nothing on this screen, story 21's spike).
 -- The presets model (presets.lua, model.rows) is the only truth: a slider's onChange writes it (and the popup's, a
 -- ticked box being "kill.<row>" = 1, an unticked one Default), refresh() pushes it back into the sliders (after an
 -- open or a preset select), follow(diff, cm) moves every Default slider (and its hint)
@@ -44,14 +49,45 @@ M.BOSS = { slugQueen = true, apex = true }
 -- Story 16: the Other enemies row (the four enemies without a card), one button each, right after the enemy slots.
 M.OTHER_ID, M.OTHER_LABEL = "r-other", "Other enemies"
 M.OTHER_HELP = table.concat({ "The enemies without a card above.",
-    "Click one for its options: its damage and, for the Leech and the Playable Monster, whether it spawns.",
+    "Click one for its options: its damage and, for the Leech and the Playable Enemy, whether it spawns.",
     "Click a card above for that enemy's options." }, "\n")
 M.ROWS_DECLARED = #M.ORDER + 1 -- the knob rows and the Other enemies row
+
+-- Story 21: the tabs (research "ui-organization-research-2026-11-23.md" section 3: most consequential first). Each group
+-- lists the game's rows by widget name (CreateServer.json V8.2.3) and this mod's rows by "r-<key>" (their handles at
+-- create). layout(takeover) -> { [tab id] = { entries }, none = { entries } }.
+M.TABS = { { id = "match", label = "MATCH" }, { id = "enemies", label = "ENEMIES" }, { id = "survival", label = "SURVIVAL" },
+           { id = "world", label = "WORLD" } }
+M.TAB_ID, M.HINTS_ID, M.HINT_BOX, M.FALLBACK, M.FIRST = "tabs", "hints", "VerticalBox_1", "match", "match"
+-- "Disable Leeches?" and "Disable Playable Enemy?": the popup's Enabled box does their job while the takeover holds.
+M.HIDDEN = { "Overlay_22", "Overlay_17" }
+-- The 29 children of VerticalBox_202 on V8.2.3 (the header, 27 rows and the enemy cards), in the game's order.
+M.GAME_CHILDREN = { "Overlay_10", "Overlay_28", "Overlay_27", "Overlay_29", "Overlay_30", "Overlay_32", "Overlay_9", "Overlay_11",
+    "Overlay_12", "Overlay_13", "Overlay_738", "Overlay_33", "Overlay", "Overlay_14", "Overlay_21", "Overlay_25", "Overlay_17",
+    "Overlay_15", "Overlay_22", "Overlay_16", "Overlay_18", "Overlay_19", "Overlay_20", "Overlay_23", "Overlay_24", "Overlay_31",
+    "Overlay_34", "Overlay_35", "Overlay_36" }
+function M.layout(takeover)
+    local L = {
+        match = { "Overlay_28", "Overlay_29", "Overlay_27", "Overlay_32", "Overlay_30", "Overlay_9", "Overlay_11", "Overlay_23", "Overlay_19" },
+        enemies = { "Overlay_738", M.OTHER_ID, "r-enemyDamage", "r-spread", "Overlay_33", "Overlay", "Overlay_12", "Overlay_14" },
+        survival = { "Overlay_18", "r-revives", "r-classifiedTokens", "r-classifiedTokensMax", "r-cold", "r-frostbite", "Overlay_21",
+                     "Overlay_25", "Overlay_13", "Overlay_15" },
+        world = { "Overlay_31", "Overlay_36", "Overlay_35", "Overlay_34", "Overlay_16", "Overlay_24", "Overlay_20" },
+        none = { "Overlay_10" },
+    }
+    -- The takeover failed: the two game rows stay, in ENEMIES after Overlay_14 (no other way to switch those enemies).
+    local into = takeover and L.none or L.enemies
+    for _, n in ipairs(M.HIDDEN) do into[#into + 1] = n end
+    return L
+end
+-- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs.
+M.HINTS = { { key = "a", label = "SELECT" }, { key = "lbrb", label = "TABS" } }
+M.BACK_FN = "BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature"
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
 M.ENEMY = { meek = "Meek", mimic = "Mimic", psycho = "Psycho", husk = "Husk", watcher = "Watcher", stalker = "Stalker",
             slugQueen = "Slug Queen", apex = "Apex Predator", worm = "Worm", leech = "Leech", bat = "Bat",
-            infectedDog = "Infected Dog", infectedPlayer = "Infected Player", monster = "Playable Monster" }
+            infectedDog = "Infected Dog", infectedPlayer = "Infected Player", monster = "Playable Enemy" }
 M.LABELS = { enemyDamage = "Enemy Damage", spread = "Damage Spread", revives = "Reinforcement Tokens",
              classifiedTokens = "Tokens per Classified", classifiedTokensMax = "Max Classified Tokens",
              cold = "Cold Exposure", frostbite = "Frostbite Damage" }
@@ -169,7 +205,8 @@ A.__index = A
 -- opts: ui (core.ui), model (presets' adapter: model.rows is read and written at each call), say(level, fmt, ...),
 -- warnOnce(key, fmt, ...), levels (screen -> diff, cm; presets.levels), hasAnchor (screen, name -> true | false | nil;
 -- the bounded walk below by default), onOther(key) (story 16: an Other enemies button was clicked; opens the popup),
--- onOpened(screen) (story 16: after each opened, for the cards).
+-- onOpened(screen) (story 16: after each opened, for the cards), screen() (story 21: the live create-world screen or
+-- nil, valid during the call; BACK's handler runs on it).
 function M.new(opts)
     return setmetatable({ o = opts, ui = opts.ui, model = opts.model, rowH = {}, sliderH = {}, otherH = {}, otherTip = {},
                           declared = false, enemyAt = M.ENEMY_AFTER, diff = nil, cm = nil }, A)
@@ -224,7 +261,7 @@ function A:declareOther()
                                  place = intent(self.enemyAt) }
         self.rowH.other = rh
         for _, key in ipairs(cards.OTHER) do
-            local tip = cards.summary(self.model.rows, key)
+            local tip = cards.otherTip(self.model.rows, key, M.ENEMY[key])
             self.otherH[key] = U.button.create{ id = "b-" .. key, label = M.ENEMY[key], tooltip = tip, place = { row = rh },
                 onClick = function()
                     local okC, errC = pcall(function() if self.o.onOther then self.o.onOther(key) end end)
@@ -237,17 +274,89 @@ function A:declareOther()
     return true
 end
 
--- Story 16: each Other enemies button's tooltip shows its enemy's summary now (only a changed one is set).
+-- Story 16: each Other enemies button's tooltip shows its enemy's summary now (only a changed one is set). Story 21:
+-- the card tooltip's text without the difficulty line (the game has none for them): the name, the summary only when
+-- something is custom, then "Click for options".
 function A:refreshOther()
     for _, key in ipairs(cards.OTHER) do
         local h = self.otherH[key]
-        local tip = cards.summary(self.model.rows, key)
+        local tip = cards.otherTip(self.model.rows, key, M.ENEMY[key])
         if h and tip ~= self.otherTip[key] then
             local ok, err = pcall(self.ui.button.setTooltip, h, tip)
             if ok then self.otherTip[key] = tip
             else self.o.warnOnce("rows-other-" .. key, "ROWS the %s button's tooltip could not be set: %s", key, tostring(err)) end
         end
     end
+end
+
+-- Story 21: the groups for core.ui.game.tabs: layout(takeover) with this mod's rows as their handles (a row that could
+-- not be declared is left out).
+function A:groups(takeover)
+    local out = {}
+    for k, list in pairs(M.layout(takeover)) do
+        local g = {}
+        for _, e in ipairs(list) do
+            if e:sub(1, 2) == "r-" then
+                local key = e == M.OTHER_ID and "other" or e:sub(3)
+                local h = self.rowH[key]
+                if h then g[#g + 1] = h end
+            else
+                g[#g + 1] = e
+            end
+        end
+        out[k] = g
+    end
+    return out
+end
+
+local function tabsCreate(self, takeover)
+    self.tabsH = self.ui.game.tabs.create{ id = M.TAB_ID, host = M.HOST, container = M.BOX, tabs = M.TABS,
+        groups = self:groups(takeover), fallback = M.FALLBACK, selected = M.FIRST,
+        onSelect = function(id, how) self:say("info", "TABS select %s how=%s", tostring(id), tostring(how)) end }
+    self.takeover = takeover
+end
+
+-- Story 21: the tab bar over the CONFIGURE rows and the key-hint bar, declared once per Lua state after the rows.
+-- takeover: whether the card takeover is installed (the two duplicate rows go out of every tab). Returns true when
+-- both were declared; a failure is one ERROR line, and the rows stay one list (the anchors above).
+function A:declareTabs(takeover)
+    if self.tabsDeclared then return true end
+    self.tabsDeclared = true
+    local U = self.ui
+    if not (type(U.game) == "table" and type(U.game.tabs) == "table" and type(U.hints) == "table") then
+        self.o.warnOnce("rows-tabs-core", "TABS this core has no game tabs or hint bars; the rows stay one list")
+        return false
+    end
+    local ok, err = pcall(tabsCreate, self, takeover == true)
+    if not ok then self:say("error", "TABS could not be declared: %s; the rows stay one list", tostring(err)) return false end
+    local okH, errH = pcall(function()
+        self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = function() self:back() end,
+                                      place = { host = M.HOST, container = M.HINT_BOX, at = "end" } }
+    end)
+    if not okH then self:say("error", "HINTS could not be declared: %s", tostring(errH)) end
+    self:say("info", "TABS declared %d tabs takeover=%s hints=%s", #M.TABS, tostring(self.takeover), tostring(okH))
+    return okH
+end
+
+-- Story 21: the card takeover's state at an open (cards.lua's install result): a change puts the two duplicate rows
+-- in or out of ENEMIES (the tab bar declared again with the other groups; core keeps its id).
+function A:setTakeover(on)
+    on = on == true
+    if not self.tabsH or on == self.takeover then return end
+    local ok, err = pcall(tabsCreate, self, on)
+    if ok then self:say("info", "TABS takeover=%s", tostring(on))
+    else self.o.warnOnce("rows-tabs-takeover", "TABS the tabs could not follow the card takeover: %s", tostring(err)) end
+end
+
+-- Story 21: B BACK on the hint bar: CONFIRM WORLD SETTINGS' own handler on the live screen (the panel closes, the
+-- values stay). Never raises.
+function A:back()
+    local ok, err = pcall(function()
+        local s = self.o.screen and self.o.screen()
+        if s == nil then error("the screen is not open", 0) end
+        s[M.BACK_FN](s)
+    end)
+    if ok then self:say("info", "HINTS back") else self.o.warnOnce("rows-back", "HINTS BACK failed: %s", tostring(err)) end
 end
 
 -- Every slider shows the model's value (nil: Default).

@@ -8,7 +8,9 @@
 --     game-look enemy tooltip (the game's name and threat, the card's Available, our summary and "Click for options");
 --     describe(key) (the game's own name and description, read through runOriginal), setEnabled(key, want) and
 --     enabled(key) (the card's own click through runOriginal, or the screen's own checkbox handler for the Leech and
---     the Playable Monster).
+--     the Playable Enemy).
+-- Story 21 (core 0.38.0): the tooltip shows no STATUS line (core's enemyTooltip without a status); its text is the
+-- summary only when something is custom, then "Click for options"; the game's difficulty word stays (its own binding).
 -- Holds no UObject between callbacks: the cards and the screen are core.ref handles, dereferenced and checked with the
 -- KismetSystemLibrary:IsValid UFunction at each use, freed on closed/lost. The game's texts (names, descriptions) are
 -- kept in memory only and never logged (lengths only). Every callback runs under pcall with one log line per failure.
@@ -56,8 +58,24 @@ function M.summary(rows, key)
     if knobs.IS_KILL_ROW[key] and rows["kill." .. key] == 1 then s = s .. M.DOT .. "Insta-kill" end
     return s
 end
--- The tooltip's text (where the game shows the description): the summary, then "Click for options".
-function M.tipText(rows, key) return M.summary(rows, key) .. "\n" .. M.CLICK_HINT end
+-- Story 21: whether an enemy has a custom value (its damage, or a ticked Insta-kill box).
+function M.custom(rows, key)
+    rows = type(rows) == "table" and rows or {}
+    local v = rows["dmg." .. key]
+    if type(v) == "number" and v == v then return true end
+    return knobs.IS_KILL_ROW[key] == true and rows["kill." .. key] == 1
+end
+-- The tooltip's text (where the game shows the description): story 21: the summary only when something is custom,
+-- then "Click for options".
+function M.tipText(rows, key)
+    if M.custom(rows, key) then return M.summary(rows, key) .. "\n" .. M.CLICK_HINT end
+    return M.CLICK_HINT
+end
+-- Story 21: an Other enemies button's tooltip: the card tooltip's text without the difficulty line (the game has none
+-- for these): the name (upper case, as the cards show it), then tipText.
+function M.otherTip(rows, key, label)
+    return string.upper(tostring(label or key)) .. "\n" .. M.tipText(rows, key)
+end
 
 -- A key the popup knows: a card or one of the four others.
 function M.known(key)
@@ -170,11 +188,10 @@ end
 -- The tooltip values of a card key now (the game's name and threat as read at opened).
 function A:tipValues(key, card)
     local c = self.cards[key] or {}
-    local status = card and bool(try(function() return card.Available end))
     local threat = c.threat
     if threat == nil or threat < 0 or threat > 3 then threat = 2 end
-    return { name = cut(c.name or "", M.MAX_NAME), threat = threat, status = status ~= false,
-             text = M.tipText(self.o.model.rows, key) }
+    -- story 21: no status (core 0.38.0 then shows no STATUS line)
+    return { name = cut(c.name or "", M.MAX_NAME), threat = threat, text = M.tipText(self.o.model.rows, key) }
 end
 
 -- opened(screen): the handles, the game's names and threats, then the click and tooltip rules (installed again on
@@ -303,7 +320,7 @@ end
 
 -- setEnabled(key, want) -> "ok" | "refused" | "gone". A card: only when want differs from Available, its own click
 -- event through runOriginal (the game's SafetyCheck, game-instance write and redraw), then Available read back
--- (unchanged: the game refused, the last enemy besides the Worm). The Leech and the Playable Monster: the screen's own
+-- (unchanged: the game refused, the last enemy besides the Worm). The Leech and the Playable Enemy: the screen's own
 -- checkbox handler with "disable?", then the property read back.
 function A:setEnabled(key, want)
     want = want == true
@@ -335,6 +352,10 @@ function A:setEnabled(key, want)
     if now == want then return "ok" end
     return "gone"
 end
+
+-- Story 21: whether the card takeover is installed (the click rule on the cards): rows.lua keeps the two duplicate rows
+-- out of the tabs only then.
+function A:installed() return self:usable() and self.clickId.slot ~= nil end
 
 -- The click rule ids (the driver-free tests and the popup's logging).
 function A:rules() return self.clickId.slot, self.clickId.bat end

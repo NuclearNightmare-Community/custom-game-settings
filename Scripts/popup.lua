@@ -2,7 +2,7 @@
 -- create-world screen (core story 46: screen.open{ over = "createServer", returnTo = <the card that opened it> }) for one
 -- enemy at a time. Its elements are declared once per Lua state, at the first open, and re-filled for each enemy:
 --   the heading (the game's name for a card, our label otherwise), the game's description wrapped (core story 47; cards
---   only), an Enabled box (cards, the Leech and the Playable Monster; cards.lua sets it the game's own way), the
+--   only), an Enabled box (cards, the Leech and the Playable Enemy; cards.lua sets it the game's own way), the
 --   damage slider (the same model key, range, step, hint and tooltip as the old inline row: "dmg.<enemy>"), the
 --   Insta-kill box (the eight kill rows only: "kill.<enemy>"), and the refusal note (after the game refused to disable
 --   the last enemy besides the Worm, until the popup closes or the state changes).
@@ -174,7 +174,8 @@ end
 function A:open(key, returnTo, retried)
     if not cards.known(key) then self:say("warn", "POPUP unknown enemy %s", tostring(key)) return false end
     self:watch()
-    local ok, win = pcall(self.ui.screen.open, { id = M.ID, close = true, over = M.HOST, returnTo = returnTo })
+    -- Story 21 (core 0.36.0's dismiss): a click outside the popup closes it as B does (a slider box in edit commits first).
+    local ok, win = pcall(self.ui.screen.open, { id = M.ID, close = true, over = M.HOST, returnTo = returnTo, dismiss = "outside" })
     if not ok then
         local msg = tostring(win)
         if not retried and msg:find("callback", 1, true) then
