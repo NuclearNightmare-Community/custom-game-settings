@@ -87,7 +87,6 @@ do -- opened: two click rules (any), ten tooltip rules (exact), the names and th
     local tipMeek = select(2, ruleOf(cards.TIP.slot, K.card(2))).value
     eq(tipMeek.name, "ENEMY2", "Meek's tip: the game's name")
     eq(tipMeek.threat, 2, "Meek's tip: the game's threat")
-    eq(tipMeek.status, nil, "Meek's tip: no Status (story 21: no STATUS line)")
     eq(tipMeek.text, "Click for options", "Meek's tip (story 21): nothing custom, so only Click for options")
     eq(tipMeek.status, nil, "Meek's tip (story 21): no status (no STATUS line)")
     eq(select(2, ruleOf(cards.TIP.slot, K.card(1))).value.status, nil, "Slug Queen (off by default): no status either (story 21)")

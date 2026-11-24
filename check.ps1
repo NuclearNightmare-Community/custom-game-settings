@@ -388,6 +388,10 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK RENAME "
     "\[$D\] OK DISMISS "
     "\[$D\] OK TIP "
+    "\[$D\] OK TABBACK "
+    "#1|\[$C\] HINTS back\s*$"
+    "\[$D\] OK TABCLOSED "
+    "\[$D\] OK TABREOPEN "
     # The rows' height against the scroll box per tab (story 21's S3, measured): MATCH, SURVIVAL and WORLD fit.
     "?\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true\s*$"
     "?\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true\s*$"
