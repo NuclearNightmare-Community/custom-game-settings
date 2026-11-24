@@ -1,8 +1,8 @@
 -- Unit tests for Scripts/rows.lua (story 7): the pure data (labels and ranges against mod.json and knobs.lua, the
 -- tooltips' line and byte limits, the defaults per difficulty and an unknown index), and every row of the story's I/O
 -- matrix on a fake core.ui wired to the real presets.lua over a fake CreateServer_C (open, drag or type, clear,
--- Difficulty and Classified changes, preset select, None, reopen, a missing anchor, a throwing callback), plus core
--- calls that fail.
+-- Difficulty and Classified changes, preset select, None, reopen, a throwing callback), plus core calls that fail.
+-- Story 22: the four enemy tiles in ENEMYSLOTBOX and the grid over it; no Other enemies row.
 -- Run from the repo root:  texlua test/unit/rows_test.lua
 local ROOT = (arg and arg[0] or ""):match("^(.*)[/\\]test[/\\]unit[/\\][^/\\]+$") or "."
 package.path = ROOT .. "/test/unit/?.lua;" .. ROOT .. "/Scripts/?.lua;" .. package.path
@@ -20,10 +20,10 @@ for _, r in ipairs(knobs.ROWS) do ENEMY[#ENEMY + 1] = "dmg." .. r end
 
 -- ---------------------------------------------------------------- pure data
 do
-    -- Story 16: the seven knob rows only (the per-enemy rows moved into the popup); 8 declared with Other enemies.
+    -- Story 16: the seven knob rows only (the per-enemy rows moved into the popup); story 22: no Other enemies row.
     eq(#rows.ORDER, 7, "7 slider rows")
     eq(table.concat(rows.ORDER, ","), "enemyDamage,spread,revives,classifiedTokens,classifiedTokensMax,cold,frostbite", "the knob rows, in the screen's order (story 12's two right after Reinforcement Tokens)")
-    eq(rows.ROWS_DECLARED, 8, "8 rows declared: the knob rows and Other enemies")
+    eq(rows.ROWS_DECLARED, 7, "7 rows declared: the knob rows (story 22: no Other enemies row)")
     local f = assert(io.open(ROOT .. "/mod.json", "r"))
     local m = J.decode(f:read("a"))
     f:close()
@@ -35,9 +35,11 @@ do
     for _, k in ipairs(rows.ORDER) do ALLKEYS[#ALLKEYS + 1] = k end
     for _, k in ipairs(ENEMY) do ALLKEYS[#ALLKEYS + 1] = k end
     eq(table.concat(slidersOnly, ","), table.concat(ALLKEYS, ","), "mod.json's settings order: the knob rows, then the per-enemy damage (boxes aside)")
-    local otherHelp = rows.OTHER_HELP
-    local _, onl = otherHelp:gsub("\n", "")
-    ok(#otherHelp <= rows.MAX_HELP_BYTES and onl + 1 <= rows.MAX_HELP_LINES, "Other enemies help: at most 512 bytes and 8 lines")
+    -- story 22: the tile labels: 1 to 64 bytes, at most one line break, upper case like the game's card names
+    for key, l in pairs(rows.TILE_LABEL) do
+        local _, nl = l:gsub("\n", "")
+        ok(#l >= 1 and #l <= 64 and nl <= 1 and l == l:upper() and not l:find("[\0-\9\11-\31]"), key .. ": tile label 1..64 bytes, at most one line break", l)
+    end
     eq(table.concat(kills, ","), table.concat(rows.KILL_KEYS, ","), "the boxes are mod.json's kill.* settings, in order")
     for _, key in ipairs(rows.KILL_KEYS) do
         eq(rows.LABELS[key], m.settings[key].label, key .. ": label = mod.json's")
@@ -123,7 +125,7 @@ local function setup(o)
     P = presets.new{ say = say, warnOnce = warnOnce, name = "CustomGameSettings", fs = D,
                      onRows = function(d, cm) if R then R:sync(d, cm) end end }
     others = {}
-    R = rows.new{ ui = U, model = P, say = say, warnOnce = warnOnce, levels = presets.levels, hasAnchor = o.hasAnchor,
+    R = rows.new{ ui = U, model = P, say = say, warnOnce = warnOnce, levels = presets.levels,
                   onOther = function(key) others[#others + 1] = key end }
     ok(R:watch(), "watch registers")
     P:onLoadMap()
@@ -146,10 +148,10 @@ local ALL_NIL = ("nil "):rep(7):sub(1, -2)
 local NORMAL_HINTS = "25 0 6 0 no cap 100 1"
 local function writes() local n = 0 for _, l in ipairs(D.log) do if l:find("^write ") then n = n + 1 end end return n end
 
-do -- declare: 7 knob rows with sliders and the Other enemies row (story 16), once
+do -- declare: 7 knob rows with sliders and (story 22) the four enemy tiles in ENEMYSLOTBOX, once
     setup()
     ok(R:declare(), "declare returns true")
-    eq(#U.order, 8, "8 rows declared")
+    eq(#U.order, 7, "7 rows declared")
     for i, key in ipairs(rows.ORDER) do
         local rh = U.rows["r-" .. key]
         eq(U.order[i], "r-" .. key, "row " .. i .. " is " .. key .. " (creation order = screen order)")
@@ -166,19 +168,20 @@ do -- declare: 7 knob rows with sliders and the Other enemies row (story 16), on
     end
     for _, r in ipairs(ENEMY) do eq(U.rows["r-" .. r], nil, r .. ": no inline row (story 16: the popup)") end
     eq(next(U.boxes), nil, "no inline Insta-kill box (story 16: the popup)")
-    eq(U.order[8], "r-other", "the Other enemies row last")
-    local o = U.rows["r-other"].opts
-    ok(o.like == "Overlay_28" and o.label == "Other enemies" and o.help == rows.OTHER_HELP, "Other enemies: a game-style row with its help")
-    ok(o.place.container == "VerticalBox_202" and o.place.after == "Overlay_738", "Other enemies: right after the enemy slots")
-    local want = { leech = "Leech", infectedDog = "Infected Dog", infectedPlayer = "Infected Player", monster = "Playable Enemy" }
+    eq(U.rows["r-other"], nil, "story 22: no Other enemies row")
+    local want = { leech = "LEECH", infectedDog = "INFECTED\nDOG", infectedPlayer = "INFECTED\nPLAYER", monster = "PLAYABLE\nENEMY" }
+    local order = {}
+    for _, c in ipairs(U.calls) do if c == "button.create" then order[#order + 1] = c end end
+    eq(#order, 4, "four tiles created")
     for _, key in ipairs({ "leech", "infectedDog", "infectedPlayer", "monster" }) do
         local b = U.buttons["b-" .. key]
-        ok(b and b.row == U.rows["r-other"], key .. ": a button in the Other enemies row")
-        eq(b.label, want[key], key .. ": its label")
+        ok(b and b.row == nil and b.place.host == "createServer" and b.place.container == "ENEMYSLOTBOX" and b.place.at == "end",
+            key .. ": a tile at the end of the game's card row (ENEMYSLOTBOX)")
+        eq(b.label, want[key], key .. ": its tile label")
         eq(b.tooltip, string.upper(rows.ENEMY[key]) .. "\nClick for options", key .. ": its tooltip is the name and Click for options (story 21: nothing custom, no summary)")
     end
     eq(hints(), NORMAL_HINTS, "declare: the hints are Normal's")
-    eq(count("^ROWS declared 8$"), 1, "one ROWS declared 8 line")
+    eq(count("^ROWS declared 7$"), 1, "one ROWS declared 7 line")
     eq(U.shown("s-classifiedTokens"), 0, "Tokens per Classified: Default sits at 0")
     eq(U.shown("s-classifiedTokensMax"), 40, "Max Classified Tokens: Default sits at the max (40)")
     eq(sl("classifiedTokensMax").hint, "no cap", "Max Classified Tokens: the hint says no cap")
@@ -187,7 +190,7 @@ do -- declare: 7 knob rows with sliders and the Other enemies row (story 16), on
     eq(#U.calls, n, "declare again: no core call")
 end
 
-do -- story 16: the Other enemies buttons open the popup (onOther) and their tooltips follow the model
+do -- story 16 (story 22: the tiles): the four enemies' buttons open the popup (onOther) and their tooltips follow the model
     setup()
     R:declare()
     U.press("b-leech")
@@ -215,7 +218,7 @@ do -- story 16: the Other enemies buttons open the popup (onOther) and their too
     setup()
     U.fails["button.create"] = true
     eq(R:declare(), false, "button.create fails: declare false")
-    eq(count("^ERROR ROWS r%-other could not be declared"), 1, "button.create fails: one ERROR")
+    eq(count("^ERROR ROWS the enemy tiles could not be declared"), 1, "button.create fails: one ERROR")
 end
 
 do -- story 16: opened and closed reach the cards (onOpened, onClosed); a throwing one is one ERROR
@@ -291,51 +294,7 @@ do -- the matrix: open, drag or type, clear, CustomGameSettings, Classified, pre
     eq(hints(), NORMAL_HINTS, "reopen opened: still Normal's")
     eq(count("^WARN"), 0, "the matrix: no WARN")
     eq(count("^ERROR"), 0, "the matrix: no ERROR")
-    eq(#U.placed, 0, "the anchor was there: nothing re-placed")
-end
-
-do -- a missing anchor: one WARN, the Other enemies row after the knob rows; back when it returns
-    setup()
-    R:declare()
-    U.open(F.tree({ "Overlay_28", "Overlay_33" }))
-    eq(count("^WARN ROWS Overlay_738 is missing"), 1, "anchor gone: one WARN")
-    eq(#U.placed, 1, "anchor gone: the Other enemies row re-placed")
-    eq(U.rows["r-other"].place.after, "Overlay_28", "Other enemies: after Overlay_28 now")
-    for _, k in ipairs(rows.KNOB_KEYS) do eq(U.rows["r-" .. k].place.after, "Overlay_28", k .. ": knob row unchanged") end
-    eq(U.order[#U.order], "r-other", "the knob rows were declared first (core keeps creation order at one position)")
-    U.open(F.tree({ "Overlay_28" }))
-    eq(count("^WARN ROWS Overlay_738"), 1, "a second open without it: still one WARN")
-    eq(#U.placed, 1, "a second open: no re-place")
-    U.open(F.tree({ "Overlay_28", "Overlay_738" }))
-    eq(#U.placed, 2, "the anchor back: re-placed after it")
-    eq(U.rows["r-other"].place.after, "Overlay_738", "the anchor back: after Overlay_738")
-    eq(count("^ERROR"), 0, "anchor: no ERROR")
-end
-do -- the walk: a tree that can't be read changes nothing; the real walk finds a deep name
-    setup()
-    R:declare()
-    U.open({ Diffculty = 2, ["Minium Classified"] = 2 }) -- no WidgetTree
-    eq(#U.placed, 0, "no tree: nothing re-placed")
-    eq(count("^WARN"), 0, "no tree: no WARN")
-    eq(rows.hasNamed(F.tree({ "a", "Overlay_738" }), "Overlay_738"), true, "the walk finds a child of a child of the root")
-    U.open(F.tree({ "Overlay_738" }, 0, 3)) -- opened covers the initial state: the screen on Nightmare, Classified Easy
-    eq(sl("enemyDamage").hint, "100", "opened on Nightmare: Enemy Damage hint 100")
-    eq(sl("revives").hint, "8", "opened on Classified Easy: tokens hint 8")
-    eq(rows.hasNamed(F.tree({ "a" }), "Overlay_738"), false, "the walk: a miss")
-    eq(rows.hasNamed({}, "Overlay_738"), nil, "the walk: no root -> nil")
-    local many = {}
-    for i = 1, rows.WALK_MAX + 10 do many[i] = "w" .. i end
-    many[#many + 1] = "Overlay_738"
-    eq(rows.hasNamed(F.tree(many), "Overlay_738"), nil, "the walk out of budget with widgets left: nil (unknown), not a miss")
-    local placed = #U.placed
-    U.open(F.tree(many))
-    eq(#U.placed, placed, "a truncated walk: the Other enemies row stays where it is")
-    eq(count("^WARN ROWS Overlay_738"), 0, "a truncated walk: no missing-anchor WARN")
-    setup{ hasAnchor = function() error("boom") end }
-    R:declare()
-    U.open({})
-    eq(count("^WARN ROWS the screen's tree could not be read"), 1, "a throwing walk: one WARN")
-    eq(hints(), NORMAL_HINTS, "a throwing walk: the rows still follow (Normal)")
+    eq(#U.placed, 0, "an open re-places nothing")
 end
 
 do -- a callback that throws: value not written, one log line
@@ -380,14 +339,13 @@ do -- core calls that fail: logged, never thrown
     eq(count("^ERROR ROWS enemyDamage could not be declared"), 1, "slider.create fails: one ERROR")
     setup()
     R:declare()
-    U.fails["slider.setDefault"], U.fails["slider.set"], U.fails["place"] = true, true, true
+    U.fails["slider.setDefault"], U.fails["slider.set"] = true, true
     local S = F.screen(W, {})
     S:open()
     S:pick(0)
     U.open(F.tree({ "Overlay_28" }))
     eq(count("^WARN ROWS enemyDamage default could not be set"), 1, "setDefault fails: one WARN per row")
     eq(count("^WARN ROWS enemyDamage could not be set"), 1, "set fails: one WARN per row")
-    eq(count("^WARN ROWS the Other enemies row could not be moved"), 1, "place fails: one WARN")
     eq(count("^ERROR"), 0, "no ERROR (the hooks never see a throw)")
     setup()
     -- onRows itself throwing: presets logs one line per hook call
@@ -442,7 +400,7 @@ do -- story 21: the tabs (the research's groups over VerticalBox_202) and the ke
         for _ in pairs(seen) do n = n + 1 end
         eq(#rows.GAME_CHILDREN, 29, "the V8.2.3 box has 29 children")
         ok(#missing == 0 and #dup == 0 and n == 29, ("takeover %s: every V8.2.3 child exactly once (missing %s, twice %s, %d names)"):format(tostring(takeover), table.concat(missing, ","), table.concat(dup, ","), n))
-        eq(#ours, 8, ("takeover %s: the eight rows of this mod in the tabs"):format(tostring(takeover)))
+        eq(#ours, 7, ("takeover %s: the seven rows of this mod in the tabs"):format(tostring(takeover)))
         eq(L.none[1], "Overlay_10", "the header is in none")
         if takeover then
             eq(table.concat(L.none, ","), "Overlay_10,Overlay_22,Overlay_17", "takeover: Disable Leeches? and Disable Playable Enemy? in none")
@@ -452,7 +410,7 @@ do -- story 21: the tabs (the research's groups over VerticalBox_202) and the ke
         end
     end
     eq(table.concat(rows.layout(true).match, ","), "Overlay_28,Overlay_29,Overlay_27,Overlay_32,Overlay_30,Overlay_9,Overlay_11,Overlay_23,Overlay_19", "MATCH in the research's order")
-    eq(table.concat(rows.layout(true).enemies, ","), "Overlay_738,r-other,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14", "ENEMIES: the cards, Other enemies, Enemy Damage, Damage Spread, ...")
+    eq(table.concat(rows.layout(true).enemies, ","), "Overlay_738,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14", "ENEMIES: the cards (the grid), Enemy Damage, Damage Spread, ... (story 22: no Other enemies row)")
     eq(table.concat(rows.layout(true).survival, ","), "Overlay_18,r-revives,r-classifiedTokens,r-classifiedTokensMax,r-cold,r-frostbite,Overlay_21,Overlay_25,Overlay_13,Overlay_15", "SURVIVAL in order")
     eq(table.concat(rows.layout(true).world, ","), "Overlay_31,Overlay_36,Overlay_35,Overlay_34,Overlay_16,Overlay_24,Overlay_20", "WORLD in order")
     -- declareTabs: the bar with the rows' handles, MATCH first and the fallback; the hint bar at the end of VerticalBox_1
@@ -467,8 +425,8 @@ do -- story 21: the tabs (the research's groups over VerticalBox_202) and the ke
     local labels = {}
     for _, t in ipairs(o and o.tabs or {}) do labels[#labels + 1] = t.label end
     eq(table.concat(labels, ","), "MATCH,ENEMIES,SURVIVAL,WORLD", "the four tabs, named as the research names them")
-    eq(o.groups.enemies[2], U.rows["r-other"], "ENEMIES: the Other enemies row's handle after the cards")
-    eq(o.groups.enemies[3], U.rows["r-enemyDamage"], "ENEMIES: Enemy Damage's handle")
+    eq(o.groups.enemies[2], U.rows["r-enemyDamage"], "ENEMIES: Enemy Damage's handle right after the cards")
+    eq(#o.groups.enemies, 7, "ENEMIES: seven entries (no Other enemies row)")
     eq(o.groups.survival[2], U.rows["r-revives"], "SURVIVAL: Reinforcement Tokens' handle after Overlay_18")
     eq(#o.groups.none, 3, "takeover: three in none")
     local hb = U.hintBar
@@ -508,6 +466,32 @@ do -- story 21: the tabs (the research's groups over VerticalBox_202) and the ke
     U.fails["game.tabs.create"] = true
     eq(R:declareTabs(true), false, "a failing create: false")
     eq(count("^ERROR TABS could not be declared: "), 1, "a failing create: one ERROR")
+end
+
+do -- story 22: the grid over ENEMYSLOTBOX (2 rows), declared once after the tabs; a core without it, a failing create
+    setup()
+    R:declare()
+    R:declareTabs(true)
+    ok(R:declareGrid(), "declareGrid: true")
+    local g = U.gameGrid
+    ok(g and g.id == "grid" and g.host == "createServer" and g.container == "ENEMYSLOTBOX" and g.rows == 2 and g.gap == 2,
+        "game.grid.create{ id = 'grid', host = 'createServer', container = 'ENEMYSLOTBOX', rows = 2, gap = 2 }")
+    eq(count("^GRID declared rows=2 container=ENEMYSLOTBOX$"), 1, "one GRID declared line")
+    ok(R:declareGrid(), "declareGrid again: true")
+    eq(U.gameGridCreates, 1, "declareGrid again: no second create")
+    setup()
+    R:declare()
+    U.game.grid = nil
+    eq(R:declareGrid(), false, "no game grid: false")
+    eq(count("^ERROR GRID could not be declared: this core has no game grid; the enemy tiles stay at the end of the card row$"), 1, "no game grid: one ERROR")
+    ok(U.buttons["b-leech"].place.container == "ENEMYSLOTBOX", "no game grid: the tiles still in the card row")
+    U.press("b-leech")
+    eq(others[#others], "leech", "no game grid: a tile still opens the popup")
+    setup()
+    R:declare()
+    U.fails["game.grid.create"] = true
+    eq(R:declareGrid(), false, "a failing grid create: false")
+    eq(count("^ERROR GRID could not be declared: "), 1, "a failing grid create: one ERROR")
 end
 
 H.done()

@@ -77,7 +77,7 @@
   Story 7 (run.ps1 -Scenario screen -Target vm, the main menu only, real input):
     screen          everything 'ready' needs, the driver's END result=PASS with no driver FAIL line, its SCTEN line (ten
                     opens, the rows in order) and SCPICKTEN (the Difficulty picker changed by real clicks on every open);
-                    exactly one "ROWS declared 8" (story 16: the knob rows and Other enemies) and SCNEWROWS (story 12's rows Default: hints 0 and "no cap"); Enemy Damage's "ROWS change" lines in the order dragged value (the
+                    exactly one "ROWS declared 7" (the knob rows; story 22: no Other enemies row) and SCNEWROWS (story 12's rows Default: hints 0 and "no cap"); Enemy Damage's "ROWS change" lines in the order dragged value (the
                     driver's SCDRAG), 57, 200, default, 17, 40, with the model text "rows=enemyDamage=57" after 57 (what a
                     capture would encode); "ROWS change cold=150"; "ROWS change frostbite=2.5" (2.3 typed, step 0.5) and
                     SCSTEP; a ROWS follow line for Nightmare (enemyDamage=100 cold=200) and one for Hard (50, 133); a
@@ -94,6 +94,9 @@
                     POPCLOSE lines (Escape and BACK give focus to the card; Enter there reopens it), both POPREFUSE
                     lines with "POPUP enabled stalker want=false result=refused now=true", POPOTHERROW, both POPOTHER
                     lines, POPBAT, POPPRESET, POPLEFT, POPPARENT and "POPUP closed meek (closed parent)".
+                    Story 22 (the enemy grid): exactly one "GRID declared rows=2 container=ENEMYSLOTBOX" and no GRID
+                    ERROR; GRIDOPENS (2 rows of 7 on every open), GRIDOPEN, GRIDREOPEN, NOOTHERROW, GRIDTIP, GRIDCLICK,
+                    GRIDNAV; TABFIT ENEMIES fits=true (required, as MATCH, SURVIVAL and WORLD).
   Story 8 (the epic's success checks):
     spread          Normal, Damage Spread 20: at least 200 Meek HIT lines (kind hit, or survivable on the real-attack route:
                     rolled is the roll either way), every one scaled=25; their rolled values have mean 25 +- 1, sample
@@ -311,7 +314,7 @@ $expect['presets'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ 
 $screenNotShown = ($Scenario -eq 'screen') -and @($lines | Where-Object { $_ -match "\[$D\] END result=NOTSHOWN " }).Count -gt 0 -and
     @($lines | Where-Object { $_ -match "\[$D\] FAIL " }).Count -eq 0
 $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -notmatch 'WHITEOUT' }) + @(
-    "#1|\[$C\] ROWS declared 8\s*$"
+    "#1|\[$C\] ROWS declared 7\s*$"
     "!\[$C\] MATCH start "
     "\[$D\] OK SCTEN "
     "\[$D\] OK SCNEWROWS "
@@ -393,7 +396,19 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK TABCLOSED "
     "\[$D\] OK TABREOPEN "
     "\[$D\] OK TABSLOT "
-    # The rows' height against the scroll box per tab (story 21's S3, measured): MATCH, SURVIVAL and WORLD fit (required).
+    # Story 22: the cards and the four enemy tiles as core's grid (2 rows of 7), no Other enemies row.
+    "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX\s*$"
+    "!\[$C\] (ERROR )?GRID could not be declared"
+    "\[$D\] OK GRIDOPENS "
+    "\[$D\] OK GRIDOPEN "
+    "\[$D\] OK GRIDREOPEN "
+    "\[$D\] OK NOOTHERROW "
+    "\[$D\] OK GRIDTIP "
+    "\[$D\] OK GRIDCLICK "
+    "\[$D\] OK GRIDNAV "
+    # The rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story 22:
+    # ENEMIES too, with the grid).
+    "\[$D\] TABFIT ENEMIES rows=\d+ box=\d+ fits=true\s*$"
     "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true\s*$"
     "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true\s*$"
     "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true\s*$"

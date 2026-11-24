@@ -6,8 +6,9 @@
 --   * the adapter (new): seven game-style knob rows, each holding a slider with a number box, declared once per Lua
 --     state through core's public UI (core.ui.row, core.ui.slider, core.ui.place; core 0.15.0). Story 16: the
 --     fourteen per-enemy rows and their Insta-kill boxes moved into the popup (popup.lua, which writes the model through
---     onChange below); in their place one Other enemies row with a button per enemy without a card (Leech, Infected
---     Dog, Infected Player, Playable Enemy), each opening the popup, its tooltip that enemy's summary. Core rebuilds
+--     onChange below). Story 22 (core 0.39.0): the four enemies without a card (Leech, Infected Dog, Infected Player,
+--     Playable Enemy) are text tiles at the end of the game's card row (ENEMYSLOTBOX), each opening the popup, its
+--     tooltip that enemy's summary; core.ui.game.grid lays the cards and the tiles out as 2 rows of 7. Core rebuilds
 --     the rows on every open of the screen.
 --   * story 21 (core 0.38.0): the CONFIGURE panel in four tabs, MATCH / ENEMIES / SURVIVAL / WORLD (core.ui.game.tabs
 --     over VerticalBox_202; the research's groups, layout(takeover) below), with "Disable Leeches?" and "Disable
@@ -27,15 +28,14 @@ local cards = require("cards")
 local M = {}
 M.HOST, M.BOX, M.LIKE = "createServer", "VerticalBox_202", "Overlay_28"
 M.KNOB_AFTER = "Overlay_28"   -- the Difficulty row: the seven knob rows go right after it
-M.ENEMY_AFTER = "Overlay_738" -- the enemy slots: the Other enemies row goes right after them (story 16)
+M.ENEMY_BOX = "ENEMYSLOTBOX"  -- story 22: the game's card row; the four tiles at its end, the grid over it
 M.NORMAL = 2                  -- an unknown difficulty index uses Normal
 M.MAX_HELP_LINES, M.MAX_HELP_BYTES, M.MAX_LABEL = 8, 512, 64
 M.NO_CAP, M.NO_CAP_AT = "no cap", 40 -- Max Classified Tokens' Default: its hint, and where its slider sits
-M.WALK_MAX, M.WALK_DEPTH = 1024, 16 -- the bounded walk for the enemy-slot anchor (about 263 widgets on V8.2.3)
 
 M.KNOB_KEYS = { "enemyDamage", "spread", "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" }
 -- Every slider row in the screen's order: the seven knob rows. Story 16: the fourteen per-enemy rows (and their
--- Insta-kill boxes) moved into the popup (popup.lua), opened from the enemy cards and the Other enemies row.
+-- Insta-kill boxes) moved into the popup (popup.lua), opened from the enemy cards and (story 22) the enemy tiles.
 M.ORDER = {}
 for _, k in ipairs(M.KNOB_KEYS) do M.ORDER[#M.ORDER + 1] = k end
 M.IS_KNOB = {}
@@ -46,12 +46,14 @@ M.KILL_KEYS = {}
 for _, r in ipairs(knobs.KILL_ROWS) do M.KILL_KEYS[#M.KILL_KEYS + 1] = "kill." .. r end
 M.KILL_TEXT = "Insta-kill"
 M.BOSS = { slugQueen = true, apex = true }
--- Story 16: the Other enemies row (the four enemies without a card), one button each, right after the enemy slots.
-M.OTHER_ID, M.OTHER_LABEL = "r-other", "Other enemies"
-M.OTHER_HELP = table.concat({ "The enemies without a card above.",
-    "Click one for its options: its damage and, for the Leech and the Playable Enemy, whether it spawns.",
-    "Click a card above for that enemy's options." }, "\n")
-M.ROWS_DECLARED = #M.ORDER + 1 -- the knob rows and the Other enemies row
+-- Story 22: the four enemies without a card, one text tile each at the end of the game's card row (two lines where
+-- the name has two words; the game has no image for them), laid out with the cards by core's grid: 2 rows of 7.
+M.TILE_LABEL = { leech = "LEECH", infectedDog = "INFECTED\nDOG", infectedPlayer = "INFECTED\nPLAYER", monster = "PLAYABLE\nENEMY" }
+-- gap 2 (about 1.3 px at 720p): with gap 0 neighbouring cards overlap by a rounded pixel, and Slate's navigation then
+-- skips the next card (VM, story 22: Right moved two cards); with core's default 4 the last ENEMIES row ends a pixel
+-- below ScrollBox_54's 404 px at 720p (VM TABSPAN, story 22: bottom 668, the box's 667).
+M.GRID_ID, M.GRID_ROWS, M.GRID_GAP = "grid", 2, 2
+M.ROWS_DECLARED = #M.ORDER -- the knob rows
 
 -- Story 21: the tabs (research "ui-organization-research-2026-11-23.md" section 3: most consequential first). Each group
 -- lists the game's rows by widget name (CreateServer.json V8.2.3) and this mod's rows by "r-<key>" (their handles at
@@ -69,7 +71,7 @@ M.GAME_CHILDREN = { "Overlay_10", "Overlay_28", "Overlay_27", "Overlay_29", "Ove
 function M.layout(takeover)
     local L = {
         match = { "Overlay_28", "Overlay_29", "Overlay_27", "Overlay_32", "Overlay_30", "Overlay_9", "Overlay_11", "Overlay_23", "Overlay_19" },
-        enemies = { "Overlay_738", M.OTHER_ID, "r-enemyDamage", "r-spread", "Overlay_33", "Overlay", "Overlay_12", "Overlay_14" },
+        enemies = { "Overlay_738", "r-enemyDamage", "r-spread", "Overlay_33", "Overlay", "Overlay_12", "Overlay_14" },
         survival = { "Overlay_18", "r-revives", "r-classifiedTokens", "r-classifiedTokensMax", "r-cold", "r-frostbite", "Overlay_21",
                      "Overlay_25", "Overlay_13", "Overlay_15" },
         world = { "Overlay_31", "Overlay_36", "Overlay_35", "Overlay_34", "Overlay_16", "Overlay_24", "Overlay_20" },
@@ -203,13 +205,13 @@ local A = {}
 A.__index = A
 
 -- opts: ui (core.ui), model (presets' adapter: model.rows is read and written at each call), say(level, fmt, ...),
--- warnOnce(key, fmt, ...), levels (screen -> diff, cm; presets.levels), hasAnchor (screen, name -> true | false | nil;
--- the bounded walk below by default), onOther(key) (story 16: an Other enemies button was clicked; opens the popup),
+-- warnOnce(key, fmt, ...), levels (screen -> diff, cm; presets.levels), onOther(key) (story 16: one of the four
+-- enemies without a card was clicked, story 22: its tile; opens the popup),
 -- onOpened(screen) (story 16: after each opened, for the cards), screen() (story 21: the live create-world screen or
 -- nil, valid during the call; BACK's handler runs on it).
 function M.new(opts)
     return setmetatable({ o = opts, ui = opts.ui, model = opts.model, rowH = {}, sliderH = {}, otherH = {}, otherTip = {},
-                          declared = false, enemyAt = M.ENEMY_AFTER, diff = nil, cm = nil }, A)
+                          declared = false, diff = nil, cm = nil }, A)
 end
 
 function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
@@ -227,8 +229,8 @@ function A:onChange(key, v)
     self:say("info", "ROWS change %s=%s rows=%s", key, v == nil and "default" or num(v), knobs.encode(self.model.rows))
 end
 
--- Declares the seven knob rows and sliders once per Lua state (core rebuilds them on every open), then story 16's
--- Other enemies row with its four buttons. Returns true when all were declared; a failure is one ERROR line and the
+-- Declares the seven knob rows and sliders once per Lua state (core rebuilds them on every open), then story 22's four
+-- tiles in the game's card row. Returns true when all were declared; a failure is one ERROR line and the
 -- rows declared so far stay.
 function A:declare()
     if self.declared then return true end
@@ -252,17 +254,16 @@ function A:declare()
     return true
 end
 
--- Story 16: the Other enemies row (a game-style row right after the enemy slots) and one button per enemy without a
--- card, each opening the popup (opts.onOther) and showing that enemy's summary as its tooltip.
+-- Story 22: one text tile per enemy without a card, at the end of the game's card row (ENEMYSLOTBOX), each opening the
+-- popup (opts.onOther) and showing that enemy's summary as its tooltip. Without the grid they still sit there, after
+-- the cards (core's insert pass).
 function A:declareOther()
     local U = self.ui
     local ok, err = pcall(function()
-        local rh = U.row.create{ id = M.OTHER_ID, like = M.LIKE, label = M.OTHER_LABEL, help = M.OTHER_HELP,
-                                 place = intent(self.enemyAt) }
-        self.rowH.other = rh
         for _, key in ipairs(cards.OTHER) do
             local tip = cards.otherTip(self.model.rows, key, M.ENEMY[key])
-            self.otherH[key] = U.button.create{ id = "b-" .. key, label = M.ENEMY[key], tooltip = tip, place = { row = rh },
+            self.otherH[key] = U.button.create{ id = "b-" .. key, label = M.TILE_LABEL[key], tooltip = tip,
+                place = { host = M.HOST, container = M.ENEMY_BOX, at = "end" },
                 onClick = function()
                     local okC, errC = pcall(function() if self.o.onOther then self.o.onOther(key) end end)
                     if not okC then self:say("error", "ROWS %s button failed: %s", key, tostring(errC)) end
@@ -270,11 +271,11 @@ function A:declareOther()
             self.otherTip[key] = tip
         end
     end)
-    if not ok then self:say("error", "ROWS %s could not be declared: %s", M.OTHER_ID, tostring(err)) return false end
+    if not ok then self:say("error", "ROWS the enemy tiles could not be declared: %s", tostring(err)) return false end
     return true
 end
 
--- Story 16: each Other enemies button's tooltip shows its enemy's summary now (only a changed one is set). Story 21:
+-- Story 16: each of the four tiles' tooltip shows its enemy's summary now (only a changed one is set). Story 21:
 -- the card tooltip's text without the difficulty line (the game has none for them): the name, the summary only when
 -- something is custom, then "Click for options".
 function A:refreshOther()
@@ -297,8 +298,7 @@ function A:groups(takeover)
         local g = {}
         for _, e in ipairs(list) do
             if e:sub(1, 2) == "r-" then
-                local key = e == M.OTHER_ID and "other" or e:sub(3)
-                local h = self.rowH[key]
+                local h = self.rowH[e:sub(3)]
                 if h then g[#g + 1] = h end
             else
                 g[#g + 1] = e
@@ -346,6 +346,25 @@ function A:setTakeover(on)
     local ok, err = pcall(tabsCreate, self, on)
     if ok then self:say("info", "TABS takeover=%s", tostring(on))
     else self.o.warnOnce("rows-tabs-takeover", "TABS the tabs could not follow the card takeover: %s", tostring(err)) end
+end
+
+-- Story 22: the cards and the four tiles in ENEMYSLOTBOX as 2 rows of 7 (core.ui.game.grid), declared once per Lua
+-- state after the tabs. Returns true when declared; a failure is one ERROR line, and the tiles stay at the end of the
+-- card row (still opening the popup).
+function A:declareGrid()
+    if self.gridDeclared then return self.gridH ~= nil end
+    self.gridDeclared = true
+    local U = self.ui
+    local ok, err = pcall(function()
+        if not (type(U.game) == "table" and type(U.game.grid) == "table") then error("this core has no game grid", 0) end
+        self.gridH = U.game.grid.create{ id = M.GRID_ID, host = M.HOST, container = M.ENEMY_BOX, rows = M.GRID_ROWS, gap = M.GRID_GAP }
+    end)
+    if not ok then
+        self:say("error", "GRID could not be declared: %s; the enemy tiles stay at the end of the card row", tostring(err))
+        return false
+    end
+    self:say("info", "GRID declared rows=%d container=%s", M.GRID_ROWS, M.ENEMY_BOX)
+    return true
 end
 
 -- Story 21: B BACK on the hint bar: CONFIRM WORLD SETTINGS' own handler on the live screen (the panel closes, the
@@ -397,71 +416,8 @@ function A:sync(diff, cm)
     self:refreshOther()
 end
 
--- ---------------------------------------------------------------- the screen (read during the call only)
-local function nameOf(w)
-    local ok, n = pcall(function() return w:GetFName():ToString() end)
-    return ok and type(n) == "string" and n or nil
-end
-local function childCount(w)
-    local ok, n = pcall(function() return w:GetChildrenCount() end)
-    n = ok and tonumber(n) or 0
-    return n
-end
-local function childAt(w, i)
-    local ok, c = pcall(function() return w:GetChildAt(i) end)
-    if ok and c ~= nil then
-        local okV, v = pcall(function() return c:IsValid() end)
-        if okV and v then return c end
-    end
-    return nil
-end
-
--- Whether the open screen's widget tree has a widget named name: a bounded depth-first walk from the root (at most
--- WALK_MAX widgets looked at or waiting, WALK_DEPTH levels). nil when the tree can't be read or the budget ran out
--- before the walk was done (unknown, never "missing").
-function M.hasNamed(screen, name)
-    local ok, root = pcall(function() return screen.WidgetTree.RootWidget end)
-    if not ok or root == nil then return nil end
-    local ws, ds, seen, cut = { root }, { 0 }, 0, false
-    while #ws > 0 do
-        if seen >= M.WALK_MAX then return nil end
-        local w, d = ws[#ws], ds[#ds]
-        ws[#ws], ds[#ds] = nil, nil
-        seen = seen + 1
-        if nameOf(w) == name then return true end
-        if d < M.WALK_DEPTH then
-            for i = childCount(w) - 1, 0, -1 do
-                if #ws >= M.WALK_MAX then cut = true break end
-                local c = childAt(w, i)
-                if c then ws[#ws + 1], ds[#ds + 1] = c, d + 1 end
-            end
-        end
-    end
-    if cut then return nil end
-    return false
-end
-
--- The game.watch callback's opened: the enemy-slot anchor checked (missing: the Other enemies row follows the knob
--- rows, one WARN per Lua state), then every Default slider follows the screen's Difficulty and Classified Minimum.
+-- The game.watch callback's opened: every Default slider follows the screen's Difficulty and Classified Minimum.
 function A:opened(screen)
-    local has = self.o.hasAnchor or M.hasNamed
-    local okA, found = pcall(has, screen, M.ENEMY_AFTER)
-    if okA and found ~= nil then
-        local want = found and M.ENEMY_AFTER or M.KNOB_AFTER
-        if not found then
-            self.o.warnOnce("rows-anchor", "ROWS %s is missing from the create-world screen; the Other enemies row follows the knob rows", M.ENEMY_AFTER)
-        end
-        if want ~= self.enemyAt then
-            local h = self.rowH.other
-            if h then
-                local ok, err = pcall(self.ui.place, h, intent(want))
-                if not ok then self.o.warnOnce("rows-place", "ROWS the Other enemies row could not be moved: %s", tostring(err)) end
-            end
-            self.enemyAt = want
-        end
-    elseif not okA then
-        self.o.warnOnce("rows-anchor-read", "ROWS the screen's tree could not be read: %s", tostring(found))
-    end
     local diff, cm = self.o.levels(screen)
     self:follow(diff, cm)
 end

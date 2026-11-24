@@ -2,6 +2,23 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] - 0.4.0
+
+Not released yet.
+
+### Changed
+
+- Story 22: the four enemies without a card (Leech, Infected Dog, Infected Player, Playable Enemy) are text tiles at
+  the end of the game's enemy card row, and core 0.39.0's `core.ui.game.grid` lays the ten cards and the four tiles
+  out as 2 rows of 7 (each tile a card's size; the D-pad stops at a row's ends and moves between rows). The Other
+  enemies row is gone, so ENEMIES fits at 1280x720 without scrolling. The grid has a gap of 2 between the cards and
+  the rows: without one neighbouring cards overlap by a pixel and the D-pad skips one; core's default 4 would push
+  the last ENEMIES row a pixel past the panel at 720p. Without the grid
+  the tiles sit after the cards.
+- Story 22's driver: `TABFIT` now measures the rows' span with their paddings and requires every row inside the scroll
+  box (the sum of the heights alone missed 4 px on ENEMIES).
+- Needs Nucleus `^0.39.0`.
+
 ## [Unreleased] - 0.3.0
 
 Not released yet.

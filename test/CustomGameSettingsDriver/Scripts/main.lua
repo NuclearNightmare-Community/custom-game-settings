@@ -81,6 +81,12 @@
 --                   TABPOPUP, DISMISS (a real click outside the popup), TIP, RENAME and TABPRESET, TABFIT per tab, and
 --                   shots screen-tab-{match,enemies,survival,world}; a row on another tab is switched to before real input.
 --   tabspike        story 21's spike (spike.lua next to this file): S1..S5 against the shipped tabs, one SPIKE line each.
+-- Story 22 (the enemy grid; VM only):
+--   screen          the game's 10 cards and CustomGameSettings' four enemy tiles in ENEMYSLOTBOX as core's grid, 2 rows
+--                   of 7: every open checks it (GRIDREOPEN, also unchanged across a tab move); the eleventh open adds
+--                   GRIDOPEN (order, the tiles in frames of a card's size), shot screen-grid, GRIDTIP (a real hover on a
+--                   card in row 2), GRIDCLICK (real clicks on that card and the Leech tile), GRIDNAV (real arrow keys:
+--                   the row ends stop, Down and Up move between the rows), NOOTHERROW, and TABFIT ENEMIES.
 -- Story 8 (the epic's success checks):
 --   spread          Normal, Damage Spread 20: 200 Meek standard hits at full Health (refilled between hits), straight
 --                   through the hooked static NNEnemyAttackContext:ApplyLockedDamage(<an idle spawned Meek>, 25) after
@@ -1934,8 +1940,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     local H_DIFF = "BndEvt__CreateServer_MultipleSelectBox_6_K2Node_ComponentBoundEvent_5_OnSelectionChanged__DelegateSignature"
     local H_BACK = "BndEvt__CreateServer_Back_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature"
     local KNOBS = { "enemyDamage", "spread", "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" }
-    -- Story 16: the per-enemy rows moved into the popup; the Other enemies row sits right after the enemy slots.
-    local NROWS = #KNOBS + 1 -- the knob rows and the Other enemies row (8)
+    -- Story 16: the per-enemy rows moved into the popup. Story 22: the four enemies are tiles in ENEMYSLOTBOX (no row).
+    local NROWS = #KNOBS -- the knob rows (7)
     local OTHER = { "leech", "infectedDog", "infectedPlayer", "monster" }
     local Z = { snap = nil, snaps = 0, snapOurs = nil, paths = {}, abort = false, allOk = true }
     -- Story 21: the tabs' helpers (filled below; a table, so the block adds one local).
@@ -2000,13 +2006,12 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         end
         return nil
     end
-    -- Story 16: an Other enemies button (a core button tagged b-<enemy>) inside the Other enemies row.
-    -- (a game-style row keeps its controls in an inner holder, so the row's own tree is walked for the tag)
+    -- Story 22: an enemy tile (a core button tagged b-<enemy>) in ENEMYSLOTBOX (in core's grid, inside a frame).
     local function otherW(key)
-        local r = rowW("other")
+        local r = TB.esb and TB.esb()
         if not r then return nil end
         local want = TAG .. "b-" .. key
-        local stack, seen = { prop(r, "HBox") }, 0
+        local stack, seen = { r }, 0
         while #stack > 0 and seen < 256 do
             local w = table.remove(stack)
             seen = seen + 1
@@ -2094,7 +2099,6 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         for _, n in ipairs(Z.snap or {}) do
             t[#t + 1] = n
             if n == "Overlay_28" then for _, k in ipairs(KNOBS) do t[#t + 1] = "r-" .. k end end
-            if n == "Overlay_738" then t[#t + 1] = "r-other" end
         end
         return table.concat(t, ",")
     end
@@ -2105,7 +2109,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     -- collapsed VerticalBox NucleusTabStash_<mod>_<n> on the screen's root canvas); the key hints at the end of VerticalBox_1.
     TB.FIRST = { MATCH = "Overlay_28", ENEMIES = "Overlay_738", SURVIVAL = "Overlay_18", WORLD = "Overlay_31" }
     TB.ROWS = { MATCH = "Overlay_28,Overlay_29,Overlay_27,Overlay_32,Overlay_30,Overlay_9,Overlay_11,Overlay_23,Overlay_19",
-                ENEMIES = "Overlay_738,r-other,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14",
+                ENEMIES = "Overlay_738,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14",
                 SURVIVAL = "Overlay_18,r-revives,r-classifiedTokens,r-classifiedTokensMax,r-cold,r-frostbite,Overlay_21,Overlay_25,Overlay_13,Overlay_15",
                 WORLD = "Overlay_31,Overlay_36,Overlay_35,Overlay_34,Overlay_16,Overlay_24,Overlay_20" }
     TB.HIDDEN = { "Overlay_22", "Overlay_17" }
@@ -2174,12 +2178,141 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
         local rb = sb and absR(sb)
         local vb = vbOf()
-        local sum = 0
-        for _, e in ipairs(vb and listOf(vb) or {}) do local r = absR(e.w) if r then sum = sum + (r.b - r.t) end end
+        -- story 22: the rows' span from the first one's top to the last one's bottom (the slots' paddings included),
+        -- and every row inside the scroll box's own rectangle (the scroll at its top), not only the sum of the heights
+        local sum, top, bottom = 0, nil, nil
+        for _, e in ipairs(vb and listOf(vb) or {}) do
+            local r = absR(e.w)
+            if r and r.b > r.t then
+                sum = sum + (r.b - r.t)
+                top = top and math.min(top, r.t) or r.t
+                bottom = bottom and math.max(bottom, r.b) or r.b
+            end
+        end
         local box = rb and (rb.b - rb.t) or 0
-        say("TABFIT %s rows=%.0f box=%.0f fits=%s", tab, sum, box, tostring(sum > 0 and sum <= box + 1))
-        return sum > 0 and sum <= box + 1
+        local span = (top and bottom) and (bottom - top) or 0
+        local inside = rb ~= nil and top ~= nil and top >= rb.t - 1 and bottom <= rb.b + 1
+        say("TABSPAN %s sum=%.0f span=%.0f top=%.0f bottom=%.0f box=%.0f..%.0f", tab, sum, span, top or -1, bottom or -1, rb and rb.t or -1, rb and rb.b or -1)
+        say("TABFIT %s rows=%.0f box=%.0f fits=%s", tab, span, box, tostring(span > 0 and inside))
+        return span > 0 and inside
     end
+    -- Story 22: the grid core makes in ENEMYSLOTBOX: its rows as lists of { key (a card's enemy key, a tile's
+    -- "b-<enemy>"), w (the card or the tile), frame (a tile's SizeBox) }, or nil and why.
+    function TB.esb() local s = screen() local r = s and rootOf(s) return r and findIn(r, "ENEMYSLOTBOX") or nil end
+    function TB.cardKey(w)
+        local a = try(function() return w:GetAddress() end)
+        for _, k in ipairs(POP.CARDS) do
+            local c = POP.card(k)
+            if c and try(function() return c:GetAddress() end) == a then return k end
+        end
+        return nil
+    end
+    function TB.grid()
+        local esb = TB.esb()
+        if not esb then return nil, "no ENEMYSLOTBOX" end
+        local n = nchild(esb)
+        local g = n >= 1 and child(esb, 0) or nil
+        if not (g and classOf(g) == "VerticalBox") then return nil, ("ENEMYSLOTBOX's first child is %s (%d children)"):format(g and classOf(g) or "none", n) end
+        local rows = {}
+        for i = 0, nchild(g) - 1 do
+            local hb = child(g, i)
+            local row = {}
+            for j = 0, (hb and nchild(hb) or 0) - 1 do
+                local c = child(hb, j)
+                local it = { w = c }
+                if c and classOf(c) == "SizeBox" then
+                    local t = child(c, 0)
+                    local tag = t and tagOf(t)
+                    it.w, it.frame = t, c
+                    it.key = type(tag) == "string" and tag:sub(1, #TAG) == TAG and tag:sub(#TAG + 1) or "?"
+                else
+                    it.key = c and TB.cardKey(c) or "?"
+                end
+                row[#row + 1] = it
+            end
+            rows[#rows + 1] = row
+        end
+        return rows, nil, n, g
+    end
+    function TB.gridStr(rows)
+        local t = {}
+        for _, row in ipairs(rows or {}) do
+            local r = {}
+            for _, it in ipairs(row) do r[#r + 1] = it.key end
+            t[#t + 1] = table.concat(r, ",")
+        end
+        return table.concat(t, " | ")
+    end
+    -- The wanted grid: the cards in the game's order (EnemySlotButtons, then the Bat), then the four tiles.
+    function TB.gridWant()
+        local cs = screen()
+        local t = {}
+        local arr = cs and try(function() return cs.EnemySlotButtons end)
+        local n = arr and try(function() return arr:GetArrayNum() end) or 0
+        for i = 1, math.min(n, 32) do
+            local c = try(function() return arr[i] end)
+            local ty = c and try(function() return c.EnemyType end)
+            for k, v in pairs(POP.TYPE) do if v == ty then t[#t + 1] = k end end
+        end
+        t[#t + 1] = "bat"
+        for _, k in ipairs(OTHER) do t[#t + 1] = "b-" .. k end
+        return t
+    end
+    -- Whether the grid is 2 rows of 7 in the wanted order with nothing else in ENEMYSLOTBOX; the layout and why.
+    function TB.gridOk()
+        local rows, why, n, g = TB.grid()
+        if not rows then return false, why end
+        local want = TB.gridWant()
+        local w1, w2 = {}, {}
+        for i, k in ipairs(want) do if i <= 7 then w1[#w1 + 1] = k else w2[#w2 + 1] = k end end
+        local wantS = table.concat(w1, ",") .. " | " .. table.concat(w2, ",")
+        local got = TB.gridStr(rows)
+        local okG = n == 1 and #rows == 2 and #rows[1] == 7 and #rows[2] == 7 and got == wantS and #want == 14
+        return okG, got .. (okG and "" or (" (want " .. wantS .. ", ENEMYSLOTBOX children " .. tostring(n) .. ")")), g
+    end
+    -- The grid's identity and layout (a reopen or a tab move must keep both).
+    function TB.gridSig()
+        local rows, why, _, g = TB.grid()
+        if not rows then return "none: " .. tostring(why) end
+        return tostring(try(function() return g:GetAddress() end)) .. " " .. TB.gridStr(rows)
+    end
+    -- The grid item with keyboard focus (its row and column), or nil.
+    function TB.focusAt()
+        local rows = TB.grid()
+        for r, row in ipairs(rows or {}) do
+            for c, it in ipairs(row) do
+                local w = it.w
+                if w and (try(function() return w:HasFocusedDescendants() end) == true or try(function() return w:HasKeyboardFocus() end) == true) then return r, c end
+            end
+        end
+        return nil
+    end
+    function TB.at(r, c) return r and (tostring(r) .. "," .. tostring(c)) or "none" end
+    -- Where keyboard focus is: a grid position ("r,c"), else "none(<the deepest focused widget of the screen>)" or
+    -- "none(off screen)" (focus in a core window, the viewport or nowhere).
+    function TB.focusWhere()
+        local r, c = TB.focusAt()
+        if r then return TB.at(r, c) end
+        local s = screen()
+        local root = s and rootOf(s)
+        if not root then return "none(no screen)" end
+        local function has(w) return try(function() return w:HasKeyboardFocus() end) == true or try(function() return w:HasFocusedDescendants() end) == true end
+        if not has(root) then return "none(off screen)" end
+        local best, bestD, stack, seen = root, 0, { { root, 0 } }, 0
+        while #stack > 0 and seen < 4096 do
+            local e = table.remove(stack)
+            seen = seen + 1
+            local w, d = e[1], e[2]
+            if d > bestD then best, bestD = w, d end
+            for i = 0, nchild(w) - 1 do
+                local ch = child(w, i)
+                if ch and has(ch) then stack[#stack + 1] = { ch, d + 1 } end
+            end
+        end
+        local t = tagOf(best)
+        return ("none(%s %s%s)"):format(nameOf(best), classOf(best), t and (" tag=" .. t) or "")
+    end
+
     -- The hint bar: the last child of VerticalBox_1 tagged "hints", and its hints' tags.
     function TB.hints()
         local s = screen()
@@ -2293,7 +2426,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             end
             local one = true
             for _, k in ipairs(KNOBS) do if seen["r-" .. k] ~= 1 then one = false end end
-            if seen["r-other"] ~= 1 or seen["tabs"] ~= 1 then one = false end
+            if seen["tabs"] ~= 1 then one = false end
             local sortedG, sortedS = {}, {}
             for _, g in ipairs(games) do sortedG[#sortedG + 1] = g end
             for _, g in ipairs(Z.snap or {}) do sortedS[#sortedS + 1] = g end
@@ -2319,6 +2452,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             end
             if n == 1 or not okOrder then say("SCROWS open %d: %s", n, got) end
             Z.allOk = Z.allOk and okOrder and stock and one and new
+            -- Story 22 (GRIDREOPEN): the cards and the four tiles as 2 rows of 7 on every open, no duplicate tile.
+            local okG, gs = TB.gridOk()
+            if okG then Z.gridGood = (Z.gridGood or 0) + 1 else say("GRIDROWS open %d: %s", n, gs) end
         end)
     end
     -- CONFIGURE shows the settings list (hidden until then), scrolled to its start.
@@ -2378,6 +2514,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         confirmBack(tostring(n))
     end
     sstep("sc: ten opens", function()
+        check((Z.gridGood or 0) == OPENS, "GRIDOPENS the cards and the tiles as 2 rows of 7 on %d of %d opens", Z.gridGood or 0, OPENS)
         local k = 0
         for _ in pairs(Z.paths) do k = k + 1 end
         check(Z.allOk and k == OPENS and Z.snaps >= OPENS, "SCTEN %d opens by real clicks: every row once, in order, the game rows in stock order; %d distinct row widgets, %d Construct snapshots", OPENS, k, Z.snaps)
@@ -2415,13 +2552,13 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     end)
     shot("screen-tab-match")
     tabKey("to ENEMIES", "E")
-    tabIs("E: ENEMIES", "ENEMIES", function() Z.k1, Z.s1 = TB.cur(), TB.scroll() TB.fit("ENEMIES") end)
+    tabIs("E: ENEMIES", "ENEMIES", function() Z.k1, Z.s1 = TB.cur(), TB.scroll() TB.fit("ENEMIES") Z.g1 = TB.gridSig() end)
     shot("screen-tab-enemies")
     tabKey("to SURVIVAL", "E")
     tabIs("E: SURVIVAL", "SURVIVAL", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("SURVIVAL") end)
     shot("screen-tab-survival")
     tabKey("back to ENEMIES", "Q")
-    tabIs("Q: ENEMIES", "ENEMIES", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() Z.slot738 = TB.slotIn("Overlay_738") end)
+    tabIs("Q: ENEMIES", "ENEMIES", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() Z.slot738 = TB.slotIn("Overlay_738") Z.g3 = TB.gridSig() end)
     tabClick("to WORLD", "WORLD")
     tabIs("click: WORLD", "WORLD", function(okT)
         Z.k4, Z.s4 = TB.cur(), TB.scroll()
@@ -2632,6 +2769,87 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
 
     tabClick("to ENEMIES (cards)", "ENEMIES")
     tabIs("click: ENEMIES (cards)", "ENEMIES")
+    -- Story 22: the grid (GRIDOPEN, GRIDREOPEN, NOOTHERROW, the shot), a moved card's tooltip and click and the Leech
+    -- tile's click (GRIDTIP, GRIDCLICK), real arrow keys over the grid (GRIDNAV).
+    sstep("grid: open", function()
+        local okG, gs = TB.gridOk()
+        local rows = TB.grid() or {}
+        local card, tile
+        for _, row in ipairs(rows) do for _, it in ipairs(row) do
+            if it.frame and not tile then tile = it.frame end
+            if not it.frame and not card then card = it.w end
+        end end
+        local rc, rt = card and absR(card), tile and absR(tile)
+        local sameSize = rc and rt and math.abs((rc.r - rc.l) - (rt.r - rt.l)) <= 2 and math.abs((rc.b - rc.t) - (rt.b - rt.t)) <= 2
+        check(okG and sameSize == true, "GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7: %s; a tile %s px, a card %s px",
+            gs, rt and string.format("%.0fx%.0f", rt.r - rt.l, rt.b - rt.t) or "?", rc and string.format("%.0fx%.0f", rc.r - rc.l, rc.b - rc.t) or "?")
+        check(Z.g1 ~= nil and Z.g1 == Z.g3 and Z.g1:sub(1, 5) ~= "none:" and (Z.gridGood or 0) >= OPENS,
+            "GRIDREOPEN the same 2 x 7 on each of %d opens and this one (%d good), and the grid unchanged by a tab move to SURVIVAL and back (%s)",
+            OPENS, Z.gridGood or 0, tostring(Z.g1 == Z.g3))
+        check(rowW("other") == nil and TB.rows() == TB.ROWS.ENEMIES,
+            "NOOTHERROW no Other enemies row in the box or core's stash; ENEMIES holds %s", (TB.rows()))
+        Z.row2 = nil
+        for _, it in ipairs(rows[2] or {}) do if not it.frame then Z.row2 = it.key break end end
+        if not check(Z.row2 ~= nil, "GRIDROW2 row 2 holds a game card (%s)", tostring(Z.row2)) then Z.row2 = "bat" end
+    end)
+    shot("screen-grid")
+    -- GRIDNAV: focus on row 1's first card, then real arrow keys: Right x7 stops at row 1's end, Down reaches row 2,
+    -- Left x7 stops at row 2's start, Up goes back to row 1.
+    req("grid: nav hover away", function() local x, y = pointOf(screen(), 0.04, 0.5) if x then return string.format("move %d %d", x, y) end end, 1)
+    sstep("grid: nav focus", function()
+        local rows = TB.grid() or {}
+        local first = rows[1] and rows[1][1]
+        local b = first and prop(first.w, "Button_48")
+        if b then pcall(function() b:SetKeyboardFocus() end) end
+        return after(1.5), 4
+    end)
+    sstep("grid: nav start", function()
+        -- focus again if something took it while waiting (a closing window hands focus on)
+        if TB.at(TB.focusAt()) ~= "1,1" then
+            local rows = TB.grid() or {}
+            local b = rows[1] and rows[1][1] and prop(rows[1][1].w, "Button_48")
+            if b then pcall(function() b:SetKeyboardFocus() end) end
+        end
+        Z.nav = { start = TB.focusWhere(), path = {} }
+        -- the grid's items as laid out: each item's focusable button, its rect on screen, enabled and focusable
+        for r, row in ipairs(TB.grid() or {}) do
+            local t = {}
+            for c, it in ipairs(row) do
+                local b = prop(it.w, "Button_48") or prop(it.w, "Btn") or it.w
+                local rr = b and absR(b)
+                t[#t + 1] = ("%d,%d %s %s rect=%s en=%s foc=%s"):format(r, c, it.key, b and classOf(b) or "?",
+                    rr and ("%.0f..%.0f x %.0f..%.0f"):format(rr.l, rr.r, rr.t, rr.b) or "?",
+                    tostring(try(function() return b:GetIsEnabled() end)), tostring(try(function() return b.IsFocusable end)))
+            end
+            say("GRIDLAYOUT row %d: %s", r, table.concat(t, " | "))
+        end
+        return after(0.5), 3
+    end)
+    local function navKey(label, k)
+        req("grid: " .. label, function() return "key " .. k end, 0.5)
+        sstep("grid: after " .. label, function()
+            local at = TB.focusWhere()
+            Z.nav.path[#Z.nav.path + 1] = at
+            say("GRIDNAVSTEP %s -> %s", label, at)
+        end)
+    end
+    for i = 1, 7 do navKey("Right " .. i, "RIGHT") end
+    sstep("grid: nav right", function() Z.nav.right = Z.nav.path[#Z.nav.path] end)
+    navKey("Down", "DOWN")
+    sstep("grid: nav down", function() Z.nav.down = Z.nav.path[#Z.nav.path] end)
+    for i = 1, 7 do navKey("Left " .. i, "LEFT") end
+    sstep("grid: nav left", function() Z.nav.left = Z.nav.path[#Z.nav.path] end)
+    navKey("Up", "UP")
+    sstep("grid: nav up", function()
+        Z.nav.up = Z.nav.path[#Z.nav.path]
+        local n = Z.nav
+        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,",
+            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1); start %s; path %s",
+            n.right, n.down, n.left, n.up, n.start, table.concat(n.path, " / "))
+    end)
+    -- focus back on the ENEMIES tab (a real click), where story 21's popup steps start from
+    tabClick("to ENEMIES (after the grid keys)", "ENEMIES")
+    tabIs("click: ENEMIES (after the grid keys)", "ENEMIES")
     sstep("pop: scroll to Meek", function() scrollToW(meek, true) return after(1), 3 end)
     sstep("pop: taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
     -- POPHOVER: a real hover on the Meek card shows the game's enemy panel with our values.
@@ -2740,6 +2958,44 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         check(not POP.isOpen() and POP.focused(btnOf(meek())), "DISMISS a click outside the popup: closed as B (%s), focus on the Meek card (%s)",
             tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
     end)
+    -- Story 22 (after the Meek popup's first open, whose focus POPFOCUS checks): GRIDTIP, GRIDCLICK, GRIDNAV.
+    tabClick("to ENEMIES (grid)", "ENEMIES")
+    tabIs("click: ENEMIES (grid)", "ENEMIES")
+    req("grid: hover away", function() local x, y = pointOf(prop(screen(), "Button_216"), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end)
+    req("grid: hover row 2", function() local x, y = pointOf(POP.card(Z.row2), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end, 2.5)
+    sstep("grid: tip", function()
+        local c = POP.card(Z.row2)
+        local hovered = c and try(function() return prop(c, "Button_48"):IsHovered() end)
+        local t = POP.tip(Z.row2) or {}
+        check(hovered == true and t.class == "W_ToolTip_EnemySelect_C" and type(t.text) == "string" and t.text:find(POP.HINT, 1, true) ~= nil,
+            "GRIDTIP a real hover on %s in row 2: hovered %s, its tooltip %s with our text", tostring(Z.row2), tostring(hovered), tostring(t.class))
+    end)
+    click("grid: row 2 card", function() return POP.card(Z.row2) end)
+    sstep("grid: row 2 popup", function()
+        return function() return POP.isFor(Z.row2) end, 4, "the popup for the row 2 card"
+    end)
+    sstep("grid: row 2 clicked", function()
+        Z.gc1 = POP.isFor(Z.row2)
+        say("NOTE GRIDFOCUS the row 2 card's popup: Enabled has keyboard focus %s", tostring(POP.focused(POP.get("p-on"))))
+    end)
+    click("grid: BACK (card)", function() return POP.el("#close:enemy") end)
+    sstep("grid: card popup closed", function() return function() return not POP.isOpen() end, 4, "the row 2 card's popup closed" end)
+    click("grid: Leech tile", function() return otherW("leech") end)
+    sstep("grid: leech popup", function()
+        return function() return POP.isFor("leech") end, 4, "the Leech's popup from its tile"
+    end)
+    sstep("grid: leech clicked", function()
+        check(Z.gc1 == true and POP.isFor("leech"), "GRIDCLICK real clicks: %s in row 2 opens its popup (%s), the Leech tile opens the Leech's (%s)",
+            tostring(Z.row2), tostring(Z.gc1), tostring(POP.isFor("leech")))
+    end)
+    click("grid: BACK (tile)", function() return POP.el("#close:enemy") end)
+    sstep("grid: tile popup closed", function() return function() return not POP.isOpen() end, 4, "the Leech's popup closed" end)
+    sstep("grid: scroll back", function()
+        local s = screen()
+        local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
+        if sb then pcall(function() sb:ScrollToStart() end) end
+        return after(0.5), 3
+    end)
     -- POPREFUSE: every enemy but Stalker and the Worm switched off through their popups (Lua clicks: the mod's
     -- runOriginal), then Stalker unticked: refused, the note shown; everything put back.
     sstep("pop: refuse setup", function()
@@ -2774,17 +3030,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         for _, k in ipairs(POP.CARDS) do if POP.available(k) ~= Z.init[k] or POP.gi(k) ~= Z.init[k] then bad[#bad + 1] = k end end
         check(#bad == 0, "POPREFUSE every card and game-instance entry back as found%s", #bad > 0 and (": " .. table.concat(bad, ",")) or "")
     end)
-    -- POPOTHER: the Other enemies row's Leech button; its Enabled flips DisableLeeches and the game's own checkbox.
-    sstep("pop: scroll to Other", function() scrollToW(function() return rowW("other") end) return after(1), 3 end)
+    -- POPOTHER: the Leech tile (story 22: in the grid); its Enabled flips DisableLeeches and the game's own checkbox.
+    sstep("pop: scroll to Other", function() scrollToW(function() return otherW("leech") end, true) return after(1), 3 end)
     sstep("pop: other before", function()
         local cs = screen()
         Z.dl, Z.cb = cs and try(function() return cs.DisableLeeches end), cs and try(function() return cs.CheckBox_11:IsChecked() end)
         check(otherW("leech") ~= nil and otherW("infectedDog") ~= nil and otherW("infectedPlayer") ~= nil and otherW("monster") ~= nil,
-            "POPOTHERROW the Other enemies row has the Leech, Infected Dog, Infected Player and Playable Enemy buttons")
-        -- Story 21: the rename (the game says "Playable Enemy")
+            "POPOTHERROW the grid has the Leech, Infected Dog, Infected Player and Playable Enemy tiles")
+        -- Story 21: the rename (the game says "Playable Enemy"); story 22: the tile's two lines
         local lbl = prop(otherW("monster"), "Label")
         local txt = lbl and str(try(function() return lbl:GetText() end))
-        check(txt == "Playable Enemy", "RENAME the Other enemies button reads '%s' (want 'Playable Enemy')", tostring(txt))
+        check(txt == "PLAYABLE\nENEMY", "RENAME the Playable Enemy tile reads '%s' (want 'PLAYABLE / ENEMY')", tostring(txt and txt:gsub("\n", " / ")))
     end)
     click("Leech button", function() return otherW("leech") end)
     waitThen("leech open", function() return POP.isFor("leech") end, 4, function()

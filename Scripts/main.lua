@@ -1,4 +1,4 @@
--- CustomGameSettings 0.3.0 (spec-difficulty-v1, stories 1 and 3 to 7). Connects to Nucleus (core) through the dependent
+-- CustomGameSettings 0.4.0 (spec-difficulty-v1, stories 1 and 3 to 7). Connects to Nucleus (core) through the dependent
 -- bootstrap (core's api-contract.md) and caches isHost per world. Story 3: enemy damage on the host and survivable
 -- grabs for the host's own player (hits.lua). Story 4: cold, frostbite and reinforcement tokens on the host (env.lua,
 -- tokens.lua, wired in hits.lua; one host poll started here). Story 6: the knob values a match starts with come from
@@ -7,14 +7,16 @@
 -- the create-world screen (rows.lua, core 0.15.0's game-style rows and sliders) show and edit those values; declared
 -- once here, at ready. Story 16 (core 0.31.0: core.fn's interception and enemy tooltip, windows over a game screen,
 -- wrapped text): the enemy cards' click and tooltip are taken over (cards.lua) and the per-enemy settings live in a
--- popup (popup.lua) opened from a card or the Other enemies row; a core without those keeps the cards stock (one WARN).
+-- popup (popup.lua) opened from a card or (story 22) an enemy tile; a core without those keeps the cards stock (one WARN).
 -- Holds no UObject between callbacks (AGENTS.md): world.lua keeps only world names and booleans. Every hook body and
 -- every call into core runs under pcall, with one log line per failure. Story 5: survivable grabs on modded clients
 -- through core.net (core 0.12.0: host replicated state and player presence); the mod's own id comes from mod.json.
 -- Story 21 (core 0.38.0: core.ui.game.tabs, a hint bar in a game container, the enemy tooltip without a STATUS line):
 -- the CONFIGURE rows in four tabs with a key-hint bar (rows.lua), the popup closes on a click outside it (popup.lua).
-local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.38.0"
-local VERSION = "0.3.0"
+-- Story 22 (core 0.39.0: core.ui.game.grid): the enemy cards and the four enemies without a card (text tiles, no
+-- longer an Other enemies row) as 2 rows of 7 in the game's card row (rows.lua).
+local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.39.0"
+local VERSION = "0.4.0"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI
 local UI_CORE = "0.4.0" -- the first core with the UI (the dev core mode's WARN names it)
 
@@ -142,7 +144,7 @@ local function start(core)
             if #missing > 0 then
                 local okO, over = pcall(core.has, "ui.screen.over")
                 say("warn", "%s %s has no %s: the enemy cards stay stock%s", CORE, tostring(core.version), table.concat(missing, ", "),
-                    (okO and over) and " (the Other enemies row still opens the popup)" or "")
+                    (okO and over) and " (the enemy tiles still open the popup)" or "")
             end
             local cardsOk = #missing == 0
             Cd = cards.new{ fn = cardsOk and coreFn or nil, quiet = not cardsOk, model = P, say = say, warnOnce = warnOnce, alive = world.alive,
@@ -170,6 +172,9 @@ local function start(core)
             -- Story 21: the tabs and the key hints (the two duplicate rows out of the tabs while the takeover holds).
             local okT, errT = pcall(R.declareTabs, R, cardsOk)
             if not okT then say("error", "the tabs could not be declared: %s", tostring(errT)) end
+            -- Story 22: the cards and the four tiles as 2 rows of 7 (logs its own failure; the tiles then stay in the row).
+            local okG, errG = pcall(R.declareGrid, R)
+            if not okG then say("error", "the grid could not be declared: %s", tostring(errG)) end
             local okW, errW = pcall(R.watch, R)
             if not okW then say("error", "the create-world screen could not be watched: %s", tostring(errW)) end
         end

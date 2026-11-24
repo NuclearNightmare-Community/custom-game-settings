@@ -2,7 +2,7 @@
 -- function interception (core.fn, core stories 43 and 48). Two parts:
 --   * pure data and functions, unit-tested without the game: TYPE_ROW (a card's EnemyType -> its row key), BAT,
 --     CARDS (the ten card keys in screen order), OTHER (the four enemies without a card, with their Enabled source or
---     none), summary(rows, key) (the line the cards' tooltips and the Other enemies buttons show);
+--     none), summary(rows, key) (the line the cards' tooltips and the enemy tiles show);
 --   * the adapter (new): on every opened of the screen, an `any` skip rule on both cards' click paths (onCall opens
 --     the popup for that card's enemy) and, per card, a `replace` rule on GetToolTipWidget whose value is core's
 --     game-look enemy tooltip (the game's name and threat, the card's Available, our summary and "Click for options");
@@ -33,7 +33,7 @@ for t = 0, 8 do M.CARDS[#M.CARDS + 1] = M.TYPE_ROW[t] end
 M.CARDS[#M.CARDS + 1] = M.BAT
 M.IS_CARD = {}
 for _, k in ipairs(M.CARDS) do M.IS_CARD[k] = true end
--- The four enemies without a card (the Other enemies row), in its order.
+-- The four enemies without a card (story 22: their tiles at the end of the card row), in that order.
 M.OTHER = { "leech", "infectedDog", "infectedPlayer", "monster" }
 -- Their Enabled: the screen's own checkbox handler, called with "disable?" (not enabled), as the game's checkbox does;
 -- the property it writes is read back. Infected Dog and Infected Player have none (the game has no on/off for them).
@@ -71,8 +71,8 @@ function M.tipText(rows, key)
     if M.custom(rows, key) then return M.summary(rows, key) .. "\n" .. M.CLICK_HINT end
     return M.CLICK_HINT
 end
--- Story 21: an Other enemies button's tooltip: the card tooltip's text without the difficulty line (the game has none
--- for these): the name (upper case, as the cards show it), then tipText.
+-- Story 21: an enemy tile's tooltip (story 22; an Other enemies button's before): the card tooltip's text without
+-- the difficulty line (the game has none for these): the name (upper case, as the cards show it), then tipText.
 function M.otherTip(rows, key, label)
     return string.upper(tostring(label or key)) .. "\n" .. M.tipText(rows, key)
 end

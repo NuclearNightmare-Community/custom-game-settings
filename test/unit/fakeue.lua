@@ -354,7 +354,7 @@ function F.ui()
             call("button.create", o)
             assert(type(o.onClick) == "function" and o.place, "button.create: onClick, place")
             assert(U.buttons[o.id] == nil, "button.create: one declare per id")
-            local h = { kind = "button", id = o.id, label = o.label, tooltip = o.tooltip, onClick = o.onClick, row = o.place.row }
+            local h = { kind = "button", id = o.id, label = o.label, tooltip = o.tooltip, onClick = o.onClick, row = o.place.row, place = o.place }
             U.buttons[o.id] = h
             return h
         end,
@@ -400,6 +400,17 @@ function F.ui()
                 U.gameTabs = o
                 U.gameTabsCreates = (U.gameTabsCreates or 0) + 1
                 return { kind = "gametabs", id = o.id }
+            end,
+        },
+        -- Story 22: core.ui.game.grid (the options kept as given)
+        grid = {
+            create = function(o)
+                call("game.grid.create", o)
+                assert(type(o.id) == "string" and o.host == "createServer" and type(o.container) == "string" and math.type(o.rows) == "integer",
+                    "game.grid.create: id, host, container, rows")
+                U.gameGrid = o
+                U.gameGridCreates = (U.gameGridCreates or 0) + 1
+                return { kind = "gamegrid", id = o.id }
             end,
         },
     }

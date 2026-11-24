@@ -235,16 +235,22 @@ next to the game's `WorldPresets_Sav.sav`:
 
 ## Rows (story 7)
 
-On the create-world screen (START GAME, then CONFIGURE) the mod adds eight rows that look like the game's own (core
-0.15.0's game-style rows, `like = "Overlay_28"`): seven with a slider and a number box, and the Other enemies row:
+On the create-world screen (START GAME, then CONFIGURE) the mod adds seven rows that look like the game's own (core
+0.15.0's game-style rows, `like = "Overlay_28"`), each with a slider and a number box, and (story 22) four enemy tiles
+next to the game's enemy cards:
 
 - **Knob rows**, right after Difficulty: Enemy Damage (0-200), Damage Spread (0-50), Reinforcement Tokens (0-20),
   Tokens per Classified (0-4), Max Classified Tokens (0-40), Cold Exposure (0-400), Frostbite Damage (0-20, step 0.5).
-- **Other enemies** (story 16), right after the enemy slots (`Overlay_738`): one button each for the four enemies
-  without a card (Leech, Infected Dog, Infected Player, Playable Enemy), opening the enemy popup (below); each
-  button's tooltip is that enemy's summary (`Damage 150%`, `Damage Default`). If `Overlay_738` is missing from the
-  screen, the row follows the knob rows instead, with one WARN. (Until story 16 the fourteen per-enemy rows sat here;
-  their settings are the popup's now, with the same keys.)
+- **Enemy tiles** (story 22; story 16's Other enemies row until then): one text tile each for the four enemies
+  without a card (`LEECH`, `INFECTED DOG`, `INFECTED PLAYER`, `PLAYABLE ENEMY`, two lines where the name has two
+  words; the game has no picture for them), at the end of the game's card row (`ENEMYSLOTBOX`), opening the enemy
+  popup (below); each tile's tooltip is that enemy's name, its summary when custom and `Click for options`. Core
+  0.39.0's `core.ui.game.grid` lays the ten cards (the game's order) and then the four tiles out as **2 rows of 7**,
+  each tile the size of a card; so ENEMIES fits at 1280x720 without scrolling. With a pad or the arrow keys, Left /
+  Right move along a row and stop at its ends; Up / Down move between the rows (Up from the first row reaches the
+  tabs). If the grid can't be made (an older core), the tiles sit after the cards in their row, still opening the
+  popup, with one ERROR (`GRID could not be declared`). (Until story 16 the fourteen per-enemy rows sat here; their
+  settings are the popup's now, with the same keys.)
 - **Default** is an empty box. Its hint (and the slider) shows the value the screen's own Difficulty gives:
   Enemy Damage 100 / 50 / 25 / 17 and Cold Exposure 200 / 133 / 100 / 50 for Nightmare / Hard / Normal / Easy,
   Reinforcement Tokens 2 / 4 / 6 / 8 by Classified Minimum, Damage Spread 0, Frostbite Damage 1, every enemy 100,
@@ -258,8 +264,9 @@ On the create-world screen (START GAME, then CONFIGURE) the mod adds eight rows 
   rows=<what a capture would encode>`), and every change from outside (an open: all Default; a preset select) is
   pushed back into the sliders. Save, update and the session capture read the model as before; a slider change
   never writes the sidecar.
-- **How:** `Scripts/rows.lua` declares the rows, sliders and buttons once per Lua state at ready (`ROWS declared 8`)
-  through `core.ui.row`, `core.ui.slider`, `core.ui.button` and `core.ui.place`, and watches the screen with
+- **How:** `Scripts/rows.lua` declares the rows, sliders and tiles once per Lua state at ready (`ROWS declared 7`),
+  then the tabs and the grid (`GRID declared rows=2 container=ENEMYSLOTBOX`), through `core.ui.row`, `core.ui.slider`,
+  `core.ui.button`, `core.ui.game.tabs` and `core.ui.game.grid`, and watches the screen with
   `core.ui.game.watch("createServer")`; core rebuilds the rows on every open. The pickers are followed
   through post-hooks on `MultipleSelectBox_6`'s and `MultipleSelectBox`'s `OnSelectionChanged` handlers
   (`presets.lua`), reading `Diffculty` and `Minium Classified` from the hook's context; an index outside 0..3 uses
@@ -275,7 +282,7 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
 | Tab | Rows, in this order (most consequential first) |
 |---|---|
 | MATCH | Difficulty, Classified Minimum Difficulty, Lobby Time, and the game's other match rows (`Overlay_28, _29, _27, _32, _30, _9, _11, _23, _19`) |
-| ENEMIES | the enemy cards, Other enemies, Enemy Damage, Damage Spread, Enemy Random Frequency, and the game's other enemy rows (`Overlay_738`, our rows, `Overlay_33, Overlay, Overlay_12, Overlay_14`) |
+| ENEMIES | the enemy cards and the four enemy tiles (2 rows of 7, story 22), Enemy Damage, Damage Spread, Enemy Random Frequency, and the game's other enemy rows (`Overlay_738`, our rows, `Overlay_33, Overlay, Overlay_12, Overlay_14`) |
 | SURVIVAL | `Overlay_18`, Reinforcement Tokens, Tokens per Classified, Max Classified Tokens, Cold Exposure, Frostbite Damage, then `Overlay_21, _25, _13, _15` |
 | WORLD | `Overlay_31, _36, _35, _34, _16, _24, _20` |
 
@@ -305,20 +312,19 @@ live in one popup:
 - **Hover a card:** the game's own enemy tooltip panel with the game's name and its difficulty word in its colour; in
   place of the game's description our summary (`Damage 150%`, plus ` · Insta-kill` when ticked) only when something
   is custom, then `Click for options`. Story 21: no STATUS line (core 0.38.0's tooltip without a status; the card
-  itself shows whether the enemy is on). It follows every change, a preset select and each open. The Other enemies
-  buttons' tooltips show the same text without the difficulty line: the name, the summary when custom, `Click for
+  itself shows whether the enemy is on). It follows every change, a preset select and each open. The enemy
+  tiles' tooltips (story 22) show the same text without the difficulty line: the name, the summary when custom, `Click for
   options`.
 - **Click a card** (mouse, or Enter / the gamepad's A on a focused card): the game's own toggle doesn't run; the popup
   for that enemy opens instead (a core window over the create-world screen, core story 46). The four enemies without a
-  card (Leech, Infected Dog, Infected Player, Playable Enemy) open it from the Other enemies row (mouse only until
-  core gives game-screen buttons a focus look).
+  card (Leech, Infected Dog, Infected Player, Playable Enemy) open it from their tiles next to the cards (story 22).
 - **The popup:** the enemy's name; the game's own description, wrapped (cards only, read from the game in the
   player's language when the popup opens; never copied into the mod or its log); **Enabled** (cards, the Leech and
   the Playable Enemy); **Damage** (0-500 %, step 5, empty = 100: the old row's slider, key `dmg.<enemy>`, same tooltip);
   **Insta-kill** (story 14's box, key `kill.<enemy>`, only for the Meek, Mimic, Psycho, Husk, Watcher, Stalker, Slug
   Queen and Apex Predator); BACK. Keys and gamepad: Up / Down between lines, Left / Right step the slider, Accept
   ticks a box, Escape or B closes it, and so does a click outside it (story 21; a number box in edit keeps its value),
-  and focus goes back to the card that opened it (from an Other enemies button, to the screen: core's API gives no widget for a core button).
+  and focus goes back to the card that opened it (from an enemy tile, to the screen: core's API gives no widget for a core button).
 - **Enabled is the game's own state:** for a card, the card's own click event runs (through `core.fn.runOriginal`):
   the game's safety check, its game-instance write and the card's redraw, so the game's presets and the session agree.
   The game refuses to disable the last enemy besides the Worm; the box then shows the real state and the note "At least
@@ -471,8 +477,16 @@ no switch), `DISMISS` (a real click outside the popup), `TIP` (Meek at 150 %, St
 the end, `TABBACK` (a real click on B BACK on WORLD: the panel closed, values kept, `HINTS back`), `TABCLOSED` (E while
 closed: no switch) and `TABREOPEN` (CONFIGURE again: MATCH, scroll at the top), `TABSLOT` (Overlay_28 and Overlay_738 keep the slot
 values read at Construct after tab moves); one
-`TABFIT <tab> rows=<px> box=<px>` line per visited tab (required: MATCH, SURVIVAL and WORLD fit at 720p); shots
-`sp-screen-tab-{match,enemies,survival,world}.png`. Rows on another tab are switched to before a real drag or typing.
+`TABFIT <tab> rows=<px> box=<px>` line per visited tab (required: every tab fits at 720p, ENEMIES too since story 22;
+`rows` is the span from the first row's top to the last row's bottom, paddings included, and every row must lie inside
+`ScrollBox_54`'s rectangle; `TABSPAN` logs the numbers);
+shots `sp-screen-tab-{match,enemies,survival,world}.png`. Story 22 (the grid): every open has the cards and the tiles as
+2 rows of 7 (`GRIDOPENS`); on the eleventh, `GRIDOPEN` (one VerticalBox in `ENEMYSLOTBOX`, the cards in
+`EnemySlotButtons`' order then the Bat then the tiles, a tile as big as a card), `GRIDREOPEN` (the same on every open,
+and unchanged by a tab move to SURVIVAL and back), `NOOTHERROW`, shot `sp-screen-grid.png`, `GRIDTIP` (a real hover on
+the first card of row 2: the game's tooltip panel), `GRIDCLICK` (real clicks on that card and on the Leech tile open
+their popups) and `GRIDNAV` (real arrow keys from row 1's first card: Right x7 stops at its end, Down reaches row 2,
+Left x7 stops at its start, Up goes back to row 1). Rows on another tab are switched to before a real drag or typing.
 The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 
@@ -480,7 +494,7 @@ The `tabspike` scenario (VM only) is story 21's spike, run against the shipped t
 anything is deployed), under `dumps\vm.lock`. The driver presses Enter at the startup screen, then opens the
 create-world screen ten times by real clicks on START GAME and Back. On each open it checks `VerticalBox_202`
 against the game's own order read in a `Construct` hook (`SCSNAP`, before core attaches anything): the seven knob
-rows at children 2-8 right after `Overlay_28`, the Other enemies row right after `Overlay_738` (story 16), every game row
+rows at children 2-8 right after `Overlay_28` (story 22: no Other enemies row), every game row
 in its stock order, one widget per row, a new row widget, Enemy Damage empty with the hint 25 (`SCORDER`, `SCSTOCK`,
 `SCONE`, `SCNEW`; `SCTEN` sums the ten). On each of the ten opens it also clicks CONFIGURE, then the Difficulty
 picker's next arrow for real (Hard, Enemy Damage hint 50) and its previous arrow (Normal, 25), then CONFIRM and Back
@@ -623,6 +637,17 @@ With CONFIGURE open (the VM has no pad, so this part is yours):
    keyboard glyphs after a key press.
 5. On WORLD, click **B BACK**: the panel closes and keeps the values; LB/RB do nothing while it is closed; CONFIGURE
    again opens on MATCH.
+
+### Story 22's hand check (a pad, on the host PC)
+
+With CONFIGURE open on ENEMIES:
+
+1. Move onto the first card with the D-pad. **Right** moves along the first row and stops at its seventh item;
+   **Down** reaches the second row; **Left** moves back and stops at its first item; **Up** goes back to the first
+   row, and Up again reaches the tabs.
+2. Press **A** on a card: its popup opens. Close it, then press **A** on the LEECH tile: the Leech's popup opens.
+3. The four tiles read LEECH, INFECTED DOG, INFECTED PLAYER, PLAYABLE ENEMY, each the size of a card, and ENEMIES
+   shows every row without a scrollbar.
 
 ## Tests
 
