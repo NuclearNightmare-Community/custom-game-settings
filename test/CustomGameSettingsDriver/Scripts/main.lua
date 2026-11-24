@@ -2148,6 +2148,21 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         end
         return nil
     end
+    -- A widget's VerticalBoxSlot values (padding, size, alignment: what core keeps across a tab move), as one string.
+    function TB.slotOf(w)
+        local t = {}
+        pcall(function() local p = w.Slot.Padding t[#t + 1] = string.format("pad=%g,%g,%g,%g", p.Left, p.Top, p.Right, p.Bottom) end)
+        pcall(function() local z = w.Slot.Size t[#t + 1] = string.format("size=%s:%g", tostring(z.SizeRule), z.Value) end)
+        pcall(function() t[#t + 1] = "ha=" .. tostring(w.Slot.HorizontalAlignment) end)
+        pcall(function() t[#t + 1] = "va=" .. tostring(w.Slot.VerticalAlignment) end)
+        return #t == 4 and table.concat(t, " ") or nil
+    end
+    -- A game row's slot values while it is in the box, or nil.
+    function TB.slotIn(name)
+        local vb = vbOf()
+        for _, e in ipairs(vb and listOf(vb) or {}) do if e.name == name then return TB.slotOf(e.w) end end
+        return nil
+    end
     function TB.scroll()
         local s = screen()
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
@@ -2221,6 +2236,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             local t, k = {}, 0
             for _, e in ipairs(listOf(vb)) do if e.ours then k = k + 1 else t[#t + 1] = e.name end end
             Z.snap, Z.snaps, Z.snapOurs = t, Z.snaps + 1, k
+            -- Story 21 (TABSLOT): two game rows' slot values as the game sets them, read at the first Construct.
+            if not Z.slot0 then
+                Z.slot0 = {}
+                for _, e in ipairs(listOf(vb)) do if e.name == "Overlay_28" or e.name == "Overlay_738" then Z.slot0[e.name] = TB.slotOf(e.w) end end
+            end
             say("SCSNAP %d game rows, %d of ours at Construct: %s", #t, k, table.concat(t, ","))
         end)
         return after(12), 15 -- CustomGameSettings' preset hooks (and core's poll) settle after the menu's LoadMap
@@ -2401,7 +2421,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     tabIs("E: SURVIVAL", "SURVIVAL", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("SURVIVAL") end)
     shot("screen-tab-survival")
     tabKey("back to ENEMIES", "Q")
-    tabIs("Q: ENEMIES", "ENEMIES", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() end)
+    tabIs("Q: ENEMIES", "ENEMIES", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() Z.slot738 = TB.slotIn("Overlay_738") end)
     tabClick("to WORLD", "WORLD")
     tabIs("click: WORLD", "WORLD", function(okT)
         Z.k4, Z.s4 = TB.cur(), TB.scroll()
@@ -2414,6 +2434,13 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     tabKey("wrap", "E")
     tabIs("E on WORLD: MATCH", "MATCH", function(okT)
         check(okT and TB.cur() == "MATCH", "TABWRAP E on WORLD selects MATCH (%s)", tostring(TB.cur()))
+        -- TABSLOT: Overlay_738 (back on ENEMIES after SURVIVAL) and Overlay_28 (back on MATCH after the other three tabs)
+        -- keep the slot values the game gave them at Construct.
+        local s0 = Z.slot0 or {}
+        local s28 = TB.slotIn("Overlay_28")
+        check(s0["Overlay_28"] ~= nil and s0["Overlay_738"] ~= nil and s28 == s0["Overlay_28"] and Z.slot738 == s0["Overlay_738"],
+            "TABSLOT game rows keep their slot values across tab moves: Overlay_28 %s (at Construct %s), Overlay_738 %s (at Construct %s)",
+            tostring(s28), tostring(s0["Overlay_28"]), tostring(Z.slot738), tostring(s0["Overlay_738"]))
         local st = TB.stash()
         local inStash = {}
         for _, e in ipairs(st and listOf(st) or {}) do inStash[e.name] = true end

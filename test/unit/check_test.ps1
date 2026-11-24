@@ -409,7 +409,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.38.0 (pong 0.38.0 boot=1)'), $menu, (D 'ROW
     # Story 21: the tabs, the hints, the hidden duplicates, the rename, the light dismiss, the tooltip
     (D 'TABS declared 4 tabs takeover=true hints=true'), (DR 'OK SCTABS open 1: MATCH selected, the box holds the bar and MATCH''s rows in order'),
     (DR 'OK TABOPEN CONFIGURE opened on MATCH'), (DR 'OK TABKEY E, E, Q, then a click on WORLD'), (D 'TABS select enemies how=keys'), (D 'TABS select world how=click'),
-    (DR 'OK TABWRAP E on WORLD selects MATCH (MATCH)'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
+    (DR 'OK TABWRAP E on WORLD selects MATCH (MATCH)'), (DR 'OK TABSLOT game rows keep their slot values across tab moves'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
     (DR 'OK TABNIGHTMARE Nightmare on ENEMIES'), (DR 'OK TABPRESET DT7-A selected on WORLD, then MATCH'), (DR 'OK HIDDEN the two rows on no tab'),
     (DR 'OK RENAME the Other enemies button reads ''Playable Enemy'''), (DR 'OK DISMISS a click outside the popup'), (DR 'OK TIP Meek, Stalker'),
     (DR 'OK TABBACK a real click on B BACK'), (D 'HINTS back'), (DR 'OK TABCLOSED E with CONFIGURE closed: no switch (WORLD)'),

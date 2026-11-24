@@ -469,8 +469,9 @@ switch), `TABNIGHTMARE` (Nightmare on ENEMIES: `Overlay_12` collapsed by the gam
 no switch), `DISMISS` (a real click outside the popup), `TIP` (Meek at 150 %, Stalker at Default, no STATUS line),
 `RENAME` (the Playable Enemy button), `TABPRESET` (DT7-A selected on WORLD, then MATCH shows its Difficulty) and, near
 the end, `TABBACK` (a real click on B BACK on WORLD: the panel closed, values kept, `HINTS back`), `TABCLOSED` (E while
-closed: no switch) and `TABREOPEN` (CONFIGURE again: MATCH, scroll at the top); one
-`TABFIT <tab> rows=<px> box=<px>` line per visited tab (soft: MATCH, SURVIVAL and WORLD fit at 720p); shots
+closed: no switch) and `TABREOPEN` (CONFIGURE again: MATCH, scroll at the top), `TABSLOT` (Overlay_28 and Overlay_738 keep the slot
+values read at Construct after tab moves); one
+`TABFIT <tab> rows=<px> box=<px>` line per visited tab (required: MATCH, SURVIVAL and WORLD fit at 720p); shots
 `sp-screen-tab-{match,enemies,survival,world}.png`. Rows on another tab are switched to before a real drag or typing.
 The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
