@@ -2288,6 +2288,16 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         return nil
     end
     function TB.at(r, c) return r and (tostring(r) .. "," .. tostring(c)) or "none" end
+    -- The VerticalBox_202 child (a game row's name, our row's id, "tabs" for the bar) holding keyboard focus, or nil:
+    -- a child of the box is a row the selected tab shows (the others wait in core's collapsed stash).
+    function TB.focusRow()
+        local vb = vbOf()
+        for _, e in ipairs(vb and listOf(vb) or {}) do
+            local w = e.w
+            if w and (try(function() return w:HasFocusedDescendants() end) == true or try(function() return w:HasKeyboardFocus() end) == true) then return e.name end
+        end
+        return nil
+    end
     -- Where keyboard focus is: a grid position ("r,c"), else "none(<the deepest focused widget of the screen>)" or
     -- "none(off screen)" (focus in a core window, the viewport or nowhere).
     function TB.focusWhere()
@@ -2840,12 +2850,39 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     for i = 1, 7 do navKey("Left " .. i, "LEFT") end
     sstep("grid: nav left", function() Z.nav.left = Z.nav.path[#Z.nav.path] end)
     navKey("Up", "UP")
-    sstep("grid: nav up", function()
-        Z.nav.up = Z.nav.path[#Z.nav.path]
+    sstep("grid: nav up", function() Z.nav.up = Z.nav.path[#Z.nav.path] end)
+    -- the grid's outer edges: Up from row 1 reaches the tab bar; Down from row 2's last item (under it: Enemy
+    -- Damage's slider) reaches a row of the ENEMIES tab below the grid, never a hidden widget or one outside the panel
+    local function rowEdge(label, k, field)
+        req("grid: " .. label, function() return "key " .. k end, 0.5)
+        sstep("grid: after " .. label, function()
+            local row = TB.focusRow()
+            Z.nav[field] = row or TB.focusWhere()
+            say("GRIDNAVSTEP %s -> row %s (%s)", label, tostring(row), TB.focusWhere())
+        end)
+    end
+    rowEdge("Up (row 1)", "UP", "edgeUp")
+    sstep("grid: nav focus 2,7", function()
+        local rows = TB.grid() or {}
+        local it = rows[2] and rows[2][#rows[2]]
+        local b = it and (prop(it.w, "Button_48") or prop(it.w, "Btn") or it.w)
+        if b then pcall(function() b:SetKeyboardFocus() end) end
+        return after(0.6), 3
+    end)
+    sstep("grid: nav at 2,7", function() Z.nav.at27 = TB.focusWhere() end)
+    rowEdge("Down (row 2)", "DOWN", "edgeDown")
+    sstep("grid: nav check", function()
         local n = Z.nav
-        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,",
-            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1); start %s; path %s",
-            n.right, n.down, n.left, n.up, n.start, table.concat(n.path, " / "))
+        local below = false
+        local i = 0
+        for name in TB.ROWS.ENEMIES:gmatch("[^,]+") do
+            i = i + 1
+            if i > 1 and name == n.edgeDown then below = true end
+        end
+        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,"
+            and n.edgeUp == "tabs" and n.at27 == "2,7" and below,
+            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1), Up again %s (want the tab bar); Down from %s %s (want an ENEMIES row below the grid); start %s; path %s",
+            n.right, n.down, n.left, n.up, tostring(n.edgeUp), tostring(n.at27), tostring(n.edgeDown), n.start, table.concat(n.path, " / "))
     end)
     -- focus back on the ENEMIES tab (a real click), where story 21's popup steps start from
     tabClick("to ENEMIES (after the grid keys)", "ENEMIES")

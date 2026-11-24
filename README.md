@@ -486,7 +486,8 @@ shots `sp-screen-tab-{match,enemies,survival,world}.png`. Story 22 (the grid): e
 and unchanged by a tab move to SURVIVAL and back), `NOOTHERROW`, shot `sp-screen-grid.png`, `GRIDTIP` (a real hover on
 the first card of row 2: the game's tooltip panel), `GRIDCLICK` (real clicks on that card and on the Leech tile open
 their popups) and `GRIDNAV` (real arrow keys from row 1's first card: Right x7 stops at its end, Down reaches row 2,
-Left x7 stops at its start, Up goes back to row 1). Rows on another tab are switched to before a real drag or typing.
+Left x7 stops at its start, Up goes back to row 1, Up again reaches the tab bar, and Down from row 2's last item
+reaches an ENEMIES row below the grid). Rows on another tab are switched to before a real drag or typing.
 The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 
