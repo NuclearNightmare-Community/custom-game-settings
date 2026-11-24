@@ -495,7 +495,8 @@ return function(X)
     sstep("spike: S5 after", function()
         local s = cs()
         local still = s and try(function() return prop(s, "Create_3"):HasKeyboardFocus() end)
-        local seen, polls = SP.s5poll and SP.s5poll()
+        local seen, polls
+        if SP.s5poll then seen, polls = SP.s5poll() end
         say("SPIKE S5 answer=%s first-seen=%s ms polls=%d (33 ms loop) CONFIRM focus before Down=%s after=%s",
             tostring(seen ~= nil and seen * 1000 <= 100), seen and string.format("%.0f", seen * 1000) or "never", polls or 0,
             tostring(SP.s5before), tostring(still))
