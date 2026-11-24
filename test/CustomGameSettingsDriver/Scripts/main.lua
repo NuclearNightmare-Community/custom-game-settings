@@ -2178,11 +2178,23 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
         local rb = sb and absR(sb)
         local vb = vbOf()
-        local sum = 0
-        for _, e in ipairs(vb and listOf(vb) or {}) do local r = absR(e.w) if r then sum = sum + (r.b - r.t) end end
+        -- story 22: the rows' span from the first one's top to the last one's bottom (the slots' paddings included),
+        -- and every row inside the scroll box's own rectangle (the scroll at its top), not only the sum of the heights
+        local sum, top, bottom = 0, nil, nil
+        for _, e in ipairs(vb and listOf(vb) or {}) do
+            local r = absR(e.w)
+            if r and r.b > r.t then
+                sum = sum + (r.b - r.t)
+                top = top and math.min(top, r.t) or r.t
+                bottom = bottom and math.max(bottom, r.b) or r.b
+            end
+        end
         local box = rb and (rb.b - rb.t) or 0
-        say("TABFIT %s rows=%.0f box=%.0f fits=%s", tab, sum, box, tostring(sum > 0 and sum <= box + 1))
-        return sum > 0 and sum <= box + 1
+        local span = (top and bottom) and (bottom - top) or 0
+        local inside = rb ~= nil and top ~= nil and top >= rb.t - 1 and bottom <= rb.b + 1
+        say("TABSPAN %s sum=%.0f span=%.0f top=%.0f bottom=%.0f box=%.0f..%.0f", tab, sum, span, top or -1, bottom or -1, rb and rb.t or -1, rb and rb.b or -1)
+        say("TABFIT %s rows=%.0f box=%.0f fits=%s", tab, span, box, tostring(span > 0 and inside))
+        return span > 0 and inside
     end
     -- Story 22: the grid core makes in ENEMYSLOTBOX: its rows as lists of { key (a card's enemy key, a tile's
     -- "b-<enemy>"), w (the card or the tile), frame (a tile's SizeBox) }, or nil and why.
@@ -2747,8 +2759,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         local sameSize = rc and rt and math.abs((rc.r - rc.l) - (rt.r - rt.l)) <= 2 and math.abs((rc.b - rc.t) - (rt.b - rt.t)) <= 2
         check(okG and sameSize == true, "GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7: %s; a tile %s px, a card %s px",
             gs, rt and string.format("%.0fx%.0f", rt.r - rt.l, rt.b - rt.t) or "?", rc and string.format("%.0fx%.0f", rc.r - rc.l, rc.b - rc.t) or "?")
-        check(Z.g1 ~= nil and Z.g1 == Z.g3 and Z.g1:sub(1, 5) ~= "none:" and (Z.gridGood or 0) == OPENS,
-            "GRIDREOPEN the same 2 x 7 on each of %d opens (%d good), and the grid unchanged by a tab move to SURVIVAL and back (%s)",
+        check(Z.g1 ~= nil and Z.g1 == Z.g3 and Z.g1:sub(1, 5) ~= "none:" and (Z.gridGood or 0) >= OPENS,
+            "GRIDREOPEN the same 2 x 7 on each of %d opens and this one (%d good), and the grid unchanged by a tab move to SURVIVAL and back (%s)",
             OPENS, Z.gridGood or 0, tostring(Z.g1 == Z.g3))
         check(rowW("other") == nil and TB.rows() == TB.ROWS.ENEMIES,
             "NOOTHERROW no Other enemies row in the box or core's stash; ENEMIES holds %s", (TB.rows()))
@@ -2757,60 +2769,6 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         if not check(Z.row2 ~= nil, "GRIDROW2 row 2 holds a game card (%s)", tostring(Z.row2)) then Z.row2 = "bat" end
     end)
     shot("screen-grid")
-    req("grid: hover away", function() local x, y = pointOf(prop(screen(), "Button_216"), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end)
-    req("grid: hover row 2", function() local x, y = pointOf(POP.card(Z.row2), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end, 2.5)
-    sstep("grid: tip", function()
-        local c = POP.card(Z.row2)
-        local hovered = c and try(function() return prop(c, "Button_48"):IsHovered() end)
-        local t = POP.tip(Z.row2) or {}
-        check(hovered == true and t.class == "W_ToolTip_EnemySelect_C" and type(t.text) == "string" and t.text:find(POP.HINT, 1, true) ~= nil,
-            "GRIDTIP a real hover on %s in row 2: hovered %s, its tooltip %s with our text", tostring(Z.row2), tostring(hovered), tostring(t.class))
-    end)
-    click("grid: row 2 card", function() return POP.card(Z.row2) end)
-    sstep("grid: row 2 popup", function()
-        return function() return POP.isFor(Z.row2) end, 4, "the popup for the row 2 card"
-    end)
-    sstep("grid: row 2 clicked", function() Z.gc1 = POP.isFor(Z.row2) end)
-    req("grid: Escape (card)", function() return "key ESCAPE" end, 1)
-    click("grid: Leech tile", function() return otherW("leech") end)
-    sstep("grid: leech popup", function()
-        return function() return POP.isFor("leech") end, 4, "the Leech's popup from its tile"
-    end)
-    sstep("grid: leech clicked", function()
-        check(Z.gc1 == true and POP.isFor("leech"), "GRIDCLICK real clicks: %s in row 2 opens its popup (%s), the Leech tile opens the Leech's (%s)",
-            tostring(Z.row2), tostring(Z.gc1), tostring(POP.isFor("leech")))
-    end)
-    req("grid: Escape (tile)", function() return "key ESCAPE" end, 1)
-    -- GRIDNAV: focus on row 1's first card, then real arrow keys: Right x7 stops at row 1's end, Down reaches row 2,
-    -- Left x7 stops at row 2's start, Up goes back to row 1.
-    sstep("grid: nav focus", function()
-        local rows = TB.grid() or {}
-        local first = rows[1] and rows[1][1]
-        local b = first and prop(first.w, "Button_48")
-        if b then pcall(function() b:SetKeyboardFocus() end) end
-        return after(0.6), 3
-    end)
-    sstep("grid: nav start", function() Z.nav = { start = TB.at(TB.focusAt()) } end)
-    for i = 1, 7 do req("grid: Right " .. i, function() return "key RIGHT" end, 0.4) end
-    sstep("grid: nav right", function() Z.nav.right = TB.at(TB.focusAt()) end)
-    req("grid: Down", function() return "key DOWN" end, 0.5)
-    sstep("grid: nav down", function() Z.nav.down = TB.at(TB.focusAt()) end)
-    for i = 1, 7 do req("grid: Left " .. i, function() return "key LEFT" end, 0.4) end
-    sstep("grid: nav left", function() Z.nav.left = TB.at(TB.focusAt()) end)
-    req("grid: Up", function() return "key UP" end, 0.5)
-    sstep("grid: nav up", function()
-        Z.nav.up = TB.at(TB.focusAt())
-        local n = Z.nav
-        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,",
-            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1); start %s",
-            n.right, n.down, n.left, n.up, n.start)
-    end)
-    sstep("grid: scroll back", function()
-        local s = screen()
-        local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
-        if sb then pcall(function() sb:ScrollToStart() end) end
-        return after(0.5), 3
-    end)
     sstep("pop: scroll to Meek", function() scrollToW(meek, true) return after(1), 3 end)
     sstep("pop: taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
     -- POPHOVER: a real hover on the Meek card shows the game's enemy panel with our values.
@@ -2918,6 +2876,66 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     waitThen("dismiss check", function() return not POP.isOpen() and POP.focused(btnOf(meek())) end, 3, function()
         check(not POP.isOpen() and POP.focused(btnOf(meek())), "DISMISS a click outside the popup: closed as B (%s), focus on the Meek card (%s)",
             tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
+    end)
+    -- Story 22 (after the Meek popup's first open, whose focus POPFOCUS checks): GRIDTIP, GRIDCLICK, GRIDNAV.
+    tabClick("to ENEMIES (grid)", "ENEMIES")
+    tabIs("click: ENEMIES (grid)", "ENEMIES")
+    req("grid: hover away", function() local x, y = pointOf(prop(screen(), "Button_216"), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end)
+    req("grid: hover row 2", function() local x, y = pointOf(POP.card(Z.row2), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end, 2.5)
+    sstep("grid: tip", function()
+        local c = POP.card(Z.row2)
+        local hovered = c and try(function() return prop(c, "Button_48"):IsHovered() end)
+        local t = POP.tip(Z.row2) or {}
+        check(hovered == true and t.class == "W_ToolTip_EnemySelect_C" and type(t.text) == "string" and t.text:find(POP.HINT, 1, true) ~= nil,
+            "GRIDTIP a real hover on %s in row 2: hovered %s, its tooltip %s with our text", tostring(Z.row2), tostring(hovered), tostring(t.class))
+    end)
+    click("grid: row 2 card", function() return POP.card(Z.row2) end)
+    sstep("grid: row 2 popup", function()
+        return function() return POP.isFor(Z.row2) end, 4, "the popup for the row 2 card"
+    end)
+    sstep("grid: row 2 clicked", function()
+        Z.gc1 = POP.isFor(Z.row2)
+        say("NOTE GRIDFOCUS the row 2 card's popup: Enabled has keyboard focus %s", tostring(POP.focused(POP.get("p-on"))))
+    end)
+    req("grid: Escape (card)", function() return "key ESCAPE" end, 1)
+    click("grid: Leech tile", function() return otherW("leech") end)
+    sstep("grid: leech popup", function()
+        return function() return POP.isFor("leech") end, 4, "the Leech's popup from its tile"
+    end)
+    sstep("grid: leech clicked", function()
+        check(Z.gc1 == true and POP.isFor("leech"), "GRIDCLICK real clicks: %s in row 2 opens its popup (%s), the Leech tile opens the Leech's (%s)",
+            tostring(Z.row2), tostring(Z.gc1), tostring(POP.isFor("leech")))
+    end)
+    req("grid: Escape (tile)", function() return "key ESCAPE" end, 1)
+    -- GRIDNAV: focus on row 1's first card, then real arrow keys: Right x7 stops at row 1's end, Down reaches row 2,
+    -- Left x7 stops at row 2's start, Up goes back to row 1.
+    sstep("grid: nav focus", function()
+        local rows = TB.grid() or {}
+        local first = rows[1] and rows[1][1]
+        local b = first and prop(first.w, "Button_48")
+        if b then pcall(function() b:SetKeyboardFocus() end) end
+        return after(0.6), 3
+    end)
+    sstep("grid: nav start", function() Z.nav = { start = TB.at(TB.focusAt()) } end)
+    for i = 1, 7 do req("grid: Right " .. i, function() return "key RIGHT" end, 0.4) end
+    sstep("grid: nav right", function() Z.nav.right = TB.at(TB.focusAt()) end)
+    req("grid: Down", function() return "key DOWN" end, 0.5)
+    sstep("grid: nav down", function() Z.nav.down = TB.at(TB.focusAt()) end)
+    for i = 1, 7 do req("grid: Left " .. i, function() return "key LEFT" end, 0.4) end
+    sstep("grid: nav left", function() Z.nav.left = TB.at(TB.focusAt()) end)
+    req("grid: Up", function() return "key UP" end, 0.5)
+    sstep("grid: nav up", function()
+        Z.nav.up = TB.at(TB.focusAt())
+        local n = Z.nav
+        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,",
+            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1); start %s",
+            n.right, n.down, n.left, n.up, n.start)
+    end)
+    sstep("grid: scroll back", function()
+        local s = screen()
+        local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
+        if sb then pcall(function() sb:ScrollToStart() end) end
+        return after(0.5), 3
     end)
     -- POPREFUSE: every enemy but Stalker and the Worm switched off through their popups (Lua clicks: the mod's
     -- runOriginal), then Stalker unticked: refused, the note shown; everything put back.

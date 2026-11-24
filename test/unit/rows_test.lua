@@ -474,8 +474,8 @@ do -- story 22: the grid over ENEMYSLOTBOX (2 rows), declared once after the tab
     R:declareTabs(true)
     ok(R:declareGrid(), "declareGrid: true")
     local g = U.gameGrid
-    ok(g and g.id == "grid" and g.host == "createServer" and g.container == "ENEMYSLOTBOX" and g.rows == 2 and g.gap == nil,
-        "game.grid.create{ id = 'grid', host = 'createServer', container = 'ENEMYSLOTBOX', rows = 2 }")
+    ok(g and g.id == "grid" and g.host == "createServer" and g.container == "ENEMYSLOTBOX" and g.rows == 2 and g.gap == 0,
+        "game.grid.create{ id = 'grid', host = 'createServer', container = 'ENEMYSLOTBOX', rows = 2, gap = 0 }")
     eq(count("^GRID declared rows=2 container=ENEMYSLOTBOX$"), 1, "one GRID declared line")
     ok(R:declareGrid(), "declareGrid again: true")
     eq(U.gameGridCreates, 1, "declareGrid again: no second create")

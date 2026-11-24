@@ -49,7 +49,9 @@ M.BOSS = { slugQueen = true, apex = true }
 -- Story 22: the four enemies without a card, one text tile each at the end of the game's card row (two lines where
 -- the name has two words; the game has no image for them), laid out with the cards by core's grid: 2 rows of 7.
 M.TILE_LABEL = { leech = "LEECH", infectedDog = "INFECTED\nDOG", infectedPlayer = "INFECTED\nPLAYER", monster = "PLAYABLE\nENEMY" }
-M.GRID_ID, M.GRID_ROWS = "grid", 2
+-- gap 0: the cards carry their own 10-unit margin, and ENEMIES (the tab bar, the grid and six rows) fits ScrollBox_54's
+-- 404 px at 720p only without the default 4 (VM TABSPAN, story 22: 4 px over with it)
+M.GRID_ID, M.GRID_ROWS, M.GRID_GAP = "grid", 2, 0
 M.ROWS_DECLARED = #M.ORDER -- the knob rows
 
 -- Story 21: the tabs (research "ui-organization-research-2026-11-23.md" section 3: most consequential first). Each group
@@ -354,7 +356,7 @@ function A:declareGrid()
     local U = self.ui
     local ok, err = pcall(function()
         if not (type(U.game) == "table" and type(U.game.grid) == "table") then error("this core has no game grid", 0) end
-        self.gridH = U.game.grid.create{ id = M.GRID_ID, host = M.HOST, container = M.ENEMY_BOX, rows = M.GRID_ROWS }
+        self.gridH = U.game.grid.create{ id = M.GRID_ID, host = M.HOST, container = M.ENEMY_BOX, rows = M.GRID_ROWS, gap = M.GRID_GAP }
     end)
     if not ok then
         self:say("error", "GRID could not be declared: %s; the enemy tiles stay at the end of the card row", tostring(err))
