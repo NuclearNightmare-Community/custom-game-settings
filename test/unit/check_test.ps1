@@ -406,6 +406,13 @@ $screen = @((D 'CONNECT ok Nucleus 0.38.0 (pong 0.38.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK POPLEFT the cards, the game instance and DisableLeeches as found'),
     (DR 'OK POPPARENT Back with the popup open: the screen and the popup closed'),
     (D 'POPUP closed meek (closed parent)'),
+    # Story 21: the tabs, the hints, the hidden duplicates, the rename, the light dismiss, the tooltip
+    (D 'TABS declared 4 tabs takeover=true hints=true'), (DR 'OK SCTABS open 1: MATCH selected, the box holds the bar and MATCH''s rows in order'),
+    (DR 'OK TABOPEN CONFIGURE opened on MATCH'), (DR 'OK TABKEY E, E, Q, then a click on WORLD'), (D 'TABS select enemies how=keys'), (D 'TABS select world how=click'),
+    (DR 'OK TABWRAP E on WORLD selects MATCH (MATCH)'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
+    (DR 'OK TABNIGHTMARE Nightmare on ENEMIES'), (DR 'OK TABPRESET DT7-A selected on WORLD, then MATCH'), (DR 'OK HIDDEN the two rows on no tab'),
+    (DR 'OK RENAME the Other enemies button reads ''Playable Enemy'''), (DR 'OK DISMISS a click outside the popup'), (DR 'OK TIP Meek, Stalker'),
+    (DR 'TABFIT MATCH rows=290 box=404 fits=true'), (DR 'TABFIT SURVIVAL rows=320 box=404 fits=true'), (DR 'TABFIT WORLD rows=230 box=404 fits=true'),
     (DR 'END result=PASS checks=80 failures=0 notshown=0 dead=false'))
 Expect $screen 'screen' 0 'screen: passes as written (no WHITEOUT, no match)' 'All checks passed'
 # Story 16: every POP line is required.

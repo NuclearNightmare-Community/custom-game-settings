@@ -2692,8 +2692,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     keyReq("Enter for the dismiss", "ENTER", 1)
     waitThen("dismiss open", function() return POP.isFor("meek") end, 4, function() end)
     req("click outside the popup", function()
-        local w, c = POP.win()
-        local x, y = pointOf(c or w, 0.04, 0.5)
+        -- the create-world screen fills the viewport and the popup's card sits in its middle: 4 % from its left edge
+        -- is on the popup's backdrop
+        local x, y = pointOf(screen(), 0.04, 0.5)
         if x then return string.format("click %d %d", x, y) end
     end, 1)
     waitThen("dismiss check", function() return not POP.isOpen() and POP.focused(btnOf(meek())) end, 3, function()
@@ -2833,8 +2834,6 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         local _, _, ch = sstate("cold")
         check(d == 3 and ch == "50", "SCEASY the screen on Easy before the select: Diffculty %s, Cold hint %s (want 3, 50)", tostring(d), tostring(ch))
     end)
-    tabClick("to WORLD (preset select)", "WORLD")
-    tabIs("click: WORLD (preset select)", "WORLD")
     plan("Meek's popup for the select", function() return { openFor("meek") } end, 10)
     sstep("sc: select A", function()
         drive("select " .. PREFIX .. "A", function(cs)
@@ -2871,7 +2870,28 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     waitThen("close after the select", function() return not POP.isOpen() end, 5, function()
         check(not POP.isOpen(), "POPCLOSESELECT BACK after the select: the popup closed (%s)", tostring(not POP.isOpen()))
     end)
-    -- Story 21 (TABPRESET): DT7-A (saved on Hard) was selected with WORLD shown; MATCH shows its Difficulty.
+    -- Story 21 (TABPRESET): on WORLD, the screen put on Easy and DT7-A (saved on Hard) selected again, both through the
+    -- game's handlers while MATCH's rows are away; MATCH then shows DT7-A's Difficulty.
+    tabClick("to WORLD (preset select)", "WORLD")
+    tabIs("click: WORLD (preset select)", "WORLD")
+    sstep("tab: Easy and DT7-A on WORLD", function()
+        drive("Difficulty Easy on WORLD (handler)", function(cs)
+            local msb = cs.MultipleSelectBox_6
+            local idx
+            local items = msb.Items
+            for i = 1, math.min(items:GetArrayNum(), 16) do if str(items[i]) == "Easy" then idx = i - 1 end end
+            if not idx then error("no Easy option") end
+            msb:SetSelectedOption(idx)
+            cs[H_DIFF](cs, "Easy", idx)
+        end)
+        drive("select " .. PREFIX .. "A on WORLD", function(cs)
+            local pos
+            for i, n in ipairs(presetNames(cs)) do if n == PREFIX .. "A" then pos = i end end
+            if not pos then error("no preset " .. PREFIX .. "A") end
+            selectAt(cs, pos, PREFIX .. "A")
+        end)
+        return after(1), 3
+    end)
     tabClick("to MATCH (preset shown)", "MATCH")
     tabIs("click: MATCH (preset shown)", "MATCH", function(okT)
         local cs = screen()
@@ -2884,6 +2904,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         drive("delete " .. PREFIX .. "A", function(cs) if not deletePreset(cs, PREFIX .. "A") then error("no preset " .. PREFIX .. "A") end end)
         return after(1), 3
     end)
+    -- the cards' tab first: the popup gives focus back to its card on close (story 21)
+    tabClick("to ENEMIES (Mimic back on)", "ENEMIES")
+    tabIs("click: ENEMIES (Mimic back on)", "ENEMIES")
     plan("Mimic back on", function() return { openFor("mimic"), setOn("mimic", true), escape() } end, 30)
     sstep("pop: left as found", function()
         local bad = {}
