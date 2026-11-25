@@ -30,8 +30,11 @@ M.PATHS = {
     -- Story 7: the Difficulty picker (MultipleSelectBox_6) and the Classified Minimum picker (MultipleSelectBox).
     difficulty = M.CS .. ":BndEvt__CreateServer_MultipleSelectBox_6_K2Node_ComponentBoundEvent_5_OnSelectionChanged__DelegateSignature",
     classified = M.CS .. ":BndEvt__CreateServer_MultipleSelectBox_K2Node_ComponentBoundEvent_16_OnSelectionChanged__DelegateSignature",
+    -- Story 23: CONFIRM WORLD SETTINGS (Create_3, the CONFIGURE panel's way out; the hint bar's BACK runs it too): the
+    -- next CONFIGURE shows MATCH, so the hints go back to MATCH's (opts.onPanelClosed).
+    confirm = M.CS .. ":BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature",
 }
-M.ORDER = { "construct", "select", "save", "update", "delete", "capture", "difficulty", "classified" }
+M.ORDER = { "construct", "select", "save", "update", "delete", "capture", "difficulty", "classified", "confirm" }
 M.PATHS_LIB = "/Script/Engine.Default__BlueprintPathsLibrary"
 M.HOOK_RETRY_MS, M.HOOK_RETRIES = 3000, 3
 M.MAX_DIR = 1024  -- bytes of ProjectSavedDir
@@ -363,6 +366,8 @@ local BODY = {
     -- Story 7: a picker changed Diffculty or Minium Classified (after the handler's body).
     difficulty = function(self, ctx) self:rowsChanged(get(ctx)) end,
     classified = function(self, ctx) self:rowsChanged(get(ctx)) end,
+    -- Story 23: the CONFIGURE panel closed (after the handler's body).
+    confirm = function(self) if self.o.onPanelClosed then self.o.onPanelClosed() end end,
 }
 
 -- Registers the hooks not yet registered; returns how many are still missing. A failed RegisterHook costs a full

@@ -75,10 +75,10 @@ local function boot(opts)
 end
 local function newCore(version)
     local N = F.net()
-    -- Story 16: core 0.39.0's fn (interception and the enemy tooltip), handles, windows over a game screen and wrapped
+    -- Story 16: core 0.41.0's fn (interception and the enemy tooltip), handles, windows over a game screen and wrapped
     -- text. o.noFn: a core without core.fn (and without the two UI features).
     local Fn = F.fn()
-    local core = { name = "Nucleus", version = version or "0.39.0", log = newLog("CustomGameSettings"), net = N, ui = F.ui(),
+    local core = { name = "Nucleus", version = version or "0.41.0", log = newLog("CustomGameSettings"), net = N, ui = F.ui(),
                    fn = Fn, ref = Fn.ref, deref = Fn.deref, free = Fn.free }
     local UI16 = { ["ui.screen.over"] = true, ["ui.text.wrap"] = true, ["fn.intercept"] = true, ["fn.enemyTooltip"] = true }
     core.has = function(name) if UI16[name] then return core.fn ~= nil end return N.has(name) end
@@ -116,11 +116,11 @@ do
     boot()
     eq(#S.connects, 1, "connect called once")
     local c = S.connects[1]
-    ok(c.mod == "CustomGameSettings" and c.need == "0.39.0", "connect{ mod = 'CustomGameSettings', need = '0.39.0' }", tostring(c.mod) .. " " .. tostring(c.need))
+    ok(c.mod == "CustomGameSettings" and c.need == "0.41.0", "connect{ mod = 'CustomGameSettings', need = '0.41.0' }", tostring(c.mod) .. " " .. tostring(c.need))
     eq(#W.printed, 0, "nothing printed during main.lua")
     eq(#W.loadMapHooks, 0, "no hook before connect succeeds")
     -- old core: connect logs the one ERROR line itself; onFail adds nothing and registers nothing.
-    c.onFail("Nucleus 0.3.0 is older than CustomGameSettings needs (0.39.0). Update Nucleus.")
+    c.onFail("Nucleus 0.3.0 is older than CustomGameSettings needs (0.41.0). Update Nucleus.")
     eq(#W.printed, 0, "onFail adds no line (connect logged the cause)")
     eq(#W.loadMapHooks, 0, "onFail: no hook registered")
 end
@@ -134,11 +134,11 @@ end
 -- ---------------------------------------------------------------- ready on the menu, then a hosted match
 do
     boot()
-    local core = newCore("0.39.0")
+    local core = newCore("0.41.0")
     ready(core)
     eq(#W.loadMapHooks, 1, "one LoadMap hook after connect")
     eq(count("^%[CustomGameSettings%] WORLD host=false standalone=true map=NewMainMenu$"), 1, "the menu world evaluated at ready")
-    eq(count("^%[CustomGameSettings%] READY version=0%.4%.0 Nucleus=0%.39%.0 need=0%.39%.0$"), 1, "READY line")
+    eq(count("^%[CustomGameSettings%] READY version=0%.5%.0 Nucleus=0%.41%.0 need=0%.41%.0$"), 1, "READY line")
     local iw, ir
     for i, l in ipairs(W.printed) do if l:find("WORLD", 1, true) then iw = iw or i end if l:find("READY", 1, true) then ir = i end end
     ok(iw and ir and iw < ir, "WORLD for the current world comes before READY")
@@ -198,7 +198,7 @@ do -- main.lua passes core's weak handles and clock into hits: a hosted cold mat
     local now = 1000
     local realClock = os.clock
     os.clock = function() return now end
-    local core = newCore("0.39.0")
+    local core = newCore("0.41.0")
     local refs, us = 0, 0
     local handles = {}
     core.ref = function(o) refs = refs + 1 handles[refs] = o return refs end
@@ -256,35 +256,35 @@ do
     eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.3%.0 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore: one pre-core WARN")
     eq(count("WARN"), 1, "preCore: no other WARN")
     ok(core.log.debugEnabled == true, "debug = true turns DEBUG lines on")
-    eq(count("READY version=0%.4%.0 Nucleus=0%.3%.0 need=0%.3%.0$"), 1, "preCore: READY names need 0.3.0")
+    eq(count("READY version=0%.5%.0 Nucleus=0%.3%.0 need=0%.3%.0$"), 1, "preCore: READY names need 0.3.0")
     W.loadMapHooks[1](nil, W.param(W.menu))
     eq(count("DEBUG WORLD again map=NewMainMenu"), 1, "debug: the repeat is a DEBUG line")
 end
-do -- dev.lua without preCore (what deploy -Test -PreCore writes on core 0.4.x) on core 0.39.0: connects, no pre-core WARN.
+do -- dev.lua without preCore (what deploy -Test -PreCore writes on core 0.4.x) on core 0.41.0: connects, no pre-core WARN.
     boot{ dev = "return { debug = true }" }
-    eq(S.connects[1].need, "0.39.0", "dev.lua without preCore: need 0.39.0")
-    ok(ready(newCore("0.39.0")), "dev.lua without preCore on core 0.39.0: connects")
+    eq(S.connects[1].need, "0.41.0", "dev.lua without preCore: need 0.41.0")
+    ok(ready(newCore("0.41.0")), "dev.lua without preCore on core 0.41.0: connects")
     eq(count("running on"), 0, "dev.lua without preCore: no pre-core WARN")
-    eq(count("READY version=0%.4%.0 Nucleus=0%.39%.0 need=0%.39%.0$"), 1, "dev.lua without preCore: READY need 0.39.0")
+    eq(count("READY version=0%.5%.0 Nucleus=0%.41%.0 need=0%.41%.0$"), 1, "dev.lua without preCore: READY need 0.41.0")
 end
-do -- preCore on core 0.39.0 needs 0.3.0, a minimum 0.39.0 meets (core's rule since 0.5.0): connect accepts (DW-86).
+do -- preCore on core 0.41.0 needs 0.3.0, a minimum 0.41.0 meets (core's rule since 0.5.0): connect accepts (DW-86).
     boot{ dev = "return { debug = true, preCore = true }" }
-    ok(ready(newCore("0.39.0")), "preCore on core 0.39.0: connect accepts")
-    eq(count("ERROR"), 0, "preCore on core 0.39.0: no ERROR line")
-    eq(count("READY version=0%.4%.0 Nucleus=0%.39%.0 need=0%.3%.0$"), 1, "preCore on core 0.39.0: READY names need 0.3.0")
-    eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.39%.0 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore on core 0.39.0: the pre-core WARN")
+    ok(ready(newCore("0.41.0")), "preCore on core 0.41.0: connect accepts")
+    eq(count("ERROR"), 0, "preCore on core 0.41.0: no ERROR line")
+    eq(count("READY version=0%.5%.0 Nucleus=0%.41%.0 need=0%.3%.0$"), 1, "preCore on core 0.41.0: READY names need 0.3.0")
+    eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.41%.0 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore on core 0.41.0: the pre-core WARN")
 end
-do -- normal need 0.39.0 on core 0.3.0: refused with core's line (the old-core scenario).
+do -- normal need 0.41.0 on core 0.3.0: refused with core's line (the old-core scenario).
     boot()
-    ok(not ready(newCore("0.3.0")), "core 0.3.0, need 0.39.0: refused")
-    eq(count("^%[CustomGameSettings%] ERROR Nucleus 0%.3%.0 is older than CustomGameSettings needs %(0%.39%.0%)%. Update Nucleus%. CustomGameSettings will not run%.$"), 1, "old core: core's one line")
+    ok(not ready(newCore("0.3.0")), "core 0.3.0, need 0.41.0: refused")
+    eq(count("^%[CustomGameSettings%] ERROR Nucleus 0%.3%.0 is older than CustomGameSettings needs %(0%.41%.0%)%. Update Nucleus%. CustomGameSettings will not run%.$"), 1, "old core: core's one line")
     eq(ours(), 1, "old core: exactly one line")
     eq(#W.loadMapHooks, 0, "old core: no hook")
 end
 do -- A broken dev.lua: ignored, one WARN after connect, normal need; nothing printed before connect.
     boot{ dev = "return {" }
     eq(#W.printed, 0, "broken dev.lua: nothing before connect")
-    eq(S.connects[1].need, "0.39.0", "broken dev.lua: need 0.39.0")
+    eq(S.connects[1].need, "0.41.0", "broken dev.lua: need 0.41.0")
     ready(newCore())
     eq(count("^%[CustomGameSettings%] WARN dev%.lua could not be read"), 1, "broken dev.lua: one WARN")
     boot{ dev = "return 7" }
@@ -294,7 +294,7 @@ do -- A broken dev.lua: ignored, one WARN after connect, normal need; nothing pr
     ready(newCore())
     eq(count("WARN dev%.lua did not return a table"), 1, "dev.lua can't reach os (empty environment)")
     boot{ dev = "return { preCore = 'yes' }" }
-    eq(S.connects[1].need, "0.39.0", "preCore must be the boolean true")
+    eq(S.connects[1].need, "0.41.0", "preCore must be the boolean true")
 end
 do -- A failed connect with a broken dev.lua stays one line (the dev problem is never printed).
     boot{ dev = "return {" }
@@ -420,7 +420,7 @@ do
     core = newCore()
     core.ui = nil
     ready(core)
-    eq(count("^%[CustomGameSettings%] WARN Nucleus 0%.39%.0 has no ui: the rows are not shown$"), 1, "no ui: one WARN")
+    eq(count("^%[CustomGameSettings%] WARN Nucleus 0%.41%.0 has no ui: the rows are not shown$"), 1, "no ui: one WARN")
     eq(count("READY"), 1, "no ui: still READY")
 
     boot() -- core.ui.row.create raises: one ERROR, READY still
@@ -434,7 +434,7 @@ do
     core = newCore()
     core.fn = nil
     ready(core)
-    eq(count("^%[CustomGameSettings%] WARN Nucleus 0%.39%.0 has no fn%.intercept/fn%.enemyTooltip, ui%.screen%.over, ui%.text%.wrap: the enemy cards stay stock$"), 1, "no core.fn: one WARN")
+    eq(count("^%[CustomGameSettings%] WARN Nucleus 0%.41%.0 has no fn%.intercept/fn%.enemyTooltip, ui%.screen%.over, ui%.text%.wrap: the enemy cards stay stock$"), 1, "no core.fn: one WARN")
     local K2 = F.cards(F.fn())
     core.ui.open(K2.screen)
     eq(count("CARDS opened"), 0, "no core.fn: no CARDS opened line")
@@ -501,9 +501,9 @@ do -- a full core: no net line; the host publishes under mod.json's own id at th
     W.fire(UFF5, W.p(nil))
     local keys = {}
     for _, kv in ipairs(core.net.published) do keys[#keys + 1] = kv[1] .. "=" .. tostring(kv[2]) end
-    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=4000,nuclearnightmare-community.custom-game-settings.compat=4000",
+    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=5000,nuclearnightmare-community.custom-game-settings.compat=5000",
         "publish: ver, compat and the set knob under mod.json's id")
-    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=4000 compat=4000$"), 1, "publish: one NET line")
+    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=5000 compat=5000$"), 1, "publish: one NET line")
 end
 for _, missing in ipairs({ "net.publish", "net.read", "net.presence", "net.compatible", "net.versionsCompatible" }) do
     boot{ dev = 'return { knobs = "enemyDamage=25" }' }
@@ -513,7 +513,7 @@ for _, missing in ipairs({ "net.publish", "net.read", "net.presence", "net.compa
     feats[missing] = nil
     core.has = function(n) return feats[n] == true end
     ready(core)
-    eq(count("^%[CustomGameSettings%] WARN Nucleus 0%.39%.0 has no " .. missing:gsub("%.", "%%.") .. ": survivable grabs only for the host's own player; as a client, inactive$"), 1, "no " .. missing .. ": one line naming it")
+    eq(count("^%[CustomGameSettings%] WARN Nucleus 0%.41%.0 has no " .. missing:gsub("%.", "%%.") .. ": survivable grabs only for the host's own player; as a client, inactive$"), 1, "no " .. missing .. ": one line naming it")
     eq(count("WARN"), 1, "no " .. missing .. ": nothing else")
     W.loadMapHooks[1](nil, W.param(W.match))
     W.fire(UFF5, W.p(nil))
@@ -525,12 +525,12 @@ do -- core without has() at all, or without core.net
     local core = newCore()
     core.has = nil
     ready(core)
-    eq(count("WARN Nucleus 0%.39%.0 has no net%.publish: "), 1, "no core.has: the first feature named")
+    eq(count("WARN Nucleus 0%.41%.0 has no net%.publish: "), 1, "no core.has: the first feature named")
     boot()
     core = newCore()
     core.net = nil
     ready(core)
-    eq(count("WARN Nucleus 0%.39%.0 has no net: "), 1, "no core.net: named")
+    eq(count("WARN Nucleus 0%.41%.0 has no net: "), 1, "no core.net: named")
 end
 do -- the dev core mode on a core without net: the net line is INFO (the pre-core WARN stays the only WARN)
     boot{ dev = "return { preCore = true }" }
@@ -547,7 +547,7 @@ do -- mod.json without a usable id: named once; nothing published (the host spar
         boot{ dev = 'return { knobs = "enemyDamage=25" }', manifest = case[1] }
         local core = newCore()
         ready(core)
-        ok(count("WARN Nucleus 0%.39%.0 has no mod%.json id %(.*" .. case[2]) == 1, "mod.json " .. tostring(case[1]) .. ": one line", table.concat(W.printed, " | "))
+        ok(count("WARN Nucleus 0%.41%.0 has no mod%.json id %(.*" .. case[2]) == 1, "mod.json " .. tostring(case[1]) .. ": one line", table.concat(W.printed, " | "))
         W.loadMapHooks[1](nil, W.param(W.match))
         W.fire(UFF5, W.p(nil))
         eq(#core.net.published, 0, "mod.json " .. tostring(case[1]) .. ": nothing published")
@@ -566,7 +566,7 @@ end
 -- ---------------------------------------------------------------- the constants
 do
     local src = assert(realOpen(MAIN, "r")):read("a")
-    ok(src:find('local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.39.0"', 1, true), "main.lua: ME, CORE, NEED constants")
+    ok(src:find('local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.41.0"', 1, true), "main.lua: ME, CORE, NEED constants")
     ok(not src:find("HasAuthority", 1, true), "main.lua: isHost never from HasAuthority")
     ok(not src:find("LoopAsync", 1, true) and not src:find("ExecuteInGameThread%(") , "main.lua: no LoopAsync / ExecuteInGameThread")
     ok(not src:find("ui%.[%a]+%.[%a]+%(") and not src:find("ui%.place%("), "main.lua: no core.ui call (rows.lua and popup.lua call core.ui)")

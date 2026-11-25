@@ -1581,6 +1581,25 @@ do
         return nil
     end
     function POP.isOpen() return POP.win() ~= nil end
+    -- Story 23: a core widget of the popup's window by tag (id), anywhere in its tree (bounded), or nil.
+    function POP.find(id)
+        local s = POP.win()
+        local t = s and prop(s, "WidgetTree")
+        local root = t and prop(t, "RootWidget")
+        if not root then return nil end
+        local want = POP.TAG .. id
+        local stack, seen = { root }, 0
+        while #stack > 0 and seen < 2048 do
+            local w = table.remove(stack)
+            seen = seen + 1
+            if POP.ctag(w) == want then return w end
+            local n = try(function() return w:GetChildrenCount() end) or 0
+            for i = n - 1, 0, -1 do local c = try(function() return w:GetChildAt(i) end) if valid(c) then stack[#stack + 1] = c end end
+        end
+        return nil
+    end
+    -- The popup's way back: story 23's hint bar's B BACK (the window then has no BACK of its own), else core's BACK.
+    function POP.backW() return POP.find("#hint:p-hints:back") or POP.el("#close:enemy") end
     function POP.el(id) local _, c = POP.win() return POP.child(c, id) end
     local ROW_OF = { ["p-on"] = "p-r-on", ["p-on-t"] = "p-r-on", ["p-dmg"] = "p-r-dmg", ["p-dmg-t"] = "p-r-dmg", ["p-kill"] = "p-r-kill", ["p-kill-t"] = "p-r-kill" }
     -- An element of the popup: on its canvas, or inside one of its rows.
@@ -2219,7 +2238,13 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             local row = {}
             for j = 0, (hb and nchild(hb) or 0) - 1 do
                 local c = child(hb, j)
-                local it = { w = c }
+                local it = {}
+                -- story 23: each item sits in core's marker overlay (NucleusGridMark_*), its dot box the second child
+                if c and classOf(c) == "Overlay" and nameOf(c):find("^" .. CORE_NAME .. "GridMark_") then
+                    it.mark, it.dot = c, child(c, 1)
+                    c = child(c, 0)
+                end
+                it.w = c
                 if c and classOf(c) == "SizeBox" then
                     local t = child(c, 0)
                     local tag = t and tagOf(t)
@@ -2978,7 +3003,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     waitThen("enter check", function() return POP.isFor("meek") end, 4, function()
         check(POP.isFor("meek") and POP.available("meek") == Z.av, "POPCLOSE Enter on the focused card opens Meek's popup again (no toggle: Available %s)", tostring(POP.available("meek")))
     end)
-    click("BACK", function() return POP.el("#close:enemy") end)
+    click("BACK", function() return POP.backW() end)
     waitThen("back check", function() return not POP.isOpen() and POP.focused(btnOf(meek())) end, 3, function()
         check(not POP.isOpen() and POP.focused(btnOf(meek())), "POPCLOSE BACK: the popup closed (%s), focus on the Meek card (%s)", tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
     end)
@@ -3015,7 +3040,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         Z.gc1 = POP.isFor(Z.row2)
         say("NOTE GRIDFOCUS the row 2 card's popup: Enabled has keyboard focus %s", tostring(POP.focused(POP.get("p-on"))))
     end)
-    click("grid: BACK (card)", function() return POP.el("#close:enemy") end)
+    click("grid: BACK (card)", function() return POP.backW() end)
     sstep("grid: card popup closed", function() return function() return not POP.isOpen() end, 4, "the row 2 card's popup closed" end)
     click("grid: Leech tile", function() return otherW("leech") end)
     sstep("grid: leech popup", function()
@@ -3025,7 +3050,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         check(Z.gc1 == true and POP.isFor("leech"), "GRIDCLICK real clicks: %s in row 2 opens its popup (%s), the Leech tile opens the Leech's (%s)",
             tostring(Z.row2), tostring(Z.gc1), tostring(POP.isFor("leech")))
     end)
-    click("grid: BACK (tile)", function() return POP.el("#close:enemy") end)
+    click("grid: BACK (tile)", function() return POP.backW() end)
     sstep("grid: tile popup closed", function() return function() return not POP.isOpen() end, 4, "the Leech's popup closed" end)
     sstep("grid: scroll back", function()
         local s = screen()
@@ -3197,7 +3222,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     sstep("pop: focus after the select", function()
         say("NOTE POPFOCUSSELECT after the select: Enabled has keyboard focus %s", tostring(POP.focused(POP.get("p-on"))))
     end)
-    click("BACK after the select", function() return POP.el("#close:enemy") end)
+    click("BACK after the select", function() return POP.backW() end)
     waitThen("close after the select", function() return not POP.isOpen() end, 5, function()
         check(not POP.isOpen(), "POPCLOSESELECT BACK after the select: the popup closed (%s)", tostring(not POP.isOpen()))
     end)
@@ -3281,6 +3306,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         check(eb == "" and eh == "25" and cb == "" and ch == "100", "SCREOPEN a new open starts Default on Normal: Enemy Damage box '%s' hint %s, Cold box '%s' hint %s (want empty 25, empty 100)",
             tostring(eb), tostring(eh), tostring(cb), tostring(ch))
     end)
+    -- Story 23: the custom-value dots, the badges, Y and X, the hints per tab (marks.lua, next to this file).
+    do
+        local marksFn, marksErr = loadfile(scriptDir .. "\\marks.lua")
+        if not marksFn then check(false, "MARKS marks.lua: %s", tostring(marksErr)) else
+            marksFn()({ say = say, check = check, sstep = sstep, after = after, request = request, req = req, click = click, shot = shot,
+                screen = screen, rootOf = rootOf, findIn = findIn, prop = prop, try = try, str = str, valid = valid, notDefault = notDefault,
+                pointOf = pointOf, POP = POP, TB = TB, Z = Z, sstate = sstate, typeInto = typeInto, tabClick = tabClick, tabIs = tabIs,
+                configure = configure, rowW = rowW, otherW = otherW, sliderW = sliderW, drive = drive, presetNames = presetNames,
+                selectAt = selectAt, deletePreset = deletePreset, PREFIX = PREFIX, H = { TEXT = H_TEXT, SAVE = H_SAVE } })
+        end
+    end
     plan("Meek's popup after the reopen", function()
         return { { run = function() end, wait = function() return POP.taken("meek") end }, openFor("meek") }
     end, 15)
@@ -3379,7 +3415,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     local function sigClose(key)
         sstep("sig: popup close " .. key, function()
             if not POP.isOpen() then return end
-            local x, y = pointOf(POP.el("#close:enemy"), 0.5, 0.5)
+            local x, y = pointOf(POP.backW(), 0.5, 0.5)
             if not x then error("no BACK button on " .. key .. "'s popup") end
             return request(string.format("click %d %d", x, y)), 20, "BACK"
         end)

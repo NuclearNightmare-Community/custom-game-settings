@@ -11,6 +11,9 @@
 -- (presets' onRows: an open, a preset select, a picker change). Holds no UObject: the card that opened it goes to core
 -- as returnTo (core keeps a weak handle); the game's description is kept as a string while the popup is open and never
 -- logged (its length only). Every callback runs under pcall with one log line per failure.
+-- Story 23 (core 0.37.0's row markers): the Damage and Insta-kill rows are marker rows: a dot while dmg.<enemy> is set
+-- or kill.<enemy> ticked; Y on the focused row or a click on its dot resets it to Default (nil) through the model. The
+-- Enabled row has none (it is the game's state). A hint bar in the window: Y RESET ROW, with core's B BACK.
 local knobs = require("knobs")
 local rows = require("rows")
 local cards = require("cards")
@@ -23,6 +26,8 @@ M.LABEL_W = 180     -- the labels' minimum width, so the controls line up
 M.ENABLED_TEXT, M.DAMAGE_TEXT = "Enabled", "Damage"
 M.REFUSED = "At least one enemy besides the Worm must stay enabled."
 M.RETRY_MS = 100    -- a window class still cold inside a callback: one more try on the next frame
+M.HINTS_ID = "p-hints"
+M.HINTS = { { key = "y", label = "RESET ROW" } } -- story 23 (B BACK is core's, at the right)
 
 local DMG = knobs.BY_KEY["dmg.meek"] -- every dmg.* slider has the same range and step (knobs.lua)
 M.MIN, M.MAX, M.STEP = DMG.min, DMG.max, DMG.step
@@ -73,12 +78,14 @@ function A:declare()
         el.onText = label("p-on-t", M.ENABLED_TEXT, el.onRow)
         el.on = U.checkbox.create{ id = "p-on", checked = false, place = { row = el.onRow },
             onChange = function(_, c) self:guard("enabled", self.enabledChanged, self, c == true) end }
-        el.dmgRow = U.row.create{ id = "p-r-dmg", place = at() }
+        el.dmgRow = U.row.create{ id = "p-r-dmg", place = at(), marker = true,
+            onReset = function(_, how) self:guard("damage reset", self.resetRow, self, "dmg", how) end }
         el.dmgText = label("p-dmg-t", M.DAMAGE_TEXT, el.dmgRow)
         el.dmg = U.slider.create{ id = "p-dmg", min = M.MIN, max = M.MAX, step = M.STEP, value = nil, defaultValue = 100,
             hint = rows.hint("dmg.meek", 100), place = { row = el.dmgRow },
             onChange = function(_, v) self:guard("damage", self.changed, self, "dmg", v) end }
-        el.killRow = U.row.create{ id = "p-r-kill", place = at() }
+        el.killRow = U.row.create{ id = "p-r-kill", place = at(), marker = true,
+            onReset = function(_, how) self:guard("insta-kill reset", self.resetRow, self, "kill", how) end }
         el.killText = label("p-kill-t", rows.KILL_TEXT, el.killRow)
         el.kill = U.checkbox.create{ id = "p-kill", checked = false, place = { row = el.killRow },
             onChange = function(_, c) self:guard("insta-kill", self.changed, self, "kill", c == true and 1 or nil) end }
@@ -86,6 +93,9 @@ function A:declare()
         U.text.setVisible(el.note, false)
     end)
     if not ok then self:say("error", "POPUP its elements could not be declared: %s", tostring(err)) return false end
+    -- story 23: the hint bar (a failure leaves the popup without hints; Y and B still work)
+    local okH, errH = pcall(function() el.hints = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, place = { screen = win } } end)
+    if not okH then self:say("error", "POPUP its hint bar could not be declared: %s", tostring(errH)) end
     self:say("info", "POPUP declared")
     return true
 end
@@ -124,6 +134,31 @@ function A:fillModel(diff, cm)
     end
     if el.killRow then set(self, "insta-kill row", U.row.setVisible, el.killRow, M.hasKill(key)) end
     if el.kill and M.hasKill(key) then set(self, "insta-kill", U.checkbox.set, el.kill, rowsM["kill." .. key] == 1) end
+    self:fillMarks()
+end
+
+-- Story 23: the Damage and Insta-kill rows' dots show the model (custom: set, or ticked).
+function A:fillMarks()
+    local el, key = self.el, self.key
+    if not (el and key) then return end
+    local U, rowsM = self.ui, self.o.model.rows
+    if el.dmgRow then set(self, "damage dot", U.row.setMarker, el.dmgRow, rows.isCustom(rowsM, "dmg." .. key)) end
+    if el.killRow then set(self, "insta-kill dot", U.row.setMarker, el.killRow, M.hasKill(key) and rows.isCustom(rowsM, "kill." .. key)) end
+end
+
+-- Story 23: Y on the Damage ("dmg") or Insta-kill ("kill") row, or a click on its dot: that value back to Default (nil)
+-- through rows.lua's onChange (its ROWS change line), the control showing Default, the dots and the cards following.
+function A:resetRow(what, how)
+    local key, el = self.key, self.el
+    if not (key and el) then return end
+    if what == "kill" and not M.hasKill(key) then return end
+    local mk = (what == "kill" and "kill." or "dmg.") .. key
+    self:say("info", "POPUP reset %s how=%s", mk, tostring(how))
+    if self.o.model.rows[mk] ~= nil then self.o.rowsA:onChange(mk, nil) end
+    if what == "kill" then set(self, "insta-kill", self.ui.checkbox.set, el.kill, false)
+    else set(self, "damage", self.ui.slider.set, el.dmg, nil) end
+    self:fillMarks()
+    self:notify()
 end
 
 -- Re-fills every element for key (the heading, the description, the tooltips, the boxes and the slider).
@@ -228,6 +263,7 @@ function A:changed(what, v)
     local mk = (what == "kill" and "kill." or "dmg.") .. key
     if what == "kill" and not M.hasKill(key) then return end
     self.o.rowsA:onChange(mk, v)
+    self:fillMarks() -- story 23
     self:notify()
 end
 

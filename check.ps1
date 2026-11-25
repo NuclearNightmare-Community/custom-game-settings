@@ -97,6 +97,11 @@
                     Story 22 (the enemy grid): exactly one "GRID declared rows=2 container=ENEMYSLOTBOX" and no GRID
                     ERROR; GRIDOPENS (2 rows of 7 on every open), GRIDOPEN, GRIDREOPEN, NOOTHERROW, GRIDTIP, GRIDCLICK,
                     GRIDNAV; TABFIT ENEMIES fits=true (required, as MATCH, SURVIVAL and WORLD).
+                    Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
+                    MARKCARD, MARKTILE, MARKBADGE, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
+                    MARKPRESET, MARKLEFT; "ROWS change enemyDamage=default", "ROWS reset enemyDamage how=click", "ROWS
+                    reset cold how=keys", "POPUP reset dmg.meek how=keys", exactly one "TABS reset enemies n=2",
+                    "HINTS tab enemies items=4", and no "WARN MARKS" line.
   Story 8 (the epic's success checks):
     spread          Normal, Damage Spread 20: at least 200 Meek HIT lines (kind hit, or survivable on the real-attack route:
                     rolled is the roll either way), every one scaled=25; their rolled values have mean 25 +- 1, sample
@@ -412,6 +417,28 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true\s*$"
     "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true\s*$"
     "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true\s*$"
+    # Story 23: the custom-value dots, the badges, Y and X, the hints per tab (the driver's marks.lua).
+    "\[$D\] OK MARKROW "
+    "\[$D\] OK MARKCLICK "
+    "\[$D\] OK MARKY "
+    "\[$D\] OK MARKCARD "
+    "\[$D\] OK MARKTILE "
+    "\[$D\] OK MARKBADGE "
+    "\[$D\] OK TABRESET "
+    "\[$D\] OK TABCOUNT "
+    "\[$D\] OK TABCANCEL "
+    "\[$D\] OK TABRESET0 "
+    "\[$D\] OK HINTTAB "
+    "\[$D\] OK POPMARK "
+    "\[$D\] OK MARKPRESET "
+    "\[$D\] OK MARKLEFT "
+    "\[$C\] ROWS change enemyDamage=default rows=\S*\s*$"
+    "\[$C\] ROWS reset enemyDamage how=click\s*$"
+    "\[$C\] ROWS reset cold how=keys\s*$"
+    "\[$C\] POPUP reset dmg\.meek how=keys\s*$"
+    "#1|\[$C\] TABS reset enemies n=2\s*$"
+    "\[$C\] HINTS tab enemies items=4\s*$"
+    "!\[$C\] WARN MARKS "
 ) })
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
