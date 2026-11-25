@@ -2083,6 +2083,19 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         req(label .. " enter", function() return "key ENTER" end)
     end
     local function shot(label) sstep("sc: shot " .. label, function() return request("shot " .. label), 30, "screenshot " .. label end) end
+    -- UI design system story 3 (Nucleus 0.41.0): a UI audit request for Custom Game Settings' elements on the open
+    -- create-world screen (core.ui reads the shared variable on the screen's tick and logs AUDIT <label> ... lines with
+    -- Custom Game Settings' tag). Report only: check.ps1 doesn't judge them (story 5 makes the audit pass).
+    local auditSeq = 0
+    local function auditReq(label)
+        sstep("sc: audit " .. label, function()
+            auditSeq = auditSeq + 1
+            local v = string.format("%d %s %s", auditSeq, label, "CustomGameSettings")
+            say("AUDITREQ %s", v)
+            ModRef:SetSharedVariable("nucleus.ui.audit", v)
+            return after(1.5), 6, "audit " .. label
+        end)
+    end
     local function fmtv(x) return x == nil and "nil" or string.format("%g", x) end
     local function near(a, b) return a ~= nil and b ~= nil and math.abs(a - b) < 0.01 end
     -- The game's preset names (selector items 2..n; item 1 is "None").
@@ -2586,12 +2599,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         TB.fit("MATCH")
     end)
     shot("screen-tab-match")
+    auditReq("cw-match")
     tabKey("to ENEMIES", "E")
     tabIs("E: ENEMIES", "ENEMIES", function() Z.k1, Z.s1 = TB.cur(), TB.scroll() TB.fit("ENEMIES") Z.g1 = TB.gridSig() end)
     shot("screen-tab-enemies")
+    auditReq("cw-enemies")
     tabKey("to SURVIVAL", "E")
     tabIs("E: SURVIVAL", "SURVIVAL", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("SURVIVAL") end)
     shot("screen-tab-survival")
+    auditReq("cw-survival")
     tabKey("back to ENEMIES", "Q")
     tabIs("Q: ENEMIES", "ENEMIES", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() Z.slot738 = TB.slotIn("Overlay_738") Z.g3 = TB.gridSig() end)
     tabClick("to WORLD", "WORLD")
@@ -2603,6 +2619,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         TB.fit("WORLD")
     end)
     shot("screen-tab-world")
+    auditReq("cw-world")
     tabKey("wrap", "E")
     tabIs("E on WORLD: MATCH", "MATCH", function(okT)
         check(okT and TB.cur() == "MATCH", "TABWRAP E on WORLD selects MATCH (%s)", tostring(TB.cur()))
@@ -3298,6 +3315,16 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         check(okT and TB.cur() == "MATCH" and TB.scroll() == 0, "TABREOPEN CONFIGURE again on the same screen: MATCH selected (%s), the box holds MATCH's rows, the scroll at the top (%s)",
             tostring(TB.cur()), tostring(TB.scroll()))
     end)
+    -- UI design system story 3 (CW 1): a real Escape on the open CONFIGURE panel runs the hint bar's back (core's native
+    -- preprocessor counts Escape; the rows' back is CONFIRM): the panel closes, the screen stays (CWESC); then CONFIGURE
+    -- again for the final CONFIRM and Back.
+    req("CW escape", function() return "key ESCAPE" end, 1.5)
+    sstep("tab: escape check", function()
+        local s = screen()
+        local v = s and try(function() return prop(s, "Overlay_0"):GetVisibility() end)
+        check(s ~= nil and (v == 1 or v == 2), "CWESC a real Escape on CONFIGURE: the panel closed through the hint bar's back (Overlay_0 %s), the screen open", tostring(v))
+    end)
+    configure("after escape")
     confirmBack("final")
     openOnce(OPENS + 2)
     sstep("sc: reopen check", function()

@@ -400,6 +400,7 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "#1|\[$C\] HINTS back\s*$"
     "\[$D\] OK TABCLOSED "
     "\[$D\] OK TABREOPEN "
+    "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
     "\[$D\] OK TABSLOT "
     # Story 22: the cards and the four enemy tiles as core's grid (2 rows of 7), no Other enemies row.
     "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX\s*$"
