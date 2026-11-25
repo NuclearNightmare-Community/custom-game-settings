@@ -397,9 +397,10 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK DISMISS "
     "\[$D\] OK TIP "
     "\[$D\] OK TABBACK "
-    "#1|\[$C\] HINTS back\s*$"
+    "#2|\[$C\] HINTS back\s*$"   # TABBACK's click and (UI design system story 3) CWESC's Escape
     "\[$D\] OK TABCLOSED "
     "\[$D\] OK TABREOPEN "
+    "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
     "\[$D\] OK TABSLOT "
     # Story 22: the cards and the four enemy tiles as core's grid (2 rows of 7), no Other enemies row.
     "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX\s*$"

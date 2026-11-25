@@ -413,7 +413,8 @@ $screen = @((D 'CONNECT ok Nucleus 0.41.0 (pong 0.41.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK TABNIGHTMARE Nightmare on ENEMIES'), (DR 'OK TABPRESET DT7-A selected on WORLD, then MATCH'), (DR 'OK HIDDEN the two rows on no tab'),
     (DR 'OK RENAME the Playable Enemy tile reads ''PLAYABLE / ENEMY'''), (DR 'OK DISMISS a click outside the popup'), (DR 'OK TIP Meek, Stalker'),
     (DR 'OK TABBACK a real click on B BACK'), (D 'HINTS back'), (DR 'OK TABCLOSED E with CONFIGURE closed: no switch (WORLD)'),
-    (DR 'OK TABREOPEN CONFIGURE again on the same screen'),
+    (DR 'OK TABREOPEN CONFIGURE again on the same screen'), (D 'HINTS back'),
+    (DR 'OK CWESC a real Escape on CONFIGURE: the panel closed through the hint bar''s back (Overlay_0 1), the screen open'), # UI design system story 3
     # Story 22: the grid
     (D 'GRID declared rows=2 container=ENEMYSLOTBOX'), (DR 'OK GRIDOPENS the cards and the tiles as 2 rows of 7 on 10 of 10 opens'),
     (DR 'OK GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7'), (DR 'OK GRIDREOPEN the same 2 x 7 on each of 10 opens'),
