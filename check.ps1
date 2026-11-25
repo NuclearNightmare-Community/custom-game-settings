@@ -585,14 +585,15 @@ if ($Scenario -eq 'presets' -and -not $presetsNotShown) {
 }
 
 # Story 7: Enemy Damage's model lines in order: the dragged value (the driver's SCDRAG), 57, 200 (999 clamped), Default,
-# then 17 and 40 (the preset part).
+# then 17 and 40 (the preset part). Story 23's marks part (after the reopen) adds its own lines after these six.
 if ($Scenario -eq 'screen' -and -not $screenNotShown) {
     $drag = @($lines | Where-Object { $_ -match "\[$D\] OK SCDRAG value=(\d+) " } | ForEach-Object { $null = $_ -match "\[$D\] OK SCDRAG value=(\d+) "; $Matches[1] })
     $seq = @($lines | Where-Object { $_ -match "\[$C\] ROWS change enemyDamage=(\S+) " } | ForEach-Object { $null = $_ -match "\[$C\] ROWS change enemyDamage=(\S+) "; $Matches[1] })
     if (-not $drag.Count) { Fail 'the driver''s OK SCDRAG line (the dragged value)' }
     else {
         $want = @($drag[0], '57', '200', 'default', '17', '40')
-        if (($seq -join ',') -eq ($want -join ',')) { Pass "ROWS change enemyDamage in order: $($seq -join ', ')" }
+        $head = @($seq | Select-Object -First $want.Count)
+        if (($head -join ',') -eq ($want -join ',')) { Pass "ROWS change enemyDamage in order: $($seq -join ', ')" }
         else { Fail "ROWS change enemyDamage in order: got $($seq -join ', '), want $($want -join ', ')" }
     }
     # The select of DT7-A (saved on Hard, selected with the screen on Easy): the next ROWS follow line is Hard's.

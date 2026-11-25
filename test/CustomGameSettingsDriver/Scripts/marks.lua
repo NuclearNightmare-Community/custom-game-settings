@@ -73,6 +73,9 @@ return function(X)
             if POP.ctag(w) == want then return w end
             local n = try(function() return w:GetChildrenCount() end) or 0
             for i = n - 1, 0, -1 do local c = try(function() return w:GetChildAt(i) end) if X.valid(c) then stack[#stack + 1] = c end end
+            -- a core row (a UserWidget: no GetChildAt) holds its children in its HBox
+            local hb = n == 0 and prop(w, "HBox") or nil
+            if hb then stack[#stack + 1] = hb end
         end
         return nil
     end
