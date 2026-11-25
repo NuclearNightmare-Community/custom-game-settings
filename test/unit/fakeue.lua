@@ -275,6 +275,9 @@ end
 -- setVisible, the controls' setVisible / setTooltip, and screen.open / isOpen / close / watch (U.windows by id; open
 -- needs U.gameOpen, as core needs the createServer screen open, and records each open's options in U.opens; U.fails
 -- ["screen.open"] can be a string, the error's text). Elements on a window (place = { screen = ... }) are allowed.
+-- Story 23: row.create's marker / onReset with row.setMarker / marker (U.reset(id, how) is Y or a click on a shown dot),
+-- game.tabs.setBadge (U.badges by tab), the game tabs' onReset (U.tabReset(tab) is RESET TAB), game.grid.setMarker /
+-- marker (U.gridMarks by position), hints.set (U.hintSets: every items list set, per bar id), hints.create on a window.
 function F.ui()
     local U = { rows = {}, sliders = {}, texts = {}, boxes = {}, buttons = {}, order = {}, calls = {}, watchers = {}, fails = {},
                 placed = {}, windows = {}, opens = {}, screenWatchers = {}, gameOpen = true }
@@ -297,13 +300,30 @@ function F.ui()
             assert(type(o.id) == "string" and o.place and ((o.like and o.place.host == "createServer") or (not o.like and onScreen(o))),
                 "row.create: id, like and place on createServer, or place on a window")
             assert(U.rows[o.id] == nil, "row.create: one declare per id")
-            local h = { kind = "row", id = o.id, opts = o, place = o.place, visible = true }
+            assert(o.marker == nil or type(o.marker) == "boolean", "row.create: marker is a boolean")
+            assert(o.onReset == nil or (type(o.onReset) == "function" and o.marker == true), "row.create: onReset needs marker")
+            local h = { kind = "row", id = o.id, opts = o, place = o.place, visible = true, marker = o.marker == true, dot = false, onReset = o.onReset }
             U.rows[o.id] = h
             U.order[#U.order + 1] = o.id
             return h
         end,
         setVisible = function(h, v) call("row.setVisible") assert(type(v) == "boolean", "row.setVisible: a boolean") h.visible = v end,
+        setMarker = function(h, v)
+            call("row.setMarker")
+            assert(h.marker, "row.setMarker: a row made without marker")
+            assert(type(v) == "boolean", "row.setMarker: a boolean")
+            h.dot = v
+        end,
+        marker = function(h) call("row.marker") assert(h.marker, "row.marker: a row made without marker") return h.dot end,
     }
+    -- Y on a row or a click on its dot: onReset(h, how) when its dot shows and it has onReset (core 59).
+    function U.reset(id, how)
+        local h = U.rows[id]
+        if not (h and h.marker and h.dot and h.onReset) then return false end
+        h.onReset(h, how or "keys")
+        return true
+    end
+    U.badges, U.gridMarks, U.hintSets = {}, {}, {}
     U.slider = {
         create = function(o)
             call("slider.create", o)
@@ -397,9 +417,18 @@ function F.ui()
                 call("game.tabs.create", o)
                 assert(type(o.id) == "string" and o.host == "createServer" and type(o.container) == "string" and type(o.groups) == "table"
                     and type(o.onSelect) == "function", "game.tabs.create: id, host, container, groups, onSelect")
+                assert(o.onReset == nil or type(o.onReset) == "function", "game.tabs.create: onReset a function")
                 U.gameTabs = o
                 U.gameTabsCreates = (U.gameTabsCreates or 0) + 1
-                return { kind = "gametabs", id = o.id }
+                U.badges = {} -- core: a create again builds the tabs from tabs (no badges)
+                U.gameTabsH = U.gameTabsH or { kind = "gametabs", id = o.id }
+                return U.gameTabsH
+            end,
+            setBadge = function(h, tab, text)
+                call("game.tabs.setBadge")
+                assert(h and h.kind == "gametabs", "game.tabs.setBadge: a game tab bar handle")
+                assert(type(tab) == "string" and (text == nil or type(text) == "string"), "game.tabs.setBadge: tab, text or nil")
+                U.badges[tab] = text
             end,
         },
         -- Story 22: core.ui.game.grid (the options kept as given)
@@ -412,16 +441,30 @@ function F.ui()
                 U.gameGridCreates = (U.gameGridCreates or 0) + 1
                 return { kind = "gamegrid", id = o.id }
             end,
+            setMarker = function(h, pos, on)
+                call("game.grid.setMarker")
+                assert(h and h.kind == "gamegrid" and U.gameGrid and U.gameGrid.marker == true, "game.grid.setMarker: a grid made with marker")
+                assert(math.type(pos) == "integer" and pos >= 1 and pos <= 64 and type(on) == "boolean", "game.grid.setMarker: pos 1..64, a boolean")
+                U.gridMarks[pos] = on
+            end,
         },
     }
     -- Story 21: core.ui.hints (a hint bar in a game container)
     U.hints = {
         create = function(o)
             call("hints.create", o)
-            assert(type(o.id) == "string" and type(o.back) == "function" and type(o.place) == "table" and o.place.container ~= nil,
-                "hints.create: id, back, place = { host, container, at }")
-            U.hintBar = o
+            local onWindow = type(o.place) == "table" and o.place.screen ~= nil and o.back == nil -- story 23: the popup's
+            assert(type(o.id) == "string" and (onWindow or (type(o.back) == "function" and type(o.place) == "table" and o.place.container ~= nil)),
+                "hints.create: id, back, place = { host, container, at } (or place = { screen } on a window)")
+            if onWindow then U.windowHints = o else U.hintBar = o end
             return { kind = "hints", id = o.id }
+        end,
+        set = function(h, items)
+            call("hints.set")
+            assert(h and h.kind == "hints" and type(items) == "table", "hints.set: a hint bar handle, items")
+            U.hintSets[h.id] = U.hintSets[h.id] or {}
+            table.insert(U.hintSets[h.id], items)
+            U.hintItems = items
         end,
     }
     function U.input(id, v)

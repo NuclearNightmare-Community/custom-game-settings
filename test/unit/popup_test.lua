@@ -284,4 +284,49 @@ do -- elements that fail to declare: one ERROR, nothing thrown
     ok(count("^WARN POPUP heading could not be set") == 1, "a failing set: one WARN")
 end
 
+do -- story 23: the Damage and Insta-kill rows are marker rows (Enabled has none), a hint bar Y RESET ROW, Y resets
+    setup()
+    R:declareTabs(true)
+    R:declareGrid()
+    click(2) -- Meek (EnemyType 2)
+    ok(row("p-r-dmg").marker == true and type(row("p-r-dmg").onReset) == "function", "Damage: a marker row with onReset")
+    ok(row("p-r-kill").marker == true and type(row("p-r-kill").onReset) == "function", "Insta-kill: a marker row with onReset")
+    ok(row("p-r-on").marker == false and row("p-r-on").onReset == nil, "Enabled: no marker (the game's state)")
+    local hb = U.windowHints
+    ok(hb and hb.id == "p-hints" and hb.place.screen == U.windows.enemy.handle and hb.back == nil, "the hint bar on the popup's window (core's B BACK)")
+    eq(hb and (hb.items[1].key .. " " .. hb.items[1].label), "y RESET ROW", "the hint bar: Y RESET ROW")
+    eq(#hb.items, 1, "the hint bar: one item (B BACK is core's)")
+    ok(not row("p-r-dmg").dot and not row("p-r-kill").dot, "nothing custom: no dot")
+    U.input("p-dmg", 150)
+    ok(row("p-r-dmg").dot, "Damage 150: its dot")
+    ok(U.gridMarks[3] == true, "Damage 150: Meek's card dot (the grid, rows.lua)")
+    eq(tipOf(2).text, "Damage 150%\nClick for options", "Damage 150: the card's tooltip follows")
+    U.click("p-kill")
+    ok(row("p-r-kill").dot and P.rows["kill.meek"] == 1, "Insta-kill ticked: its dot")
+    -- POPMARK: Y on the focused Damage row
+    ok(U.reset("p-r-dmg", "keys"), "Y on the Damage row reaches onReset")
+    eq(P.rows["dmg.meek"], nil, "POPMARK: dmg.meek back to Default")
+    eq(U.sliders["p-dmg"].value, nil, "POPMARK: the slider shows Default")
+    ok(not row("p-r-dmg").dot, "POPMARK: the Damage dot gone")
+    ok(U.gridMarks[3] == true, "Insta-kill still ticked: Meek's card keeps its dot")
+    eq(count("^ROWS change dmg%.meek=default "), 1, "POPMARK: one ROWS change dmg.meek=default line")
+    eq(count("^POPUP reset dmg%.meek how=keys$"), 1, "POPMARK: one POPUP reset line")
+    U.reset("p-r-kill", "click")
+    ok(P.rows["kill.meek"] == nil and U.boxes["p-kill"].checked == false and not row("p-r-kill").dot, "a click on the Insta-kill dot: unticked, no dot")
+    ok(not U.gridMarks[3], "nothing custom: Meek's card dot gone")
+    eq(tipOf(2).text, cards.CLICK_HINT, "nothing custom: the card's tooltip is Click for options again")
+    -- another enemy: the dots show its own state
+    R:onChange("dmg.worm", 200)
+    U.screen.close(U.windows.enemy.handle, "close")
+    click(7) -- Worm
+    ok(row("p-r-dmg").dot and not row("p-r-kill").dot, "Worm (custom 200, no Insta-kill box): Damage dot only")
+    U.reset("p-r-kill", "keys") -- the row is hidden for the Worm; core would not run it (no dot), nothing changes here
+    eq(P.rows["dmg.worm"], 200, "Worm: no Insta-kill reset touches its damage")
+    -- a preset select refreshes the open popup's dots
+    P.rows = {}
+    Pop:sync(2, 2)
+    ok(not row("p-r-dmg").dot, "a preset select (sync): the dots follow the model")
+    eq(count("^ERROR"), 0, "no ERROR")
+end
+
 H.done()

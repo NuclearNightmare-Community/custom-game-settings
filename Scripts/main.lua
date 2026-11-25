@@ -15,8 +15,11 @@
 -- the CONFIGURE rows in four tabs with a key-hint bar (rows.lua), the popup closes on a click outside it (popup.lua).
 -- Story 22 (core 0.39.0: core.ui.game.grid): the enemy cards and the four enemies without a card (text tiles, no
 -- longer an Other enemies row) as 2 rows of 7 in the game's card row (rows.lua).
-local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.39.0"
-local VERSION = "0.4.0"
+-- Story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker): dots on what differs from Default
+-- (knob rows, enemy cards and tiles, the popup's Damage and Insta-kill rows, "•" after ENEMIES and SURVIVAL), Y to
+-- reset a row and X to reset a tab, hints per tab (rows.lua, popup.lua).
+local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.41.0"
+local VERSION = "0.5.0"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI
 local UI_CORE = "0.4.0" -- the first core with the UI (the dev core mode's WARN names it)
 
@@ -125,7 +128,9 @@ local function start(core)
                                if R then guarded("ROWS sync", R.sync, R, diff, cm) end
                                if Pop then guarded("POPUP sync", Pop.sync, Pop, diff, cm) end
                                if Cd then guarded("CARDS tooltips", Cd.refreshTips, Cd) end
-                           end }
+                           end,
+                           -- story 23: the CONFIGURE panel closed: the next one shows MATCH, so its hints
+                           onPanelClosed = function() if R then guarded("HINTS panel", R.panelClosed, R) end end }
     if not dev.preCore then
         local okU, ui = pcall(function() return core.ui end)
         if not okU or type(ui) ~= "table" then
@@ -162,6 +167,8 @@ local function start(core)
                               if R then R:setTakeover(Cd ~= nil and Cd:installed()) end
                           end,
                           onClosed = function() if Cd then Cd:closed() end end,
+                          -- story 23: a reset changed the model: the cards' tooltips (the tiles' are rows.lua's own)
+                          onModel = function() if Cd then guarded("CARDS tooltips", Cd.refreshTips, Cd) end end,
                           screen = function() return Cd and Cd:screen() or nil end }
             Pop = popup.new{ ui = ui, cards = Cd, rowsA = R, model = P, say = say, warnOnce = warnOnce, onChanged = changed,
                              ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil,

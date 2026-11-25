@@ -97,6 +97,11 @@
                     Story 22 (the enemy grid): exactly one "GRID declared rows=2 container=ENEMYSLOTBOX" and no GRID
                     ERROR; GRIDOPENS (2 rows of 7 on every open), GRIDOPEN, GRIDREOPEN, NOOTHERROW, GRIDTIP, GRIDCLICK,
                     GRIDNAV; TABFIT ENEMIES fits=true (required, as MATCH, SURVIVAL and WORLD).
+                    Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
+                    MARKCARD, MARKTILE, MARKBADGE, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
+                    MARKPRESET, MARKLEFT; "ROWS change enemyDamage=default", "ROWS reset enemyDamage how=click", "ROWS
+                    reset cold how=keys", "POPUP reset dmg.meek how=keys", exactly one "TABS reset enemies n=2",
+                    "HINTS tab enemies items=4", and no "WARN MARKS" line.
   Story 8 (the epic's success checks):
     spread          Normal, Damage Spread 20: at least 200 Meek HIT lines (kind hit, or survivable on the real-attack route:
                     rolled is the roll either way), every one scaled=25; their rolled values have mean 25 +- 1, sample
@@ -412,6 +417,28 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true\s*$"
     "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true\s*$"
     "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true\s*$"
+    # Story 23: the custom-value dots, the badges, Y and X, the hints per tab (the driver's marks.lua).
+    "\[$D\] OK MARKROW "
+    "\[$D\] OK MARKCLICK "
+    "\[$D\] OK MARKY "
+    "\[$D\] OK MARKCARD "
+    "\[$D\] OK MARKTILE "
+    "\[$D\] OK MARKBADGE "
+    "\[$D\] OK TABRESET "
+    "\[$D\] OK TABCOUNT "
+    "\[$D\] OK TABCANCEL "
+    "\[$D\] OK TABRESET0 "
+    "\[$D\] OK HINTTAB "
+    "\[$D\] OK POPMARK "
+    "\[$D\] OK MARKPRESET "
+    "\[$D\] OK MARKLEFT "
+    "\[$C\] ROWS change enemyDamage=default rows=\S*\s*$"
+    "\[$C\] ROWS reset enemyDamage how=click\s*$"
+    "\[$C\] ROWS reset cold how=keys\s*$"
+    "\[$C\] POPUP reset dmg\.meek how=keys\s*$"
+    "#1|\[$C\] TABS reset enemies n=2\s*$"
+    "\[$C\] HINTS tab enemies items=4\s*$"
+    "!\[$C\] WARN MARKS "
 ) })
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
@@ -558,14 +585,15 @@ if ($Scenario -eq 'presets' -and -not $presetsNotShown) {
 }
 
 # Story 7: Enemy Damage's model lines in order: the dragged value (the driver's SCDRAG), 57, 200 (999 clamped), Default,
-# then 17 and 40 (the preset part).
+# then 17 and 40 (the preset part). Story 23's marks part (after the reopen) adds its own lines after these six.
 if ($Scenario -eq 'screen' -and -not $screenNotShown) {
     $drag = @($lines | Where-Object { $_ -match "\[$D\] OK SCDRAG value=(\d+) " } | ForEach-Object { $null = $_ -match "\[$D\] OK SCDRAG value=(\d+) "; $Matches[1] })
     $seq = @($lines | Where-Object { $_ -match "\[$C\] ROWS change enemyDamage=(\S+) " } | ForEach-Object { $null = $_ -match "\[$C\] ROWS change enemyDamage=(\S+) "; $Matches[1] })
     if (-not $drag.Count) { Fail 'the driver''s OK SCDRAG line (the dragged value)' }
     else {
         $want = @($drag[0], '57', '200', 'default', '17', '40')
-        if (($seq -join ',') -eq ($want -join ',')) { Pass "ROWS change enemyDamage in order: $($seq -join ', ')" }
+        $head = @($seq | Select-Object -First $want.Count)
+        if (($head -join ',') -eq ($want -join ',')) { Pass "ROWS change enemyDamage in order: $($seq -join ', ')" }
         else { Fail "ROWS change enemyDamage in order: got $($seq -join ', '), want $($want -join ', ')" }
     }
     # The select of DT7-A (saved on Hard, selected with the screen on Easy): the next ROWS follow line is Hard's.

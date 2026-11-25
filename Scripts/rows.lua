@@ -15,6 +15,13 @@
 --     Playable Enemy?" kept out of every tab while the card takeover is installed (the popup's Enabled box does their
 --     job), and a key-hint bar (A SELECT, LB/RB TABS, B BACK) at the end of VerticalBox_1; BACK runs CONFIRM WORLD
 --     SETTINGS' own handler (the panel's way out: the game's B and Escape do nothing on this screen, story 21's spike).
+--   * story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker; core 0.37.0's row markers): a dot
+--     marks what differs from Default: a knob row's (left of its label), an enemy card's or tile's (top-right; the
+--     grid's position i is cards.CARDS[i], then cards.OTHER), and "•" after ENEMIES and SURVIVAL (refreshMarks, after
+--     every model change). Y on a focused knob row or a click on its dot resets that row (resetRow); X on ENEMIES or
+--     SURVIVAL opens core's confirm and RESET TAB resets that tab's keys (resetTab, TAB_KEYS). The game's own values
+--     (MATCH, WORLD, Enabled, Difficulty) are never reset. The hint bar follows the tab: ENEMIES and SURVIVAL show
+--     A SELECT, Y RESET ROW, X RESET TAB, LB/RB TABS; MATCH and WORLD A SELECT, LB/RB TABS (B BACK always).
 -- The presets model (presets.lua, model.rows) is the only truth: a slider's onChange writes it (and the popup's, a
 -- ticked box being "kill.<row>" = 1, an unticked one Default), refresh() pushes it back into the sliders (after an
 -- open or a preset select), follow(diff, cm) moves every Default slider (and its hint)
@@ -84,6 +91,9 @@ function M.layout(takeover)
 end
 -- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs.
 M.HINTS = { { key = "a", label = "SELECT" }, { key = "lbrb", label = "TABS" } }
+-- Story 23: the tabs with custom values to reset (Y on a row, X on the tab) show these instead.
+M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", label = "RESET ROW" }, { key = "x", label = "RESET TAB" },
+                  { key = "lbrb", label = "TABS" } }
 M.BACK_FN = "BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature"
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
@@ -158,6 +168,36 @@ for _, r in ipairs(knobs.KILL_ROWS) do
     end
 end
 
+-- ---------------------------------------------------------------- story 23: custom values, dots, tab reset
+-- The keys each tab's X resets (and its badge rolls up). MATCH and WORLD hold only the game's own rows: none.
+M.TAB_KEYS = {
+    enemies = { "enemyDamage", "spread" },
+    survival = { "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" },
+}
+for _, r in ipairs(knobs.ROWS) do table.insert(M.TAB_KEYS.enemies, "dmg." .. r) end
+for _, r in ipairs(knobs.KILL_ROWS) do table.insert(M.TAB_KEYS.enemies, "kill." .. r) end
+M.BADGE = "\u{2022}" -- "•" after the tab's label (the game font draws it, core story 59)
+M.BADGE_TABS = { "enemies", "survival" }
+-- The enemy grid's positions (core.ui.game.grid: the game's cards in their order, then the four tiles in creation
+-- order): position i -> the enemy key.
+M.GRID_KEYS = {}
+for _, k in ipairs(cards.CARDS) do M.GRID_KEYS[#M.GRID_KEYS + 1] = k end
+for _, k in ipairs(cards.OTHER) do M.GRID_KEYS[#M.GRID_KEYS + 1] = k end
+
+-- Whether a model value is custom (differs from Default): a kill box only when ticked (1), anything else when set.
+function M.isCustom(rowsM, key)
+    local v = type(rowsM) == "table" and rowsM[key] or nil
+    if key:sub(1, 5) == "kill." then return v == 1 end
+    return type(v) == "number" and v == v
+end
+-- Whether a tab shows the badge: any of its keys custom.
+function M.tabCustom(rowsM, tab)
+    for _, k in ipairs(M.TAB_KEYS[tab] or {}) do if M.isCustom(rowsM, k) then return true end end
+    return false
+end
+-- The hint items for a tab.
+function M.hintsFor(tab) return M.TAB_KEYS[tab] and M.HINTS_RESET or M.HINTS end
+
 -- An index 0..3, or nil.
 local function index(v)
     if math.type(v) == "integer" then return (v >= 0 and v <= 3) and v or nil end
@@ -208,10 +248,13 @@ A.__index = A
 -- warnOnce(key, fmt, ...), levels (screen -> diff, cm; presets.levels), onOther(key) (story 16: one of the four
 -- enemies without a card was clicked, story 22: its tile; opens the popup),
 -- onOpened(screen) (story 16: after each opened, for the cards), screen() (story 21: the live create-world screen or
--- nil, valid during the call; BACK's handler runs on it).
+-- nil, valid during the call; BACK's handler runs on it), onModel() (story 23: after a reset changed the model, for
+-- the cards' tooltips and the popup).
 function M.new(opts)
     return setmetatable({ o = opts, ui = opts.ui, model = opts.model, rowH = {}, sliderH = {}, otherH = {}, otherTip = {},
-                          declared = false, diff = nil, cm = nil }, A)
+                          declared = false, diff = nil, cm = nil,
+                          -- story 23: what each dot, card dot and badge shows now (nil: not set yet), the hint bar's tab
+                          markRow = {}, markCard = {}, badge = {}, hintsTab = nil }, A)
 end
 
 function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
@@ -227,6 +270,7 @@ function A:onChange(key, v)
     end)
     if not ok then self:say("error", "ROWS %s change failed: %s; not written", key, tostring(err)) return end
     self:say("info", "ROWS change %s=%s rows=%s", key, v == nil and "default" or num(v), knobs.encode(self.model.rows))
+    self:refreshMarks() -- story 23: every dot, card dot and badge follows the model
 end
 
 -- Declares the seven knob rows and sliders once per Lua state (core rebuilds them on every open), then story 22's four
@@ -240,8 +284,10 @@ function A:declare()
     for _, key in ipairs(M.ORDER) do
         local k = knobs.BY_KEY[key]
         local ok, err = pcall(function()
+            -- story 23: a marker row; Y on it or a click on its dot resets it
             local rh = U.row.create{ id = "r-" .. key, like = M.LIKE, label = M.LABELS[key], help = M.HELP[key],
-                                     place = intent(M.KNOB_AFTER) }
+                                     place = intent(M.KNOB_AFTER), marker = true,
+                                     onReset = function(_, how) self:resetRow(key, how) end }
             self.rowH[key] = rh
             self.sliderH[key] = U.slider.create{ id = "s-" .. key, min = k.min, max = k.max, step = k.step,
                 value = self.model.rows[key], defaultValue = defs[key], hint = M.hint(key, defs[key]),
@@ -312,8 +358,13 @@ end
 local function tabsCreate(self, takeover)
     self.tabsH = self.ui.game.tabs.create{ id = M.TAB_ID, host = M.HOST, container = M.BOX, tabs = M.TABS,
         groups = self:groups(takeover), fallback = M.FALLBACK, selected = M.FIRST,
-        onSelect = function(id, how) self:say("info", "TABS select %s how=%s", tostring(id), tostring(how)) end }
+        onSelect = function(id, how)
+            self:say("info", "TABS select %s how=%s", tostring(id), tostring(how))
+            self:setHints(id) -- story 23: the hints follow the tab
+        end,
+        onReset = function(_, tab) self:resetTab(tab) end } -- story 23: X on the tab, then RESET TAB
     self.takeover = takeover
+    self.badge = {} -- story 23: a create again starts the tabs without badges; refreshMarks sets them again
 end
 
 -- Story 21: the tab bar over the CONFIGURE rows and the key-hint bar, declared once per Lua state after the rows.
@@ -334,7 +385,9 @@ function A:declareTabs(takeover)
                                       place = { host = M.HOST, container = M.HINT_BOX, at = "end" } }
     end)
     if not okH then self:say("error", "HINTS could not be declared: %s", tostring(errH)) end
+    if okH then self.hintsTab, self.hintsItems = M.FIRST, M.HINTS end
     self:say("info", "TABS declared %d tabs takeover=%s hints=%s", #M.TABS, tostring(self.takeover), tostring(okH))
+    self:refreshMarks()
     return okH
 end
 
@@ -344,7 +397,7 @@ function A:setTakeover(on)
     on = on == true
     if not self.tabsH or on == self.takeover then return end
     local ok, err = pcall(tabsCreate, self, on)
-    if ok then self:say("info", "TABS takeover=%s", tostring(on))
+    if ok then self:say("info", "TABS takeover=%s", tostring(on)) self:refreshMarks()
     else self.o.warnOnce("rows-tabs-takeover", "TABS the tabs could not follow the card takeover: %s", tostring(err)) end
 end
 
@@ -357,13 +410,15 @@ function A:declareGrid()
     local U = self.ui
     local ok, err = pcall(function()
         if not (type(U.game) == "table" and type(U.game.grid) == "table") then error("this core has no game grid", 0) end
-        self.gridH = U.game.grid.create{ id = M.GRID_ID, host = M.HOST, container = M.ENEMY_BOX, rows = M.GRID_ROWS, gap = M.GRID_GAP }
+        self.gridH = U.game.grid.create{ id = M.GRID_ID, host = M.HOST, container = M.ENEMY_BOX, rows = M.GRID_ROWS, gap = M.GRID_GAP,
+                                         marker = true } -- story 23: the cards' and tiles' dots
     end)
     if not ok then
         self:say("error", "GRID could not be declared: %s; the enemy tiles stay at the end of the card row", tostring(err))
         return false
     end
     self:say("info", "GRID declared rows=%d container=%s", M.GRID_ROWS, M.ENEMY_BOX)
+    self:refreshMarks()
     return true
 end
 
@@ -376,6 +431,100 @@ function A:back()
         s[M.BACK_FN](s)
     end)
     if ok then self:say("info", "HINTS back") else self.o.warnOnce("rows-back", "HINTS BACK failed: %s", tostring(err)) end
+end
+
+-- ---------------------------------------------------------------- story 23: dots, badges, hints, reset
+
+-- The hint bar shows tab's items (only a change of the items is set). Never raises.
+function A:setHints(tab)
+    if not self.hintsH then return end
+    local items = M.hintsFor(tab)
+    if items == self.hintsItems then self.hintsTab = tab return end
+    local ok, err = pcall(self.ui.hints.set, self.hintsH, items)
+    if ok then
+        self.hintsTab, self.hintsItems = tab, items
+        self:say("info", "HINTS tab %s items=%d", tostring(tab), #items)
+    else self.o.warnOnce("rows-hints-set", "HINTS could not follow the tab: %s", tostring(err)) end
+end
+
+-- CONFIRM WORLD SETTINGS closed the panel (its handler ran, from the game's button or BACK): the next CONFIGURE shows
+-- MATCH (core 60), so the hints are MATCH's already.
+function A:panelClosed() self:setHints(M.FIRST) end
+
+-- Every dot, card dot and badge shows the model's state (only a change is set; one MARKS line per change).
+function A:refreshMarks()
+    local U, rowsM = self.ui, self.model.rows
+    local changed = false
+    for _, key in ipairs(M.ORDER) do
+        local rh = self.rowH[key]
+        local on = M.isCustom(rowsM, key)
+        if rh and self.markRow[key] ~= on then
+            local ok, err = pcall(U.row.setMarker, rh, on)
+            if ok then self.markRow[key] = on changed = true
+            else self.o.warnOnce("rows-mark-" .. key, "MARKS %s's dot could not be set: %s", key, tostring(err)) end
+        end
+    end
+    if self.gridH and type(U.game) == "table" and type(U.game.grid) == "table" then
+        for pos, ek in ipairs(M.GRID_KEYS) do
+            local on = cards.custom(rowsM, ek)
+            if self.markCard[pos] ~= on then
+                local ok, err = pcall(U.game.grid.setMarker, self.gridH, pos, on)
+                if ok then self.markCard[pos] = on changed = true
+                else self.o.warnOnce("rows-mark-card", "MARKS the enemy dots could not be set: %s", tostring(err)) end
+            end
+        end
+    end
+    if self.tabsH then
+        for _, tab in ipairs(M.BADGE_TABS) do
+            local on = M.tabCustom(rowsM, tab)
+            if self.badge[tab] ~= on then
+                local ok, err = pcall(U.game.tabs.setBadge, self.tabsH, tab, on and M.BADGE or nil)
+                if ok then self.badge[tab] = on changed = true
+                else self.o.warnOnce("rows-badge-" .. tab, "MARKS the %s badge could not be set: %s", tab, tostring(err)) end
+            end
+        end
+    end
+    if changed then
+        local r, c = {}, {}
+        for _, key in ipairs(M.ORDER) do if self.markRow[key] then r[#r + 1] = key end end
+        for pos, ek in ipairs(M.GRID_KEYS) do if self.markCard[pos] then c[#c + 1] = ek end end
+        self:say("info", "MARKS rows=%s cards=%s enemies=%s survival=%s", #r > 0 and table.concat(r, ",") or "-",
+            #c > 0 and table.concat(c, ",") or "-", self.badge.enemies and "1" or "0", self.badge.survival and "1" or "0")
+    end
+end
+
+-- After a reset changed the model: the slider shows Default, the tiles' tooltips, and the caller's cards and popup.
+function A:afterReset()
+    self:refresh()
+    self:refreshOther()
+    self:refreshMarks()
+    if self.o.onModel then
+        local ok, err = pcall(self.o.onModel)
+        if not ok then self:say("error", "ROWS refresh after a reset failed: %s", tostring(err)) end
+    end
+end
+
+-- Y on a knob row or a click on its dot: that knob back to Default (through the model, as a slider change).
+function A:resetRow(key, how)
+    if not M.IS_KNOB[key] then return end
+    self:say("info", "ROWS reset %s how=%s", key, tostring(how))
+    if self.model.rows[key] ~= nil then self:onChange(key, nil) end
+    self:afterReset()
+end
+
+-- RESET TAB in core's confirm: every key of the tab back to Default (MATCH, WORLD: nothing).
+function A:resetTab(tab)
+    local keys = M.TAB_KEYS[tab]
+    if not keys then self:say("info", "TABS reset %s n=0 (no keys)", tostring(tab)) return end
+    local n = 0
+    for _, key in ipairs(keys) do
+        if self.model.rows[key] ~= nil then
+            self:onChange(key, nil)
+            n = n + 1
+        end
+    end
+    self:say("info", "TABS reset %s n=%d", tab, n)
+    self:afterReset()
 end
 
 -- Every slider shows the model's value (nil: Default).
@@ -414,12 +563,17 @@ function A:sync(diff, cm)
     self:refresh()
     self:follow(diff, cm)
     self:refreshOther()
+    self:refreshMarks() -- story 23
 end
 
 -- The game.watch callback's opened: every Default slider follows the screen's Difficulty and Classified Minimum.
 function A:opened(screen)
     local diff, cm = self.o.levels(screen)
     self:follow(diff, cm)
+    -- story 23: an open shows MATCH (core 60): its hints; the dots as the model says
+    self.hintsItems = nil
+    self:setHints(M.FIRST)
+    self:refreshMarks()
 end
 
 -- Watches the create-world screen (once per Lua state): each opened runs opened(screen) under pcall, then story 16's

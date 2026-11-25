@@ -2,6 +2,32 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] - 0.5.0
+
+Not released yet.
+
+### Added
+
+- Story 23: custom-value dots and reset on the create-world screen (core 0.41.0's `core.ui.game.tabs` `onReset` and
+  `core.ui.game.grid` `marker`, core 0.37.0's row markers).
+  - A dot left of each knob row's label while its value isn't Default; **Y** on the focused row or a click on the dot
+    resets it to Default.
+  - A dot at an enemy card's or tile's top-right corner while that enemy's Damage or Insta-kill is custom (it only
+    marks: the card's click still opens the popup).
+  - In the popup, the Damage and Insta-kill rows show a dot and reset with Y or a click on the dot; a hint bar
+    `Y RESET ROW` with B BACK (it replaces the window's own BACK button).
+  - `•` after ENEMIES and SURVIVAL while anything on them is custom; **X** on either opens core's confirm and RESET TAB
+    sets every value of that tab back to Default. MATCH and WORLD (the game's own rows) never change.
+  - The key hints follow the tab: ENEMIES and SURVIVAL add `Y RESET ROW` and `X RESET TAB`; every open and every
+    CONFIGURE shows MATCH's (a post-hook on CONFIRM WORLD SETTINGS' handler).
+  - Log lines `ROWS reset`, `POPUP reset`, `TABS reset`, `MARKS`, `HINTS tab`.
+- Story 23's driver: `marks.lua` (the `MARK*`, `TAB*`, `HINTTAB` and `POPMARK` checks); the grid reader sees through
+  core's marker overlays; the popup closes with its hint bar's B BACK.
+
+### Changed
+
+- Needs Nucleus `^0.41.0`.
+
 ## [Unreleased] - 0.4.0
 
 Not released yet.

@@ -264,6 +264,14 @@ next to the game's enemy cards:
   rows=<what a capture would encode>`), and every change from outside (an open: all Default; a preset select) is
   pushed back into the sliders. Save, update and the session capture read the model as before; a slider change
   never writes the sidecar.
+- **Custom-value dots** (story 23, core 0.41.0): a knob row whose value differs from Default shows a dot (`#e8b84a`)
+  left of its label. **Y** (a pad's Y, or the Y key) on a focused row, or a click on its dot, resets that row to
+  Default: the value goes back to Default through the model (`ROWS reset <key> how=keys|click`, then `ROWS change
+  <key>=default`), the slider shows Default and the dot goes. An enemy card or tile shows a dot at its top-right
+  corner while that enemy's Damage or Insta-kill is custom (core's `core.ui.game.grid` marker; the grid's position i
+  is the i-th card in the game's order, then the four tiles); a card's dot only marks: a click on the card opens its
+  popup, where its values reset. The dots follow every change, a reset, an open, a preset select and a picker change
+  (`MARKS rows=<keys> cards=<enemies> enemies=0|1 survival=0|1` when something changed).
 - **How:** `Scripts/rows.lua` declares the rows, sliders and tiles once per Lua state at ready (`ROWS declared 7`),
   then the tabs and the grid (`GRID declared rows=2 container=ENEMYSLOTBOX`), through `core.ui.row`, `core.ui.slider`,
   `core.ui.button`, `core.ui.game.tabs` and `core.ui.game.grid`, and watches the screen with
@@ -302,6 +310,16 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
   stay. (The game's B and Escape do nothing on this screen; story 21's spike.)
 - **Log lines:** `TABS declared 4 tabs takeover=true hints=true` once, `TABS select <tab> how=click|keys` per switch,
   `TABS takeover=<bool>` if the card takeover changes at an open, `HINTS back` per BACK click.
+- **Badges and tab reset** (story 23): ENEMIES shows `•` after its name while Enemy Damage, Damage Spread or any
+  enemy's Damage or Insta-kill is custom; SURVIVAL while any of its five knobs is. MATCH and WORLD hold only the game's
+  own rows and never show it. **X** (a pad's X, or the X key) on ENEMIES or SURVIVAL opens core's confirm, "RESET EVERY
+  <TAB> SETTING TO DEFAULT?" with the number of custom values the tab shows (its row dots and card dots); RESET TAB sets
+  every value of that tab back to Default (`TABS reset <tab> n=<count>`); CANCEL, B, Escape or a click outside closes
+  it with nothing changed. With nothing custom X opens nothing. The game's own values (MATCH, WORLD, Enabled,
+  Difficulty) are never reset.
+- **Hints per tab** (story 23): ENEMIES and SURVIVAL show `A SELECT`, `Y RESET ROW`, `X RESET TAB`, `LB/RB TABS`;
+  MATCH and WORLD `A SELECT`, `LB/RB TABS`; `B BACK` always (`HINTS tab <tab> items=<n>` when they change). Every open
+  and every CONFIGURE (CONFIRM WORLD SETTINGS closing the panel, the hook on its handler) shows MATCH's.
 
 ## Enemy popup (story 16)
 
@@ -322,7 +340,9 @@ live in one popup:
   player's language when the popup opens; never copied into the mod or its log); **Enabled** (cards, the Leech and
   the Playable Enemy); **Damage** (0-500 %, step 5, empty = 100: the old row's slider, key `dmg.<enemy>`, same tooltip);
   **Insta-kill** (story 14's box, key `kill.<enemy>`, only for the Meek, Mimic, Psycho, Husk, Watcher, Stalker, Slug
-  Queen and Apex Predator); BACK. Keys and gamepad: Up / Down between lines, Left / Right step the slider, Accept
+  Queen and Apex Predator); story 23: the Damage and Insta-kill rows show a dot while custom, and **Y** on the focused
+  row or a click on its dot resets it to Default (`POPUP reset dmg.<enemy>|kill.<enemy> how=...`); Enabled has none (it
+  is the game's state); a hint bar `Y RESET ROW` with B BACK at the bottom. Keys and gamepad: Up / Down between lines, Left / Right step the slider, Accept
   ticks a box, Escape or B closes it, and so does a click outside it (story 21; a number box in edit keeps its value),
   and focus goes back to the card that opened it (from an enemy tile, to the screen: core's API gives no widget for a core button).
 - **Enabled is the game's own state:** for a card, the card's own click event runs (through `core.fn.runOriginal`):
@@ -488,6 +508,17 @@ the first card of row 2: the game's tooltip panel), `GRIDCLICK` (real clicks on 
 their popups) and `GRIDNAV` (real arrow keys from row 1's first card: Right x7 stops at its end, Down reaches row 2,
 Left x7 stops at its start, Up goes back to row 1, Up again reaches the tab bar, and Down from row 2's last item
 reaches an ENEMIES row below the grid). Rows on another tab are switched to before a real drag or typing.
+Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, ENEMIES •),
+`MARKCLICK` (a real click on that dot: Default), `MARKCARD` (Meek 150 % in its popup: Meek's card dot), `POPMARK` (a
+real Y on the popup's focused Damage row: Default, its dot and the card's dot gone), `MARKTILE` (Leech 50 %: the
+Leech tile's dot), `MARKBADGE`, shot `sp-screen-marks.png` (ENEMIES with a row dot, a card dot and `ENEMIES •`),
+`TABRESET` (a real X with Enemy Damage 40 and Meek 150 %: "2 CUSTOM VALUES IN THIS TAB GO BACK TO DEFAULT.", a real
+click on RESET TAB), `TABCOUNT` (Cold 50 on SURVIVAL and Enemy Damage 40 on ENEMIES: X on SURVIVAL says 1),
+`TABCANCEL` (a click outside: closed, Cold kept), `MARKY` (a real Y on Cold's focused slider), `TABRESET0` (X on WORLD
+and MATCH: no confirm), `MARKPRESET` (a preset DT7-M saved with Cold 50, selected after Cold was reset: the dot and
+SURVIVAL •), `HINTTAB` (2, 4, 4, 2 items, and MATCH's 2 after CONFIRM WORLD SETTINGS and CONFIGURE again) and
+`MARKLEFT` (every value Default again). Before a Y or X the driver puts keyboard focus on the slider's bar from Lua
+(a focused number box types the key instead). Since story 23 the popup closes with the B BACK of its hint bar.
 The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 
@@ -638,6 +669,19 @@ With CONFIGURE open (the VM has no pad, so this part is yours):
    keyboard glyphs after a key press.
 5. On WORLD, click **B BACK**: the panel closes and keeps the values; LB/RB do nothing while it is closed; CONFIGURE
    again opens on MATCH.
+
+### Story 23's hand check (a pad, on the host PC)
+
+With CONFIGURE open:
+
+1. On ENEMIES, set Enemy Damage to 40: a dot shows left of its label and ENEMIES reads `ENEMIES •`. With its slider
+   focused press **Y**: it goes back to Default and the dot and the `•` go.
+2. Open Meek's popup, set Damage to 150, close it: Meek's card shows a dot at its top-right. Set Enemy Damage to 40
+   again, then press **X**: the confirm says 2 custom values; **A** on RESET TAB: both are Default, no dot, no `•`.
+3. In Meek's popup, set Damage to 150, keep its slider focused and press **Y**: Default again, the row's dot and the
+   card's dot go.
+4. The hints read `A SELECT`, `Y RESET ROW`, `X RESET TAB`, `LB/RB TABS`, `B BACK` on ENEMIES and SURVIVAL, and only
+   `A SELECT`, `LB/RB TABS`, `B BACK` on MATCH and WORLD.
 
 ### Story 22's hand check (a pad, on the host PC)
 
