@@ -65,6 +65,8 @@ param(
     [switch] $WithModManager # -Target vm: the Mod Manager installed in the stage too (UI design system story 6)
 )
 $ErrorActionPreference = 'Stop'
+# UI design system story 6: only the VM run stages the Mod Manager.
+if ($WithModManager -and $Target -ne 'vm') { Write-Host 'refused: -WithModManager needs -Target vm'; exit 1 }
 # Story 7's screen and story 8's signal need real mouse input (click, drag, type), which only the VM runner serves;
 # story 8's no-core and old-core change which core the copy has, which only the VM run puts back by itself.
 $vmOnly = @{ 'screen' = 'real clicks, a drag and typing'; 'tabspike' = 'real clicks and keys (story 21''s spike)'; 'signal' = 'real clicks, drags and typing over two launches'
