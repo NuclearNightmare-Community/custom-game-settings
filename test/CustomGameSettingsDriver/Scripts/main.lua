@@ -2640,7 +2640,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
             classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
             tabClick = tabClick, tabIs = tabIs, configure = configure, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
-            H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive })
+            H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request })
         Z.LK.onScreen()
     end
     end
@@ -3381,6 +3381,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         check(not POP.isOpen() and screen() == nil, "POPPARENT Back with the popup open: the screen and the popup closed")
     end)
     if Z.LK then Z.LK.themes() end -- UI design system story 5: CWTHEME (three more opens, the Theme setting each time)
+    if Z.LK then Z.LK.mm() end -- UI design system story 6: Mod Manager's window once, for a shot beside Create World's (or a SKIP)
     step("sc: close", function()
         local cs = screen()
         if cs then pcall(function() cs:RemoveFromParent() end) say("CLOSE the screen removed") end

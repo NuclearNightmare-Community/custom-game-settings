@@ -32,6 +32,10 @@ Not released yet.
   frame; `check.ps1` judges the `cw-*` audits (faults=0, the game's texts counted) instead of only logging them.
 - Story 23's driver: `marks.lua` (the `MARK*`, `TAB*`, `HINTTAB` and `POPMARK` checks); the grid reader sees through
   core's marker overlays; the popup closes with its hint bar's B BACK.
+- UI design system story 6 (tests only): `run.ps1 -WithModManager` (VM) installs the Mod Manager in the stage too, and
+  the screen scenario then opens its window once from the title menu for `sp-screen-mm.png` (`MMSHOT`; without the
+  entry one `SKIP MMSHOT` line; a soft check). Create World's look is now applied and restored by Nucleus's own state
+  (Nucleus story 6); this mod only names its theme, with no change here.
 
 ### Changed
 

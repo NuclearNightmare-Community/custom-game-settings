@@ -17,6 +17,9 @@
 --     worn background and one of this mod's rows' title face: nightmare the game's look (Medium, the worn panel, the
 --     mod's row as the game's), nucleus and auto (this mod's choice) the nucleus look (SemiBold, flat, the mod's row
 --     SemiBold too); a shot each; then CONFIRM and Back. The setting is put back as it was.
+--   mm() after themes(), on the title menu (UI design system story 6, the combined run): Mod Manager's window opened
+--     once from its MANAGE MODS entry, a shot (sp-screen-mm.png) and ESC; MMSHOT lines, or one SKIP MMSHOT line without
+--     the entry.
 -- CWRESTORE (the owner unloading with the screen open) is not driven here: a hot reload restarts this driver too. Nucleus's
 -- unit tests (game_look_test) cover the record and restore.
 return function(X)
@@ -257,6 +260,41 @@ return function(X)
         sstep("theme: put back", function()
             ModRef:SetSharedVariable(THEME_KEY, Z.themeWas == nil and "auto" or Z.themeWas)
             say("CWTHEME the setting back to %s", tostring(Z.themeWas))
+        end)
+    end
+
+    -- UI design system story 6 (the combined run): with Mod Manager installed, its window opened once from the title
+    -- menu's MANAGE MODS entry for a shot next to Create World's (sp-screen-mm.png), then ESC; without the entry one
+    -- SKIP line (not a failure). The entry is found again in each step (no widget kept across steps).
+    local MM_LABEL = "MANAGE MODS"
+    local function mmEntry()
+        local mm = X.liveOf(X.MENU_SHORT)
+        local vb = mm and prop(mm, "VerticalBox_104")
+        for i = 0, (vb and nchild(vb) or 0) - 1 do
+            local c = child(vb, i)
+            local t = c and try(function() return c.ButtonText:GetText():ToString() end)
+            if t == MM_LABEL then return c end
+        end
+        return nil
+    end
+    function L.mm()
+        sstep("mm: the entry", function()
+            Z.mmShot = mmEntry() ~= nil
+            if not Z.mmShot then say("SKIP MMSHOT the title menu has no %s entry (Mod Manager not installed?); no sp-screen-mm.png", MM_LABEL) end
+        end)
+        sstep("mm: open", function()
+            if not Z.mmShot then return end
+            local r = rect(mmEntry())
+            if not r then Z.mmShot = false say("SKIP MMSHOT the %s entry has no box on screen", MM_LABEL) return end
+            say("MMSHOT opening Mod Manager from %s", MM_LABEL)
+            return X.request(string.format("click %d %d", math.floor((r.l + r.r) / 2 + 0.5), math.floor((r.t + r.b) / 2 + 0.5))), 40, "click " .. MM_LABEL
+        end)
+        sstep("mm: settle", function() if Z.mmShot then return after(2.5), 6 end end)
+        sstep("mm: shot", function() if Z.mmShot then return X.request("shot screen-mm"), 30, "screenshot screen-mm" end end)
+        sstep("mm: close", function() if Z.mmShot then return X.request("key ESCAPE"), 40, "ESC on Mod Manager" end end)
+        sstep("mm: closed", function() if Z.mmShot then return after(1.5), 4 end end)
+        sstep("mm: done", function()
+            if Z.mmShot then say("MMSHOT sp-screen-mm.png taken; ESC sent (the window back to the menu: %s)", tostring(mmEntry() ~= nil)) end
         end)
     end
     return L
