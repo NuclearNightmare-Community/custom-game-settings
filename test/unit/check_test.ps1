@@ -416,12 +416,23 @@ $screen = @((D 'CONNECT ok Nucleus 0.41.0 (pong 0.41.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK TABREOPEN CONFIGURE again on the same screen'), (D 'HINTS back'),
     (DR 'OK CWESC a real Escape on CONFIGURE: the panel closed through the hint bar''s back (Overlay_0 1), the screen open'), # UI design system story 3
     # Story 22: the grid
-    (D 'GRID declared rows=2 container=ENEMYSLOTBOX'), (DR 'OK GRIDOPENS the cards and the tiles as 2 rows of 7 on 10 of 10 opens'),
+    (D 'GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=true'), (DR 'OK GRIDOPENS the cards and the tiles as 2 rows of 7 on 10 of 10 opens'),
     (DR 'OK GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7'), (DR 'OK GRIDREOPEN the same 2 x 7 on each of 10 opens'),
     (DR 'OK NOOTHERROW no Other enemies row'), (DR 'OK GRIDTIP a real hover on worm in row 2'), (DR 'OK GRIDCLICK real clicks'),
     (DR 'OK GRIDNAV real arrow keys from row 1''s first card'),
-    (DR 'TABFIT ENEMIES rows=391 box=404 fits=true'),
-    (DR 'TABFIT MATCH rows=290 box=404 fits=true'), (DR 'TABFIT SURVIVAL rows=320 box=404 fits=true'), (DR 'TABFIT WORLD rows=230 box=404 fits=true'),
+    (DR 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=true'),
+    (DR 'TABFIT MATCH rows=290 box=356 fits=true clear=true scrolls=false'), (DR 'TABFIT SURVIVAL rows=320 box=356 fits=true clear=true scrolls=false'),
+    (DR 'TABFIT WORLD rows=230 box=356 fits=true clear=true scrolls=false'),
+    # UI design system story 5: the nucleus look and the Theme setting (look.lua), and the judged cw-* audits
+    (DR 'OK TABCENTRE the game tab bar''s tabs centred in the bar: centres 0.0 units apart'), (DR 'OK TABRULE a rule under the tabs as wide as the bar'),
+    (DR 'OK FOOTRULE a rule above the key-hint footer''s hints'), (DR 'OK ROWLOOK Item Spawn Probability in the nucleus look'),
+    (DR 'OK ROWLOOK keyboard focus on Start With Radios?''s box: the row''s band on'), (DR 'OK ROWLOOK focus moved to the tabs: the band off'),
+    (DR 'OK ROWLOOK the pointer on a picker arrow (MultipleSelectBox_2/Button_60): the arrow in the accent'), (DR 'OK ROWLOOK the pointer moved on: the arrow idle again'),
+    (DR 'OK GRIDCENTRE the enemy grid centred within the rows'' width: margins 150.0 and 150.0 units'),
+    (DR 'OK TILEFRAME the 4 text tiles carry the cards'' frame (M_NN_WornStrip) at the card''s size'),
+    (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
+    (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME nucleus: the game row''s title SemiBold, the panel flat'),
+    (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
     # Story 23: the dots, the badges, Y and X, the hints per tab
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
     (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK TABRESET X on ENEMIES'),
@@ -431,6 +442,11 @@ $screen = @((D 'CONNECT ok Nucleus 0.41.0 (pong 0.41.0 boot=1)'), $menu, (D 'ROW
     (D 'ROWS reset enemyDamage how=click'), (D 'ROWS reset cold how=keys'), (D 'POPUP reset dmg.meek how=keys'), (D 'TABS reset enemies n=2'),
     (D 'HINTS tab enemies items=4'),
     (DR 'END result=PASS checks=80 failures=0 notshown=0 dead=false'))
+foreach ($tab in 'match', 'enemies', 'survival', 'world') {
+    $screen += @((D "AUDIT cw-$tab el=TextBlock_74 kind=text role=windowTitle size=40 color=#eaeeed box=88,74,400,122"),
+        (D "AUDIT cw-$tab el=TextBlock_10 kind=text role=rowTitle size=22 color=#eaeeed box=340,300,700,330"),
+        (D "AUDIT cw-$tab done elements=18 faults=0"))
+}
 Expect $screen 'screen' 0 'screen: passes as written (no WHITEOUT, no match)' 'All checks passed'
 # Story 16: every POP line is required.
 foreach ($pl in 'POPHOVER', 'POPCLICK', 'POPFOCUS', 'POPFILL', 'POPENABLE', 'POPDMG a real drag', 'POPDMG 150', 'POPKILL', 'POPCLOSE Escape', 'POPCLOSE Enter', 'POPCLOSE BACK',
@@ -449,7 +465,20 @@ foreach ($ml in 'MARKROW', 'MARKCLICK', 'MARKY', 'MARKCARD', 'MARKTILE', 'MARKBA
 Expect ($screen + @(D 'WARN MARKS cold''s dot could not be set: boom')) 'screen' 1 'screen: a MARKS WARN -> fails' 'WARN MARKS'
 Expect (Without $screen 'TABS reset enemies') 'screen' 1 'screen: no tab reset line -> fails' 'TABS reset enemies'
 Expect ($screen + @(D 'ERROR GRID could not be declared: boom; the enemy tiles stay at the end of the card row')) 'screen' 1 'screen: the grid''s ERROR -> fails' 'GRID could not be declared'
-Expect ($screen -replace 'TABFIT ENEMIES rows=391 box=404 fits=true', 'TABFIT ENEMIES rows=420 box=404 fits=false') 'screen' 1 'screen: ENEMIES doesn''t fit -> fails' 'TABFIT ENEMIES'
+Expect ($screen -replace 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT ENEMIES rows=520 box=404 fits=false clear=false scrolls=true') 'screen' 1 'screen: ENEMIES doesn''t fit -> fails' 'TABFIT ENEMIES'
+# UI design system story 5: the body under SAVE WORLD PRESET, ENEMIES not scrolling, each new check, a game look WARN, the audits
+Expect ($screen -replace 'TABFIT WORLD rows=230 box=356 fits=true clear=true', 'TABFIT WORLD rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT WORLD'
+Expect ($screen -replace 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: ENEMIES not scrolling -> fails' 'TABFIT ENEMIES'
+foreach ($ll in 'TABCENTRE', 'TABRULE', 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
+    Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
+}
+Expect (Without $screen 'OK ROWLOOK the pointer moved on') 'screen' 1 'screen: four ROWLOOK lines of five -> fails' 'ROWLOOK'
+Expect ($screen + @(D 'WARN game look createServer: ''TextBlock_74'' is not on the open screen (after a game patch?); that piece is not styled')) 'screen' 1 'screen: a game look WARN -> fails' 'WARN game look'
+Expect ($screen -replace 'AUDIT cw-enemies done elements=18 faults=0', 'AUDIT cw-enemies done elements=18 faults=1') 'screen' 1 'screen: an audit fault -> fails' 'AUDIT cw-enemies'
+Expect (Without $screen 'AUDIT cw-survival done') 'screen' 1 'screen: no audit of SURVIVAL -> fails' 'AUDIT cw-survival'
+Expect ($screen -replace 'AUDIT cw-world done elements=18', 'AUDIT cw-world done elements=9') 'screen' 1 'screen: an audit under the element floor -> fails' 'AUDIT cw-world'
+Expect (Without $screen 'AUDIT cw-match el=TextBlock_74') 'screen' 1 'screen: the game''s title not in the audit -> fails' 'AUDIT cw-match'
+Expect (Without $screen 'AUDIT cw-match el=TextBlock_10') 'screen' 1 'screen: no game row title in the audit -> fails' 'AUDIT cw-match'
 Expect (Without $screen 'CARDS opened') 'screen' 1 'screen: the cards never taken over -> fails' 'CARDS opened'
 Expect ($screen + @(D 'CARDS opened cards=10 tips=4 click=1 bat=2')) 'screen' 1 'screen: a later open with fewer tooltips (core''s rule cap) -> fails' 'CARDS opened'
 Expect ($screen + @(D 'CARDS opened cards=9 tips=10 click=1 bat=2')) 'screen' 1 'screen: an open with a card missing -> fails' 'CARDS opened'

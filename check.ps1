@@ -97,6 +97,12 @@
                     Story 22 (the enemy grid): exactly one "GRID declared rows=2 container=ENEMYSLOTBOX" and no GRID
                     ERROR; GRIDOPENS (2 rows of 7 on every open), GRIDOPEN, GRIDREOPEN, NOOTHERROW, GRIDTIP, GRIDCLICK,
                     GRIDNAV; TABFIT ENEMIES fits=true (required, as MATCH, SURVIVAL and WORLD).
+                    UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
+                    declared rows=2 container=ENEMYSLOTBOX align=center frame=true"; TABFIT per tab with clear=true (the
+                    body above SAVE WORLD PRESET) and ENEMIES scrolls=true, no TABFIT fits=false; TABCENTRE, TABRULE,
+                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
+                    "WARN game look" line; each AUDIT cw-match / cw-enemies / cw-survival / cw-world done with faults=0,
+                    at least 12 elements, the game's title (TextBlock_74, windowTitle) and a game row title (rowTitle).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
                     MARKCARD, MARKTILE, MARKBADGE, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
                     MARKPRESET, MARKLEFT; "ROWS change enemyDamage=default", "ROWS reset enemyDamage how=click", "ROWS
@@ -403,7 +409,7 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
     "\[$D\] OK TABSLOT "
     # Story 22: the cards and the four enemy tiles as core's grid (2 rows of 7), no Other enemies row.
-    "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX\s*$"
+    "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=true\s*$"
     "!\[$C\] (ERROR )?GRID could not be declared"
     "\[$D\] OK GRIDOPENS "
     "\[$D\] OK GRIDOPEN "
@@ -414,10 +420,25 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK GRIDNAV "
     # The rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story 22:
     # ENEMIES too, with the grid).
-    "\[$D\] TABFIT ENEMIES rows=\d+ box=\d+ fits=true\s*$"
-    "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true\s*$"
-    "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true\s*$"
-    "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true\s*$"
+    # UI design system story 5 (CW note 4): fits = the body's visible bottom clear of SAVE WORLD PRESET (clear=true) and
+    # the rows either inside the body or scrolling; ENEMIES (with the grid) scrolls.
+    "\[$D\] TABFIT ENEMIES rows=\d+ box=\d+ fits=true clear=true scrolls=true\s*$"
+    "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+    "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+    "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+    "!\[$D\] TABFIT \S+ rows=\d+ box=\d+ fits=false"
+    # UI design system story 5: Create World in the nucleus look (the driver's look.lua)
+    "\[$D\] OK TABCENTRE "
+    "\[$D\] OK TABRULE "
+    "\[$D\] OK FOOTRULE "
+    "#5|\[$D\] OK ROWLOOK "
+    "\[$D\] OK GRIDCENTRE "
+    "\[$D\] OK TILEFRAME "
+    "\[$D\] OK FOCUSLAST "
+    "\[$D\] OK CWTHEME nightmare: "
+    "\[$D\] OK CWTHEME nucleus: "
+    "\[$D\] OK CWTHEME auto: "
+    "!\[$C\] WARN game look "
     # Story 23: the custom-value dots, the badges, Y and X, the hints per tab (the driver's marks.lua).
     "\[$D\] OK MARKROW "
     "\[$D\] OK MARKCLICK "
@@ -521,6 +542,30 @@ if ($Scenario -eq 'signal') {
     }
 }
 if (-not $launch2Missing) { Test-Patterns ($always + $expect[$Scenario]) $lines $(if ($Scenario -eq 'signal') { 'launch 2: ' } else { '' }) }
+
+# UI design system story 5: the cw-* audits are judged (story 3 only logged them). Each tab's audit has faults=0, counts
+# at least $AuditFloor elements and holds the game's own texts (the title in windowTitle and a game row's title in
+# rowTitle): the audit sees the game's texts on the restyled screen, not only this mod's elements.
+$AuditFloor = 12
+function Test-Audits($ls, [string[]] $want) {
+    $rx = "\[$C\] AUDIT (cw-\S+) done elements=(\d+) faults=(\d+)"
+    $done = @($ls | ForEach-Object { if ($_ -match $rx) { [pscustomobject]@{ Label = $Matches[1]; N = [int]$Matches[2]; F = [int]$Matches[3] } } })
+    foreach ($w in $want) {
+        $hits = @($done | Where-Object { $_.Label -eq $w })
+        if (-not $hits) { Fail "AUDIT $w done ... faults=0 (no AUDIT $w done line)"; continue }
+        foreach ($h in $hits) {
+            $title = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) el=TextBlock_74 kind=text role=windowTitle " }).Count
+            $rowT = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) el=TextBlock_\d+ kind=text role=rowTitle " }).Count
+            if ($h.F -eq 0 -and $h.N -ge $AuditFloor -and $title -ge 1 -and $rowT -ge 1) {
+                Pass "AUDIT $($h.Label) done elements=$($h.N) faults=0 (the game's title and $rowT game row title(s) counted)"
+            } else {
+                $faults = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) FAULT " } | ForEach-Object { ($_ -replace '^.*? AUDIT ', '').Trim() })
+                Fail "AUDIT $($h.Label) done elements=$($h.N) faults=$($h.F) game title $title, game row titles $rowT (want faults=0, elements >= $AuditFloor, both counted): $($faults -join ' / ')"
+            }
+        }
+    }
+}
+if ($Scenario -eq 'screen' -and -not $screenNotShown -and -not $launch2Missing) { Test-Audits $lines @('cw-match', 'cw-enemies', 'cw-survival', 'cw-world') }
 
 function IndexOf([string] $p) { for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $p) { return $i } } return -1 }
 

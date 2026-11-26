@@ -1,0 +1,263 @@
+-- CustomGameSettingsDriver's part for UI design system story 5 (Create World in the nucleus look, Nucleus 0.41.0),
+-- loaded by main.lua's screen scenario with loadfile (main.lua's screen block is near Lua's 200-locals limit). Returns a
+-- function that takes main.lua's helpers and returns { onScreen, themes }, each adding steps. Read back from the live
+-- widgets (core's widgets by name and tag, the game's by their widget names):
+--   onScreen() on the open CONFIGURE panel (WORLD shown), leaving WORLD shown:
+--     TABCENTRE the game tab bar's tabs centred in the bar (within 2 units); TABRULE core's rule under the tabs, as wide
+--     as the bar; FOOTRULE core's rule above the key-hint footer's hints; ROWLOOK a game row in the nucleus look (Item
+--     Spawn Probability: its title SemiBold, its worn strip off, its picker's arrows in the idle colour), keyboard
+--     focus on a game row's box (the band on) and on the tabs (off), the pointer on the next arrow (the accent) and
+--     off it (idle); on ENEMIES:
+--     GRIDCENTRE the enemy grid's left and right margins within the rows' box equal (within 2 units); TILEFRAME each
+--     text tile in core's card Border with the first card's frame brush, at the card's size; FOCUSLAST keyboard focus
+--     on ENEMIES' last row (Spawn Playable Enemy After Every Death?) scrolls it into view, wholly inside the body, the
+--     body clear of SAVE WORLD PRESET.
+--   themes() after the screen closed: CWTHEME, for the player's Theme setting (core's shared variable <core>.ui.theme)
+--     nightmare, nucleus and auto in turn, a real START GAME and CONFIGURE, then the game row's title face, the panel's
+--     worn background and one of this mod's rows' title face: nightmare the game's look (Medium, the worn panel, the
+--     mod's row as the game's), nucleus and auto (this mod's choice) the nucleus look (SemiBold, flat, the mod's row
+--     SemiBold too); a shot each; then CONFIRM and Back. The setting is put back as it was.
+-- CWRESTORE (the owner unloading with the screen open) is not driven here: a hot reload restarts this driver too. Nucleus's
+-- unit tests (game_look_test) cover the record and restore.
+return function(X)
+    local say, check, sstep, after, req, click, shot = X.say, X.check, X.sstep, X.after, X.req, X.click, X.shot
+    local screen, rootOf, findIn, prop, try, valid, absR = X.screen, X.rootOf, X.findIn, X.prop, X.try, X.valid, X.absR
+    local child, nchild, nameOf, tagOf, TB, Z = X.child, X.nchild, X.nameOf, X.tagOf, X.TB, X.Z
+    local CORE, TAG = X.CORE, X.TAG
+    local THEME_KEY = CORE:lower() .. ".ui.theme"
+    local L = {}
+
+    local function named(n) local s = screen() local r = s and rootOf(s) return r and findIn(r, n) or nil end
+    -- canvas units per desktop pixel's inverse: the viewport scale (1080-tall canvas)
+    local function scale()
+        local s = screen()
+        local v = s and try(function() return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary"):GetViewportScale(s) end)
+        v = tonumber(v)
+        return (v and v > 0) and v or 1
+    end
+    local function face(tb)
+        local n = tb and try(function() return tb.Font.FontObject:GetFName():ToString() end)
+        return type(n) == "string" and (n:match("^AlumniSans%-(%a+)_Font$") or n) or "?"
+    end
+    local function res(img) return img and valid(try(function() return img.Brush.ResourceObject end)) or false end
+    local function alphaOf(img) return img and tonumber(try(function() return img.ColorAndOpacity.A end)) or -1 end
+    local function bgOf(b)
+        local c = b and try(function() local x = b.BackgroundColor return { r = x.R, g = x.G, b = x.B, a = x.A } end)
+        return c
+    end
+    local function rect(w) local r = w and absR(w) return (r and r.r > r.l and r.b > r.t) and r or nil end
+    local function rs(r) return r and string.format("%.0f,%.0f-%.0f,%.0f", r.l, r.t, r.r, r.b) or "none" end
+    local function ruleIn(vb)
+        for i = 0, (vb and nchild(vb) or 0) - 1 do
+            local c = child(vb, i)
+            if c and nameOf(c):find("^" .. CORE .. "GameRule_") then return c end
+        end
+        return nil
+    end
+    local function bar() local vb = X.vbOf() local l = vb and X.listOf(vb) or {} return l[1] and l[1].name == "tabs" and l[1].w or nil end
+    local function hintBar()
+        local vb1 = named("VerticalBox_1")
+        local n = vb1 and nchild(vb1) or 0
+        local last = n > 0 and child(vb1, n - 1) or nil
+        return last and tagOf(last) == TAG .. "hints" and last or nil
+    end
+    -- One of the picker's parts (a user widget: walked from its own tree).
+    local part
+    function part(picker, name)
+        local t = picker and prop(picker, "WidgetTree")
+        local r = t and prop(t, "RootWidget")
+        return r and findIn(r, name) or nil
+    end
+
+    -- A drawn arrow of a picker shown on WORLD (the game collapses a picker's arrow at its first and last option), and
+    -- its rectangle; nil when none has one.
+    local function shownArrow()
+        for _, pn in ipairs({ "MultipleSelectBox_2", "MultipleSelectBox_10", "MultipleSelectBox_9", "MultipleSelectBox_8" }) do
+            for _, an in ipairs({ "Button", "Button_60" }) do
+                local b = part(named(pn), an)
+                local r = rect(b)
+                if r then return b, r, pn .. "/" .. an end
+            end
+        end
+        return nil
+    end
+
+    function L.onScreen()
+        sstep("look: frame", function()
+            local b = bar()
+            local hb, vb = b and prop(b, "HBox"), b and prop(b, "VBox")
+            local br, hr = rect(b), rect(hb)
+            local sc = scale()
+            local dc = (br and hr) and math.abs((br.l + br.r) / 2 - (hr.l + hr.r) / 2) / sc or 999
+            check(br ~= nil and hr ~= nil and dc <= 2 and (hr.r - hr.l) < (br.r - br.l) - 4,
+                "TABCENTRE the game tab bar's tabs centred in the bar: centres %.1f units apart (bar %s, tabs %s)", dc, rs(br), rs(hr))
+            local rule = ruleIn(vb)
+            local rr = rect(rule)
+            check(rr ~= nil and hr ~= nil and br ~= nil and rr.t >= hr.b - 1 and (rr.r - rr.l) >= (br.r - br.l) - 2,
+                "TABRULE a rule under the tabs as wide as the bar (rule %s, tabs %s, bar %s)", rs(rr), rs(hr), rs(br))
+            local hbar = hintBar()
+            local hh, hv = hbar and prop(hbar, "HBox"), hbar and prop(hbar, "VBox")
+            local fr, fh = rect(ruleIn(hv)), rect(hh)
+            check(fr ~= nil and fh ~= nil and fr.b <= fh.t + 1 and (fr.r - fr.l) >= (fh.r - fh.l) - 2,
+                "FOOTRULE a rule above the key-hint footer's hints (rule %s, hints %s)", rs(fr), rs(fh))
+            local bg = named("Image_264")
+            local title, strip = named("TextBlock_10"), named("Image_26")
+            local msb = named("MultipleSelectBox_2")
+            local value, arrow = part(msb, "TextBlock_55"), part(msb, "Button")
+            local ac = bgOf(arrow)
+            Z.lookArrowIdle = ac
+            check(not res(bg) and face(title) == "SemiBold" and alphaOf(strip) < 0.01 and face(value) == "Medium" and ac ~= nil and ac.g > 0.5,
+                "ROWLOOK Item Spawn Probability in the nucleus look: the panel flat (worn material %s), its title %s, its strip alpha %.2f, its value %s, its arrow %s",
+                tostring(res(bg)), face(title), alphaOf(strip), face(value), ac and string.format("%.2f,%.2f,%.2f", ac.r, ac.g, ac.b) or "?")
+        end)
+        -- the band: keyboard focus on a game row's control (Start With Radios?, CheckBox_10 in Overlay_16)
+        sstep("look: focus a row", function()
+            local cb = named("CheckBox_10")
+            pcall(function() cb:SetKeyboardFocus() end)
+            return after(0.8), 3
+        end)
+        sstep("look: band check", function()
+            local cb = named("CheckBox_10")
+            local strip = named("Image_11")
+            local focused = try(function() return cb:HasKeyboardFocus() end)
+            check(focused == true and alphaOf(strip) > 0.99,
+                "ROWLOOK keyboard focus on Start With Radios?'s box: the row's band on (strip alpha %.2f, focused %s)", alphaOf(strip), tostring(focused))
+            local tw = TB.tabW and TB.tabW("world")
+            local btn = tw and prop(tw, "Btn")
+            if btn then pcall(function() btn:SetKeyboardFocus() end) end
+            return after(0.8), 3
+        end)
+        sstep("look: band off", function()
+            local strip = named("Image_11")
+            check(alphaOf(strip) < 0.01, "ROWLOOK focus moved to the tabs: the band off (strip alpha %.2f)", alphaOf(strip))
+        end)
+        -- the arrows: a real pointer over Item Spawn Probability's next arrow (the accent), then away (idle)
+        req("look: hover an arrow", function()
+            local _, r, which = shownArrow()
+            Z.lookArrow = which
+            if r then return string.format("move %d %d", math.floor((r.l + r.r) / 2 + 0.5), math.floor((r.t + r.b) / 2 + 0.5)) end
+        end, 1)
+        sstep("look: arrow check", function()
+            local pn, an = tostring(Z.lookArrow):match("^([^/]+)/(.+)$")
+            local arrow = pn and part(named(pn), an)
+            local ac = bgOf(arrow)
+            local hov = arrow and try(function() return arrow:IsHovered() end)
+            check(ac ~= nil and ac.r > 0.4 and ac.g < 0.2,
+                "ROWLOOK the pointer on a picker arrow (%s): the arrow in the accent (%s, hovered %s)", tostring(Z.lookArrow),
+                ac and string.format("%.2f,%.2f,%.2f", ac.r, ac.g, ac.b) or "?", tostring(hov))
+        end)
+        req("look: hover away", function()
+            local r = rect(named("TextBlock_10"))
+            if r then return string.format("move %d %d", math.floor((r.l + r.r) / 2 + 0.5), math.floor((r.t + r.b) / 2 + 0.5)) end
+        end, 1)
+        sstep("look: arrow idle", function()
+            local pn, an = tostring(Z.lookArrow):match("^([^/]+)/(.+)$")
+            local ac = pn and bgOf(part(named(pn), an))
+            check(ac ~= nil and ac.g > 0.5, "ROWLOOK the pointer moved on: the arrow idle again (%s)", ac and string.format("%.2f,%.2f,%.2f", ac.r, ac.g, ac.b) or "?")
+        end)
+        X.tabClick("look: to ENEMIES", "ENEMIES")
+        X.tabIs("look: ENEMIES", "ENEMIES", function()
+            local rows, why, _, g = TB.grid()
+            local gr, vr = rect(g), rect(X.vbOf())
+            local sc = scale()
+            local ml, mr = (gr and vr) and (gr.l - vr.l) / sc or -1, (gr and vr) and (vr.r - gr.r) / sc or -1
+            check(gr ~= nil and vr ~= nil and ml > 2 and math.abs(ml - mr) <= 2,
+                "GRIDCENTRE the enemy grid centred within the rows' width: margins %.1f and %.1f units (grid %s, rows %s)%s", ml, mr, rs(gr), rs(vr),
+                why and (" " .. why) or "")
+            -- the first card's frame and size
+            local first, tiles, bad = nil, 0, {}
+            for _, row in ipairs(rows or {}) do
+                for _, it in ipairs(row) do
+                    if not first and it.key and not it.key:find("^b%-") then first = it end
+                end
+            end
+            local cardBtn = first and prop(first.w, "Button_48")
+            local cardRes = cardBtn and try(function() return cardBtn.WidgetStyle.Normal.ResourceObject:GetFName():ToString() end)
+            local cr = first and rect(first.w)
+            for _, row in ipairs(rows or {}) do
+                for _, it in ipairs(row) do
+                    if it.key and it.key:find("^b%-") then
+                        tiles = tiles + 1
+                        local br = it.card and try(function() return it.card.Background.ResourceObject:GetFName():ToString() end)
+                        local fr = rect(it.frame)
+                        local sameSize = fr and cr and math.abs((fr.r - fr.l) - (cr.r - cr.l)) <= 1.5 and math.abs((fr.b - fr.t) - (cr.b - cr.t)) <= 1.5
+                        if not (it.card and br ~= nil and br == cardRes and sameSize) then
+                            bad[#bad + 1] = string.format("%s(card=%s brush=%s size=%s)", it.key, tostring(it.card ~= nil), tostring(br), rs(fr))
+                        end
+                    end
+                end
+            end
+            check(tiles == 4 and #bad == 0 and cardRes ~= nil,
+                "TILEFRAME the %d text tiles carry the cards' frame (%s) at the card's size (%s)%s", tiles, tostring(cardRes), rs(cr),
+                #bad > 0 and (": " .. table.concat(bad, " ")) or "")
+            -- the last row: keyboard focus there scrolls it into view
+            local last = named("CheckBox_1")
+            if last then pcall(function() last:SetKeyboardFocus() end) end
+        end)
+        sstep("look: last row in view", function() return after(1.2), 4 end)
+        sstep("look: last row check", function()
+            local row = named("Overlay_14")
+            local sb = named("ScrollBox_54")
+            local rr, br = rect(row), rect(sb)
+            local save = named("Create_1")
+            local sr = save and rect(try(function() return save:GetParent() end))
+            local off = sb and tonumber(try(function() return sb:GetScrollOffset() end)) or -1
+            check(rr ~= nil and br ~= nil and sr ~= nil and rr.t >= br.t - 1 and rr.b <= br.b + 1 and br.b <= sr.t + 1,
+                "FOCUSLAST keyboard focus on ENEMIES' last row scrolls it into view: row %s inside the body %s (offset %s), the body above SAVE WORLD PRESET %s",
+                rs(rr), rs(br), tostring(off), rs(sr))
+            TB.fit("ENEMIES-focused")
+            -- back to the list's top (the tab bar scrolls with the rows), so the tab click below lands
+            if sb then pcall(function() sb:ScrollToStart() end) end
+            local tw = TB.tabW and TB.tabW("enemies")
+            local btn = tw and prop(tw, "Btn")
+            if btn then pcall(function() btn:SetKeyboardFocus() end) end
+            return after(0.8), 3
+        end)
+        shot("screen-grid-focus")
+        X.tabClick("look: back to WORLD", "WORLD")
+        X.tabIs("look: WORLD again", "WORLD", nil)
+    end
+
+    -- CWTHEME: the player's Theme setting reaches Create World at each open.
+    local WANT = { nightmare = { face = "Medium", flat = false }, nucleus = { face = "SemiBold", flat = true }, auto = { face = "SemiBold", flat = true } }
+    function L.themes()
+        sstep("theme: read the setting", function()
+            Z.themeWas = try(function() return ModRef:GetSharedVariable(THEME_KEY) end)
+            say("CWTHEME the setting was %s", tostring(Z.themeWas))
+        end)
+        for _, v in ipairs({ "nightmare", "nucleus", "auto" }) do
+            sstep("theme: set " .. v, function()
+                ModRef:SetSharedVariable(THEME_KEY, v)
+                say("CWTHEME set %s", v)
+            end)
+            click("theme START GAME " .. v, function() return prop(X.liveOf(X.MENU_SHORT), X.START) end)
+            sstep("theme: open " .. v, function()
+                return function() local b = bar() return b ~= nil end, 12, "theme " .. v .. ": the tab bar attached"
+            end)
+            X.configure("theme " .. v)
+            sstep("theme: settle " .. v, function() return after(1.5), 4 end)
+            sstep("theme: check " .. v, function()
+                local w = WANT[v]
+                local title = named("TextBlock_8")
+                local bg = named("Image_264")
+                local row = X.rowW("enemyDamage")
+                local hb = row and prop(row, "HBox")
+                local lbl = hb and child(hb, 0)
+                local b = bar()
+                local rule = b and ruleIn(prop(b, "VBox"))
+                local okT = face(title) == w.face and res(bg) == (not w.flat) and face(lbl) == w.face and (rule ~= nil) == w.flat
+                check(okT, "CWTHEME %s: the game row's title %s, the panel %s, this mod's row title %s, the tab rule %s (want %s, %s)",
+                    v, face(title), res(bg) and "worn" or "flat", face(lbl), rule and "drawn" or "none", w.face, w.flat and "flat" or "worn")
+            end)
+            shot("screen-theme-" .. v)
+            click("theme CONFIRM " .. v, function() return prop(screen(), "Create_3") end)
+            click("theme Back " .. v, function() return prop(screen(), "Back") end)
+            sstep("theme: closed " .. v, function() return function() return screen() == nil end, 10, "screen closed theme " .. v end)
+        end
+        sstep("theme: put back", function()
+            ModRef:SetSharedVariable(THEME_KEY, Z.themeWas == nil and "auto" or Z.themeWas)
+            say("CWTHEME the setting back to %s", tostring(Z.themeWas))
+        end)
+    end
+    return L
+end

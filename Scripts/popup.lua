@@ -21,6 +21,7 @@ local cards = require("cards")
 local M = {}
 M.ID = "enemy"
 M.HOST = "createServer"
+M.THEME = rows.THEME -- UI design system story 5: the popup in Create World's theme
 M.WRAP = 560        -- the description's wrap width (canvas units)
 M.LABEL_W = 180     -- the labels' minimum width, so the controls line up
 M.ENABLED_TEXT, M.DAMAGE_TEXT = "Enabled", "Damage"
@@ -210,7 +211,9 @@ function A:open(key, returnTo, retried)
     if not cards.known(key) then self:say("warn", "POPUP unknown enemy %s", tostring(key)) return false end
     self:watch()
     -- Story 21 (core 0.36.0's dismiss): a click outside the popup closes it as B does (a slider box in edit commits first).
-    local ok, win = pcall(self.ui.screen.open, { id = M.ID, close = true, over = M.HOST, returnTo = returnTo, dismiss = "outside" })
+    -- UI design system story 5: the popup in Create World's theme (rows.lua M.THEME; the player's Theme setting wins)
+    local ok, win = pcall(self.ui.screen.open, { id = M.ID, close = true, over = M.HOST, returnTo = returnTo, dismiss = "outside",
+        theme = M.THEME })
     if not ok then
         local msg = tostring(win)
         if not retried and msg:find("callback", 1, true) then
