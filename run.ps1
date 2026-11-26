@@ -46,6 +46,9 @@
   Story 14: insta-kill (Normal, the Meek's Insta-kill box: a Stalker grab survives, then the Meek's grab kills and the
   run ends with that expected death) and insta-kill-boss (Nightmare, Enemy Damage 25, the Slug Queen's box: the Apex
   leaves 75 HP, then the Queen's grab kills) run like the story 3 scenarios (host limit 900 s).
+  -WithModManager (VM only; UI design system story 6's combined screen run): the Mod Manager from the host's
+  mods\mod-manager\build\package is installed in the stage too (its own deploy.ps1 -Staged, no driver of its own), so the
+  screen scenario's look.lua can open its window once for a shot.
 .EXAMPLE
   ./run.ps1 -Instance C:\...\nuclear-nightmare\game-instances\v8.2-build26512322 -Scenario flip
   ./run.ps1 -Instance C:\...\nuclear-nightmare\game-instances\v8.2-build26512322 -Scenario default -Target vm
@@ -58,7 +61,8 @@ param(
     [int] $TimeoutSec = 0, # 0: the scenario's host limit (900; spread and spread-grab 2400; no-core and old-core 300), x1.5 in the VM
     [ValidateSet('host', 'vm')] [string] $Target = 'host',
     [string] $OldCorePackage, # old-core: a core package folder (Mods\Nucleus, LogicMods\Nucleus.pak) older than dependsOn; default: the first under mods\Nucleus\build\package-*
-    [switch] $AllowOtherDrivers # run even when another runner's test mod is enabled in the copy (tools/run-guard)
+    [switch] $AllowOtherDrivers, # run even when another runner's test mod is enabled in the copy (tools/run-guard)
+    [switch] $WithModManager # -Target vm: the Mod Manager installed in the stage too (UI design system story 6)
 )
 $ErrorActionPreference = 'Stop'
 # Story 7's screen and story 8's signal need real mouse input (click, drag, type), which only the VM runner serves;
@@ -152,7 +156,7 @@ if ($Target -eq 'vm') {
         Remove-Item $kept -ErrorAction SilentlyContinue
         # A refusal of the guard (the VM copy's mods.txt, in the stage) ends the run before anything is installed there.
         try {
-            $run = Invoke-NNBSpRun -Instance $inst -TestMod $driver -Mods $CoreName, $driver, $name -Paks "$CoreName.pak" `
+            $run = Invoke-NNBSpRun -Instance $inst -TestMod $driver -Mods (@($CoreName, $driver, $name) + @(if ($WithModManager) { 'ModManager' })) -Paks "$CoreName.pak" `
                 -EndPattern "\[$driver\] END result=" -TimeoutSec (Get-NNBSpTimeout $hostTimeout $TimeoutSec) -LogOut $kept -Prepare {
                     param($stage)
                     $refusal = Get-RunGuardRefusal -Workspace $root -Instance $stage -Owner 'custom-game-settings' -Bypass:$AllowOtherDrivers -Vm
@@ -168,6 +172,10 @@ if ($Target -eq 'vm') {
                     } elseif ($Scenario -ne 'no-core') {
                         & pwsh -NoProfile -NonInteractive -File $coreDeploy -Instance $stage -Staged
                         if ($LASTEXITCODE -ne 0) { throw "$CoreName's deploy.ps1 failed in the stage (exit $LASTEXITCODE)" }
+                    }
+                    if ($WithModManager) {
+                        & pwsh -NoProfile -NonInteractive -File (Join-Path $root 'mods\mod-manager\deploy.ps1') -Instance $stage -Staged
+                        if ($LASTEXITCODE -ne 0) { throw "the Mod Manager's deploy.ps1 failed in the stage (exit $LASTEXITCODE)" }
                     }
                     $script:deployInst = $stage
                     # no-core, old-core: CustomGameSettings' deploy.ps1 refuses without core or with too old a core; -Force installs anyway.
