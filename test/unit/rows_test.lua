@@ -422,6 +422,7 @@ do -- story 21: the tabs (the research's groups over VerticalBox_202) and the ke
     eq(o and o.container, "VerticalBox_202", "game.tabs.create: in VerticalBox_202")
     eq(o and o.selected, "match", "game.tabs.create: MATCH on every open")
     eq(o and o.fallback, "match", "game.tabs.create: the fallback is MATCH")
+    eq(o and o.theme, "nucleus", "game.tabs.create: theme nucleus (UI design system story 5: this mod owns Create World's look)")
     local labels = {}
     for _, t in ipairs(o and o.tabs or {}) do labels[#labels + 1] = t.label end
     eq(table.concat(labels, ","), "MATCH,ENEMIES,SURVIVAL,WORLD", "the four tabs, named as the research names them")
@@ -476,7 +477,8 @@ do -- story 22: the grid over ENEMYSLOTBOX (2 rows), declared once after the tab
     local g = U.gameGrid
     ok(g and g.id == "grid" and g.host == "createServer" and g.container == "ENEMYSLOTBOX" and g.rows == 2 and g.gap == 2,
         "game.grid.create{ id = 'grid', host = 'createServer', container = 'ENEMYSLOTBOX', rows = 2, gap = 2 }")
-    eq(count("^GRID declared rows=2 container=ENEMYSLOTBOX$"), 1, "one GRID declared line")
+    ok(g and g.align == "center" and g.frame == true, "game.grid.create{ align = 'center', frame = true } (UI design system story 5: centred, the tiles framed)")
+    eq(count("^GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=true$"), 1, "one GRID declared line")
     ok(R:declareGrid(), "declareGrid again: true")
     eq(U.gameGridCreates, 1, "declareGrid again: no second create")
     setup()

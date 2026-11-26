@@ -385,6 +385,7 @@ function F.ui()
         open = function(o)
             call("screen.open", o)
             assert(type(o) == "table" and type(o.id) == "string", "screen.open: { id }")
+            assert(o.theme == nil or o.theme == "nightmare" or o.theme == "nucleus", "screen.open: theme nightmare, nucleus or nil")
             if o.over and not U.gameOpen then error("nucleus.ui.screen.open: the " .. o.over .. " screen is not open (a window over it opens only while it is)", 0) end
             U.opens[#U.opens + 1] = o
             local w = U.windows[o.id]
@@ -418,6 +419,8 @@ function F.ui()
                 assert(type(o.id) == "string" and o.host == "createServer" and type(o.container) == "string" and type(o.groups) == "table"
                     and type(o.onSelect) == "function", "game.tabs.create: id, host, container, groups, onSelect")
                 assert(o.onReset == nil or type(o.onReset) == "function", "game.tabs.create: onReset a function")
+                -- UI design system story 5: theme, as core validates it
+                assert(o.theme == nil or o.theme == "nightmare" or o.theme == "nucleus", "game.tabs.create: theme nightmare, nucleus or nil")
                 U.gameTabs = o
                 U.gameTabsCreates = (U.gameTabsCreates or 0) + 1
                 U.badges = {} -- core: a create again builds the tabs from tabs (no badges)
@@ -437,6 +440,9 @@ function F.ui()
                 call("game.grid.create", o)
                 assert(type(o.id) == "string" and o.host == "createServer" and type(o.container) == "string" and math.type(o.rows) == "integer",
                     "game.grid.create: id, host, container, rows")
+                -- UI design system story 5: align and frame, as core validates them
+                assert(o.align == nil or o.align == "left" or o.align == "center", "game.grid.create: align left, center or nil")
+                assert(o.frame == nil or type(o.frame) == "boolean", "game.grid.create: frame a boolean or nil")
                 U.gameGrid = o
                 U.gameGridCreates = (U.gameGridCreates or 0) + 1
                 return { kind = "gamegrid", id = o.id }

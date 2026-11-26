@@ -21,12 +21,22 @@ Not released yet.
   - The key hints follow the tab: ENEMIES and SURVIVAL add `Y RESET ROW` and `X RESET TAB`; every open and every
     CONFIGURE shows MATCH's (a post-hook on CONFIRM WORLD SETTINGS' handler).
   - Log lines `ROWS reset`, `POPUP reset`, `TABS reset`, `MARKS`, `HINTS tab`.
+- UI design system story 5 (Nucleus 0.41.0): Create World in the Nucleus look. This mod names the screen's theme,
+  `nucleus` (`game.tabs.create{ theme }`); Nucleus restyles the game's screen in place (centred tabs with a line under
+  them, a line above the key hints, a flat panel, titles and values on one type scale, flat rows with a focus band).
+  Nucleus's Theme setting wins (Nightmare gives the game's own look). The enemy popup opens in the same theme. The
+  enemy grid is centred within the rows' width and the four text tiles carry the cards' frame at the cards' size
+  (`game.grid.create{ align = "center", frame = true }`). ENEMIES scrolls instead of running under SAVE WORLD PRESET.
+- UI design system story 5's driver: `look.lua` (`TABCENTRE`, `TABRULE`, `FOOTRULE`, `ROWLOOK`, `GRIDCENTRE`,
+  `TILEFRAME`, `FOCUSLAST`, `CWTHEME`); `TABFIT` adds `clear=` and `scrolls=`; the grid reader sees through core's card
+  frame; `check.ps1` judges the `cw-*` audits (faults=0, the game's texts counted) instead of only logging them.
 - Story 23's driver: `marks.lua` (the `MARK*`, `TAB*`, `HINTTAB` and `POPMARK` checks); the grid reader sees through
   core's marker overlays; the popup closes with its hint bar's B BACK.
 
 ### Changed
 
 - Needs Nucleus `^0.41.0`.
+- UI design system story 5: the log line `GRID declared` adds `align=center frame=true`.
 
 ## [Unreleased] - 0.4.0
 

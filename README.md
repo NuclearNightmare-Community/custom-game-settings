@@ -320,6 +320,19 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
 - **Hints per tab** (story 23): ENEMIES and SURVIVAL show `A SELECT`, `Y RESET ROW`, `X RESET TAB`, `LB/RB TABS`;
   MATCH and WORLD `A SELECT`, `LB/RB TABS`; `B BACK` always (`HINTS tab <tab> items=<n>` when they change). Every open
   and every CONFIGURE (CONFIRM WORLD SETTINGS closing the panel, the hook on its handler) shows MATCH's.
+- **The look** (UI design system story 5, Nucleus 0.41.0): this mod owns Create World's tab bar, so it names the
+  screen's theme, `nucleus` (`game.tabs.create{ theme }`), the clean flat look Mod Manager has. Nucleus restyles the
+  game's own screen in place from its own list of the screen's widgets (this mod names none for it): centred tabs with
+  a line under them, a line above the key hints, a flat panel, option titles and values on one type scale, flat rows
+  with a band on the row holding keyboard or pad focus, the picker arrows in the accent while hovered or focused. Other
+  mods' rows on the screen follow it unless they pin their own theme, and the enemy popup opens in it too. Nucleus's
+  Theme setting wins: Nightmare gives the game's own look, Nucleus the flat one, Auto this mod's choice; it is read
+  each time Create World opens.
+- **ENEMIES scrolls** (CW note 4): the list's visible bottom stays above SAVE WORLD PRESET (core fits the list above
+  the footer with the key hints in it), so a row never draws under it; focus moved by keys scrolls the row into view.
+- **The enemy grid** is centred within the rows' width and the four text tiles carry the cards' own frame at the cards'
+  size (`game.grid.create{ align = "center", frame = true }`; `GRID declared rows=2 container=ENEMYSLOTBOX align=center
+  frame=true`).
 
 ## Enemy popup (story 16)
 
@@ -559,6 +572,16 @@ now=true` and `POPUP closed meek (closed parent)`; screenshots `screen-tip`, `sc
 (`END result=PASS checks=251 failures=0`; `check.ps1` all passed, the one soft check a `hud slow tick` WARN: opening
 the screen costs 15-28 ms in one poll tick, core's row attach plus the card takeover); `presets` PASS (57 checks) and
 `ready` (judged on the presets log) passed the same day.
+UI design system story 5 (Nucleus 0.41.0, the driver's `look.lua`): `TABFIT <tab> ... fits=<b> clear=<b> scrolls=<b>`
+(fits: the list's visible bottom clear of SAVE WORLD PRESET's row, and its rows inside the list or scrolling; ENEMIES
+must scroll), `TABCENTRE` (the tabs centred in the bar within 2 units), `TABRULE` and `FOOTRULE` (core's rules under the
+tabs and above the key hints), five `ROWLOOK` (Item Spawn Probability in the nucleus look; keyboard focus on a game row's box draws the band, focus on the tabs clears it; the pointer on a picker arrow draws it in the accent, off it idle), `GRIDCENTRE` (the grid's margins within the rows'
+width equal within 2 units), `TILEFRAME` (each tile in the first card's frame brush at the card's size), `FOCUSLAST`
+(focus on ENEMIES' last row scrolls it wholly into the list), `CWTHEME nightmare / nucleus / auto` (the Theme setting
+written to core's shared variable, Create World opened for real each time: the game's look, the flat look, this mod's
+choice; screenshots `screen-theme-<v>`), no `WARN game look`, and each `AUDIT cw-<tab> done` with `faults=0`, at least 12
+elements, the game's title and a game row's title among them (the audit now sees the game's texts). CWRESTORE (this mod
+unloading with the screen open) isn't driven: a hot reload restarts the driver too; Nucleus's unit tests cover it.
 
 ### Story 8 scenarios (the epic's success checks)
 

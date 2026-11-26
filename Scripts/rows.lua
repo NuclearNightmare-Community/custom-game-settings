@@ -60,6 +60,13 @@ M.TILE_LABEL = { leech = "LEECH", infectedDog = "INFECTED\nDOG", infectedPlayer 
 -- skips the next card (VM, story 22: Right moved two cards); with core's default 4 the last ENEMIES row ends a pixel
 -- below ScrollBox_54's 404 px at 720p (VM TABSPAN, story 22: bottom 668, the box's 667).
 M.GRID_ID, M.GRID_ROWS, M.GRID_GAP = "grid", 2, 2
+-- UI design system story 5: the grid block centred within the rows' width, and the four text tiles in the cards' own
+-- frame at the cards' size (core's game.grid align and frame).
+M.GRID_ALIGN, M.GRID_FRAME = "center", true
+-- UI design system story 5: Create World's theme. Custom Game Settings owns the screen (its game tab bar), so it names
+-- the look the player's Theme setting gives on Auto: nucleus, the clean flat look of Mod Manager. Core restyles the
+-- game's own widgets from its host table; this mod names no game widget for it.
+M.THEME = "nucleus"
 M.ROWS_DECLARED = #M.ORDER -- the knob rows
 
 -- Story 21: the tabs (research "ui-organization-research-2026-11-23.md" section 3: most consequential first). Each group
@@ -357,7 +364,7 @@ end
 
 local function tabsCreate(self, takeover)
     self.tabsH = self.ui.game.tabs.create{ id = M.TAB_ID, host = M.HOST, container = M.BOX, tabs = M.TABS,
-        groups = self:groups(takeover), fallback = M.FALLBACK, selected = M.FIRST,
+        groups = self:groups(takeover), fallback = M.FALLBACK, selected = M.FIRST, theme = M.THEME,
         onSelect = function(id, how)
             self:say("info", "TABS select %s how=%s", tostring(id), tostring(how))
             self:setHints(id) -- story 23: the hints follow the tab
@@ -411,13 +418,14 @@ function A:declareGrid()
     local ok, err = pcall(function()
         if not (type(U.game) == "table" and type(U.game.grid) == "table") then error("this core has no game grid", 0) end
         self.gridH = U.game.grid.create{ id = M.GRID_ID, host = M.HOST, container = M.ENEMY_BOX, rows = M.GRID_ROWS, gap = M.GRID_GAP,
-                                         marker = true } -- story 23: the cards' and tiles' dots
+                                         marker = true, -- story 23: the cards' and tiles' dots
+                                         align = M.GRID_ALIGN, frame = M.GRID_FRAME } -- UI design system story 5
     end)
     if not ok then
         self:say("error", "GRID could not be declared: %s; the enemy tiles stay at the end of the card row", tostring(err))
         return false
     end
-    self:say("info", "GRID declared rows=%d container=%s", M.GRID_ROWS, M.ENEMY_BOX)
+    self:say("info", "GRID declared rows=%d container=%s align=%s frame=%s", M.GRID_ROWS, M.ENEMY_BOX, M.GRID_ALIGN, tostring(M.GRID_FRAME))
     self:refreshMarks()
     return true
 end

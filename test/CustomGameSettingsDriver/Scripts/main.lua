@@ -2224,9 +2224,18 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         local box = rb and (rb.b - rb.t) or 0
         local span = (top and bottom) and (bottom - top) or 0
         local inside = rb ~= nil and top ~= nil and top >= rb.t - 1 and bottom <= rb.b + 1
-        say("TABSPAN %s sum=%.0f span=%.0f top=%.0f bottom=%.0f box=%.0f..%.0f", tab, sum, span, top or -1, bottom or -1, rb and rb.t or -1, rb and rb.b or -1)
-        say("TABFIT %s rows=%.0f box=%.0f fits=%s", tab, span, box, tostring(span > 0 and inside))
-        return span > 0 and inside
+        -- UI design system story 5 (CW note 4): the body's visible bottom (the scroll box clips its rows) stays above the
+        -- SAVE WORLD PRESET row (Create_1's HorizontalBox), and rows taller than the body scroll instead
+        local save = s and rootOf(s) and findIn(rootOf(s), "Create_1")
+        local srow = save and try(function() return save:GetParent() end)
+        local sr = srow and absR(srow)
+        local clear = rb ~= nil and sr ~= nil and sr.b > sr.t and rb.b <= sr.t + 1
+        local endOff = sb and try(function() return sb:GetScrollOffsetOfEnd() end) or 0
+        local scrolls = (tonumber(endOff) or 0) > 0.5 -- the list can scroll: its rows (and paddings) are taller than it
+        local fits = span > 0 and clear and (inside or scrolls)
+        say("TABSPAN %s sum=%.0f span=%.0f top=%.0f bottom=%.0f box=%.0f..%.0f save=%.0f end=%s", tab, sum, span, top or -1, bottom or -1, rb and rb.t or -1, rb and rb.b or -1, sr and sr.t or -1, tostring(endOff))
+        say("TABFIT %s rows=%.0f box=%.0f fits=%s clear=%s scrolls=%s", tab, span, box, tostring(fits), tostring(clear), tostring(scrolls))
+        return fits
     end
     -- Story 22: the grid core makes in ENEMYSLOTBOX: its rows as lists of { key (a card's enemy key, a tile's
     -- "b-<enemy>"), w (the card or the tile), frame (a tile's SizeBox) }, or nil and why.
@@ -2260,6 +2269,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
                 it.w = c
                 if c and classOf(c) == "SizeBox" then
                     local t = child(c, 0)
+                    -- UI design system story 5: a framed tile sits in core's card Border (NucleusGridCard_*) in the SizeBox
+                    if t and classOf(t) == "Border" and nameOf(t):find("^" .. CORE_NAME .. "GridCard_") then it.card = t t = child(t, 0) end
                     local tag = t and tagOf(t)
                     it.w, it.frame = t, c
                     it.key = type(tag) == "string" and tag:sub(1, #TAG) == TAG and tag:sub(#TAG + 1) or "?"
@@ -2620,6 +2631,19 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     end)
     shot("screen-tab-world")
     auditReq("cw-world")
+    -- UI design system story 5: Create World in the nucleus look (look.lua, next to this file): TABCENTRE, TABRULE,
+    -- FOOTRULE, GRIDCENTRE, TILEFRAME, ROWLOOK, FOCUSLAST on the open screen; CWTHEME (the Theme setting) at the end.
+    do -- (a block: main.lua's screen block is near Lua's 200-locals limit)
+    local lookFn, lookErr = loadfile(scriptDir .. "\\look.lua")
+    if not lookFn then check(false, "LOOK look.lua: %s", tostring(lookErr)) else
+        Z.LK = lookFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
+            rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
+            classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
+            tabClick = tabClick, tabIs = tabIs, configure = configure, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
+            H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive })
+        Z.LK.onScreen()
+    end
+    end
     tabKey("wrap", "E")
     tabIs("E on WORLD: MATCH", "MATCH", function(okT)
         check(okT and TB.cur() == "MATCH", "TABWRAP E on WORLD selects MATCH (%s)", tostring(TB.cur()))
@@ -3356,6 +3380,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
     sstep("pop: parent check", function()
         check(not POP.isOpen() and screen() == nil, "POPPARENT Back with the popup open: the screen and the popup closed")
     end)
+    if Z.LK then Z.LK.themes() end -- UI design system story 5: CWTHEME (three more opens, the Theme setting each time)
     step("sc: close", function()
         local cs = screen()
         if cs then pcall(function() cs:RemoveFromParent() end) say("CLOSE the screen removed") end

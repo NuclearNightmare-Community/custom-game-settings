@@ -77,6 +77,7 @@ do -- a real click on the Meek card: no toggle, the popup over createServer with
     local o = U.opens[1]
     ok(o.id == "enemy" and o.close == true and o.over == "createServer" and o.returnTo == K.card(2),
         "screen.open{ id = enemy, close = true, over = createServer, returnTo = the card }")
+    eq(o.theme, "nucleus", "screen.open{ theme = 'nucleus' } (UI design system story 5: the popup in Create World's theme)")
     ok(Pop:isOpen(), "the popup is open")
     eq(count("^POPUP declared$"), 1, "the elements declared")
     eq(txt("p-title").text, "ENEMY2", "the heading: the game's name")
