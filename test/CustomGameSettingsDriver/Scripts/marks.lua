@@ -9,7 +9,7 @@
 --   and ENEMIES •), TABRESET (X on ENEMIES with Enemy Damage 40 + Meek 150%: "2 CUSTOM VALUES ...", RESET TAB: both
 --   Default), TABCOUNT (Cold 50 and Enemy Damage 40, X on SURVIVAL: the confirm says 1), TABCANCEL (a click outside:
 --   closed, Cold kept), MARKY (Y on Cold's focused slider: Default, SURVIVAL • gone), TABRESET0 (X on MATCH and WORLD:
---   no confirm), HINTTAB (MATCH 2 items, ENEMIES 4, WORLD 2, MATCH's 2 again after B BACK and CONFIGURE), MARKPRESET (a
+--   no confirm), HINTTAB (4 items on every tab, MATCH's 4 again after B BACK and CONFIGURE), MARKPRESET (a
 --   preset saved with Cold 50, selected: Cold's dot and SURVIVAL •). Everything is put back to Default; the preset is
 --   deleted.
 return function(X)
@@ -294,8 +294,8 @@ return function(X)
     configure("marks reopen")
     sstep("mk: hints", function()
         local hRe = hintCount()
-        check(M.hMatch == 2 and M.hEnemies == 4 and M.hSurvival == 4 and M.hWorld == 2 and hRe == 2,
-            "HINTTAB items: MATCH %s, ENEMIES %s, SURVIVAL %s, WORLD %s, MATCH again after CONFIGURE %s (want 2, 4, 4, 2, 2)",
+        check(M.hMatch == 4 and M.hEnemies == 4 and M.hSurvival == 4 and M.hWorld == 4 and hRe == 4,
+            "HINTTAB items: MATCH %s, ENEMIES %s, SURVIVAL %s, WORLD %s, MATCH again after CONFIGURE %s (want 4 each)",
             tostring(M.hMatch), tostring(M.hEnemies), tostring(M.hSurvival), tostring(M.hWorld), tostring(hRe))
     end)
     -- Enemy Damage 40 is still set (on ENEMIES): back to Default

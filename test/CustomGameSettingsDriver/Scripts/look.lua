@@ -181,17 +181,13 @@ return function(X)
                 for _, it in ipairs(row) do
                     if it.key and it.key:find("^b%-") then
                         tiles = tiles + 1
-                        local br = it.card and try(function() return it.card.Background.ResourceObject:GetFName():ToString() end)
-                        local fr = rect(it.frame)
-                        local sameSize = fr and cr and math.abs((fr.r - fr.l) - (cr.r - cr.l)) <= 1.5 and math.abs((fr.b - fr.t) - (cr.b - cr.t)) <= 1.5
-                        if not (it.card and br ~= nil and br == cardRes and sameSize) then
-                            bad[#bad + 1] = string.format("%s(card=%s brush=%s size=%s)", it.key, tostring(it.card ~= nil), tostring(br), rs(fr))
-                        end
+                        -- story 17: the text tiles carry no frame (no card Border)
+                        if it.card then bad[#bad + 1] = string.format("%s(framed)", it.key) end
                     end
                 end
             end
-            check(tiles == 4 and #bad == 0 and cardRes ~= nil,
-                "TILEFRAME the %d text tiles carry the cards' frame (%s) at the card's size (%s)%s", tiles, tostring(cardRes), rs(cr),
+            check(tiles == 4 and #bad == 0,
+                "TILEFRAME the %d text tiles carry no frame (card brush %s, card size %s)%s", tiles, tostring(cardRes), rs(cr),
                 #bad > 0 and (": " .. table.concat(bad, " ")) or "")
             -- the last row: keyboard focus there scrolls it into view
             local last = named("CheckBox_1")

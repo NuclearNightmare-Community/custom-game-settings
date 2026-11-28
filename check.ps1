@@ -98,7 +98,7 @@
                     ERROR; GRIDOPENS (2 rows of 7 on every open), GRIDOPEN, GRIDREOPEN, NOOTHERROW, GRIDTIP, GRIDCLICK,
                     GRIDNAV; TABFIT ENEMIES fits=true (required, as MATCH, SURVIVAL and WORLD).
                     UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
-                    declared rows=2 container=ENEMYSLOTBOX align=center frame=true"; TABFIT per tab with clear=true (the
+                    declared rows=2 container=ENEMYSLOTBOX align=center frame=false"; TABFIT per tab with clear=true (the
                     body above SAVE WORLD PRESET) and ENEMIES scrolls=true, no TABFIT fits=false; TABCENTRE, TABRULE,
                     FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
                     "WARN game look" line; each AUDIT cw-match / cw-enemies / cw-survival / cw-world done with faults=0,
@@ -409,7 +409,7 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
     "\[$D\] OK TABSLOT "
     # Story 22: the cards and the four enemy tiles as core's grid (2 rows of 7), no Other enemies row.
-    "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=true\s*$"
+    "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=false\s*$"
     "!\[$C\] (ERROR )?GRID could not be declared"
     "\[$D\] OK GRIDOPENS "
     "\[$D\] OK GRIDOPEN "
