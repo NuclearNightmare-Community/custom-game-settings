@@ -6,6 +6,8 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ### Changed
 
+- UI design system story 18 (one capitalization rule, `docs/ui-style.md` in the workspace): the eight Insta-kill setting labels are Title Case (`Insta-Kill: Meek`, ...; keys `kill.<enemy>` unchanged), as is the popup's Insta-Kill box label; the enemy cards' tooltip summary is sentence case (`Damage default`, was `Damage Default`; `Damage 150% · Insta-kill` as before). Buttons, hints and tabs were already CAPS and the other setting labels already Title Case.
+
 - UI design system story 17 (user test pass 2026-11-28): the four text tiles in the enemy grid carry no frame
   (`GRID_FRAME = false`), and the hint bar is the same on every tab: A SELECT, Y RESET ROW, X RESET TAB, LB/RB TABS.
   MATCH and WORLD have nothing to reset, so Y and X do nothing there. Known gaps: core has no disabled look for a hint
@@ -58,6 +60,7 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
   (Nucleus story 6); this mod only names its theme, with no change here.
 
 ### Changed
+- UI design system story 18 (one capitalization rule, `docs/ui-style.md` in the workspace): the eight Insta-kill setting labels are Title Case (`Insta-Kill: Meek`, ...; keys `kill.<enemy>` unchanged), as is the popup's Insta-Kill box label; the enemy cards' tooltip summary is sentence case (`Damage default`, was `Damage Default`; `Damage 150% · Insta-kill` as before). Buttons, hints and tabs were already CAPS and the other setting labels already Title Case.
 
 - Needs Nucleus `^0.41.0`.
 - UI design system story 5: the log line `GRID declared` adds `align=center frame=true`.
@@ -77,6 +80,7 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 ## [0.4.0] - not released on its own (ships with 0.5.0)
 
 ### Changed
+- UI design system story 18 (one capitalization rule, `docs/ui-style.md` in the workspace): the eight Insta-kill setting labels are Title Case (`Insta-Kill: Meek`, ...; keys `kill.<enemy>` unchanged), as is the popup's Insta-Kill box label; the enemy cards' tooltip summary is sentence case (`Damage default`, was `Damage Default`; `Damage 150% · Insta-kill` as before). Buttons, hints and tabs were already CAPS and the other setting labels already Title Case.
 
 - Story 22: the four enemies without a card (Leech, Infected Dog, Infected Player, Playable Enemy) are text tiles at
   the end of the game's enemy card row, and core 0.39.0's `core.ui.game.grid` lays the ten cards and the four tiles
@@ -100,6 +104,7 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 - Story 21: the enemy popup closes on a click outside it (core 0.36.0's `dismiss = "outside"`).
 
 ### Changed
+- UI design system story 18 (one capitalization rule, `docs/ui-style.md` in the workspace): the eight Insta-kill setting labels are Title Case (`Insta-Kill: Meek`, ...; keys `kill.<enemy>` unchanged), as is the popup's Insta-Kill box label; the enemy cards' tooltip summary is sentence case (`Damage default`, was `Damage Default`; `Damage 150% · Insta-kill` as before). Buttons, hints and tabs were already CAPS and the other setting labels already Title Case.
 
 - Story 21: "Disable Leeches?" and "Disable Playable Enemy?" are on no tab while the card takeover holds (the popup's
   Enabled box does their job); they stay in ENEMIES if the takeover fails.
@@ -114,6 +119,7 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 Earlier work is described in `README.md`.
 
 ### Changed
+- UI design system story 18 (one capitalization rule, `docs/ui-style.md` in the workspace): the eight Insta-kill setting labels are Title Case (`Insta-Kill: Meek`, ...; keys `kill.<enemy>` unchanged), as is the popup's Insta-Kill box label; the enemy cards' tooltip summary is sentence case (`Damage default`, was `Damage Default`; `Damage 150% · Insta-kill` as before). Buttons, hints and tabs were already CAPS and the other setting labels already Title Case.
 
 - Id `nuclearnightmare-community.custom-game-settings`, folder `Mods/CustomGameSettings`, `mods.txt` line
   `CustomGameSettings : 1`, log tag `[CustomGameSettings]`, `displayName` "Custom Game Settings", presets sidecar
@@ -187,6 +193,7 @@ Earlier work is described in `README.md`.
   Stalker's damage.
 
 ### Changed
+- UI design system story 18 (one capitalization rule, `docs/ui-style.md` in the workspace): the eight Insta-kill setting labels are Title Case (`Insta-Kill: Meek`, ...; keys `kill.<enemy>` unchanged), as is the popup's Insta-Kill box label; the enemy cards' tooltip summary is sentence case (`Damage default`, was `Damage Default`; `Damage 150% · Insta-kill` as before). Buttons, hints and tabs were already CAPS and the other setting labels already Title Case.
 
 - Story 16: the fourteen per-enemy rows and their Insta-kill boxes left the settings list (now the popup's); the list
   has the seven knob rows and the Other enemies row (`ROWS declared 8`). `dependsOn` names Nucleus `^0.31.0` (core

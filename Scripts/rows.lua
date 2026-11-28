@@ -51,7 +51,7 @@ for _, k in ipairs(M.KNOB_KEYS) do M.IS_KNOB[k] = true end
 -- popup.
 M.KILL_KEYS = {}
 for _, r in ipairs(knobs.KILL_ROWS) do M.KILL_KEYS[#M.KILL_KEYS + 1] = "kill." .. r end
-M.KILL_TEXT = "Insta-kill"
+M.KILL_TEXT = "Insta-Kill" -- a setting label: Title Case (story 18)
 M.BOSS = { slugQueen = true, apex = true }
 -- Story 22: the four enemies without a card, one text tile each at the end of the game's card row (two lines where
 -- the name has two words; the game has no image for them), laid out with the cards by core's grid: 2 rows of 7.
@@ -111,7 +111,7 @@ M.LABELS = { enemyDamage = "Enemy Damage", spread = "Damage Spread", revives = "
              classifiedTokens = "Tokens per Classified", classifiedTokensMax = "Max Classified Tokens",
              cold = "Cold Exposure", frostbite = "Frostbite Damage" }
 for _, r in ipairs(knobs.ROWS) do M.LABELS["dmg." .. r] = "Damage: " .. M.ENEMY[r] end
-for _, r in ipairs(knobs.KILL_ROWS) do M.LABELS["kill." .. r] = "Insta-kill: " .. M.ENEMY[r] end
+for _, r in ipairs(knobs.KILL_ROWS) do M.LABELS["kill." .. r] = "Insta-Kill: " .. M.ENEMY[r] end
 
 -- A number as text: at most two decimals, no trailing zeros ("17", "0.5").
 local function num(v) return (string.format("%.2f", v):gsub("%.?0+$", "")) end

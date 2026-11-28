@@ -96,7 +96,7 @@ do -- a real click on the Meek card: no toggle, the popup over createServer with
     eq(s.hint, "100", "the slider's hint")
     eq(s.tooltip, rows.HELP["dmg.meek"], "the slider's tooltip: the row's help")
     eq(txt("p-note").visible, false, "no refusal note")
-    eq(last("^POPUP open"), "POPUP open meek enabled=true Damage Default description=18 bytes", "the open line: the length, never the text")
+    eq(last("^POPUP open"), "POPUP open meek enabled=true Damage default description=18 bytes", "the open line: the length, never the text")
     for _, l in ipairs(logs) do ok(not l:find("Game description", 1, true), "no description in the log: " .. l) end
     -- a second enemy: the same elements re-filled
     U.screen.close(U.windows.enemy.handle, "close")
