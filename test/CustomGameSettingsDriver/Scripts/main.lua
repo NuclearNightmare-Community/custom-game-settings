@@ -3474,7 +3474,21 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         end)
         sstep("sig: popup closed " .. key, function() return function() return not POP.isOpen() end, 5, key .. "'s popup closed" end)
     end
+    -- V8.3 story 9: since difficulty story 21 the knob rows sit on the ENEMIES and SURVIVAL tabs; a real click on the
+    -- tab (the list scrolled to its start first) before a click, a drag or typing on its rows (rows on another tab
+    -- have no point on screen), then MATCH again for the game's own controls (CONFIRM, Create).
+    local function sigTab(id)
+        sstep("sig: bar in view for " .. id, function() -- the bar scrolls with the rows (a row scrolled into view hides it)
+            local sc = screen()
+            local sb = sc and rootOf(sc) and findIn(rootOf(sc), "ScrollBox_54")
+            if sb then pcall(function() sb:ScrollToStart() end) end
+            return after(0.6), 3
+        end)
+        click("tab " .. id .. " (signal)", function() return TB.tabW(id) end)
+        sstep("sig: on " .. id, function() return function() return TB.cur() == id end, 5, id .. " selected" end)
+    end
     local function rowsCheck(tag)
+        sigTab("ENEMIES")
         sigPopup("stalker")
         sstep("sig: rows " .. tag, function()
             local bad = {}
@@ -3487,6 +3501,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
                 #bad > 0 and (": " .. table.concat(bad, "; ")) or "")
         end)
         sigClose("stalker")
+        sigTab("MATCH")
     end
     local function devLua()
         sstep("sig: dev.lua", function()
@@ -3530,12 +3545,14 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             local d, opt, hint = diffState()
             check(d == 0 and opt == "Nightmare" and hint == "100", "SIGDIFF Nightmare by real clicks: Diffculty %s, shown %s, Enemy Damage hint %s (want 0, Nightmare, 100)", tostring(d), tostring(opt), tostring(hint))
         end)
+        sigTab("ENEMIES")
         typeRow("enemyDamage", "25")
         typeRow("spread", "20")
         sigPopup("stalker")
         typeRow("dmg.stalker", "200")
         sigClose("stalker")
         -- Story 12: Tokens per Classified and Max Classified Tokens, restored after the restart (SIGROWS in launch 2).
+        sigTab("SURVIVAL")
         typeRow("classifiedTokens", "2")
         typeRow("classifiedTokensMax", "3")
         -- Two drags to the slider's start (Cold Exposure 0, Frostbite Damage 0) and one to a value (Tokens 8).
