@@ -340,8 +340,65 @@ function A:onDelete(screen)
     self:say("info", "PRESETS delete index=%s name=%s", idx and tostring(idx - 1) or "?", removed and enc(removed.name) or "?")
 end
 
--- CreateSteamSession (after the body; before the travel): the rows become the session's live values.
-function A:onCapture()
+-- V8.3 story 9: CreateSteamSession's body returns before storing anything unless the native
+-- NNPartyTravelLibrary::CanCommitHostSettings is true (BP_GameInstance_C.cpp:635-637), and the post-hook still runs
+-- after that return. A committed body assigns each of these game-instance properties straight from its argument
+-- (:639-705), so any difference proves the gate returned. { argument position after ctx, property }; arguments 1, 2,
+-- 4 and 5 (session name, advertise, LAN, friends-only) have no plain property and aren't compared. Arguments 34-37
+-- come from the game instance itself (CreateServer_C.cpp:1167), so they always match and only 29 comparisons can
+-- detect the gate; they stay to prove the reads work. EndGameCam_C (:432-450) also writes LobbyMins, Diffculty,
+-- FriendlyFire and Minium Classified on the game instance.
+M.COMMIT = {
+    { 3, "FriendlyFire" }, { 6, "Team Spawn" }, { 7, "Diffculty" }, { 8, "DayNightCycle" }, { 9, "Frequency" },
+    { 10, "Nuke Timer" }, { 11, "Allow Enemy Day Spawn" }, { 12, "Minium Classified" }, { 13, "Playable Enemy" },
+    { 14, "LobbyMins" }, { 15, "AirbornInfections" }, { 16, "Never Spawn Playable Enemy" },
+    { 17, "Disable Reinforcment" }, { 18, "Dog from Mass" }, { 19, "Radios" }, { 20, "Disable Worm" },
+    { 21, "Disable Trip Mine" }, { 22, "Disable Infection Notifies" }, { 23, "Disable Leeches" },
+    { 24, "Enemy Frequency" }, { 25, "Snowmobile Freq" }, { 26, "Snowcat Freq" }, { 27, "Heli Freq" },
+    { 28, "No Weapons" }, { 29, "Disable Text Chat" }, { 30, "Disable Vehicle Radios" }, { 31, "Disable Apex" },
+    { 32, "Disable Slug Queen" }, { 33, "GamemodeType" }, { 34, "DisableBats" }, { 35, "BossEnemyLimit" },
+    { 36, "DisableWhiteOuts" }, { 37, "WhiteoutFrequency" },
+}
+local function plain(v)
+    local t = type(v)
+    if t == "boolean" or t == "number" then return v end
+    return nil -- strings, structs, objects: not compared
+end
+-- Whether the game instance holds the call's arguments (args: the hook's parameters after ctx, RemoteUnrealParams or
+-- plain values). true; or false, prop, stored, arg (the first difference: the gate returned); or nil, prop (the first
+-- value that can't be read or whose Lua types differ, when nothing differs: unknown). Pure; reads only.
+function M.committed(gi, args)
+    args = args or {}
+    local unknown
+    for _, e in ipairs(M.COMMIT) do
+        local i, prop = e[1], e[2]
+        local a = plain(get(args[i]))
+        local okS, s = pcall(function() return gi[prop] end)
+        if okS then s = plain(s) else s = nil end -- not `okS and plain(s) or nil`: that turns false into nil
+        if a == nil or s == nil or type(a) ~= type(s) then
+            unknown = unknown or prop
+        elseif a ~= s then
+            return false, prop, s, a
+        end
+    end
+    if unknown then return nil, unknown end
+    return true
+end
+
+-- CreateSteamSession (after the body; before the travel): the rows become the session's live values, unless the call
+-- proves the game didn't commit the session (V8.3's gate; the previous capture is kept). Unknown: capture (fail open).
+function A:onCapture(gi, args)
+    local c, prop, stored, arg = M.committed(gi, args)
+    if c == false then
+        self:say("info", "PRESETS capture skipped: the game didn't commit the session (%s=%s, argument %s)", prop,
+            tostring(stored), tostring(arg))
+        return
+    end
+    if c == true then self:say("info", "PRESETS commit check ok compared=%d", #M.COMMIT) end
+    if c == nil and not self.commitUnknownSaid then
+        self.commitUnknownSaid = true
+        self:say("debug", "PRESETS capture: %s can't be compared with its argument; captured (once per run)", tostring(prop))
+    end
     self.session = knobs.encode(self.rows)
     self:say("info", "PRESETS capture knobs=%s", knobs.describe(self.rows))
 end
@@ -362,7 +419,8 @@ local BODY = {
     save = function(self, ctx) self:onSave(get(ctx)) end,
     update = function(self, ctx) self:onUpdate(get(ctx)) end,
     delete = function(self, ctx) self:onDelete(get(ctx)) end,
-    capture = function(self) self:onCapture() end,
+    -- V8.3 story 9: the call's arguments (after ctx) are compared with what the body stored on the game instance.
+    capture = function(self, ctx, ...) self:onCapture(get(ctx), { ... }) end,
     -- Story 7: a picker changed Diffculty or Minium Classified (after the handler's body).
     difficulty = function(self, ctx) self:rowsChanged(get(ctx)) end,
     classified = function(self, ctx) self:rowsChanged(get(ctx)) end,
@@ -378,8 +436,8 @@ function A:tryHooks()
         local path = M.PATHS[key]
         if not self.hooked[key] then
             local body = BODY[key]
-            local okR = pcall(RegisterHook, path, function(ctx)
-                local ok, err = pcall(body, self, ctx)
+            local okR = pcall(RegisterHook, path, function(ctx, ...)
+                local ok, err = pcall(body, self, ctx, ...)
                 if not ok then self:say("error", "PRESETS %s hook failed: %s", key, tostring(err)) end
             end)
             if okR then self.hooked[key] = true else missing = missing + 1 end

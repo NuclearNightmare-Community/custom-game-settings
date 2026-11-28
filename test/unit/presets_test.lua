@@ -439,4 +439,83 @@ do
     if isWin then os.execute('rmdir /s /q "' .. dir:gsub("/", "\\") .. '" >NUL 2>NUL') else os.execute('rm -rf "' .. dir .. '"') end
 end
 
+-- ---------------------------------------------------------------- V8.3 story 9: capture only committed sessions
+do -- the pure comparison
+    local gi, args = F.session()
+    eq(presets.committed(gi, args), true, "committed: every property equals its argument")
+    local wrapped = {}
+    for i = 1, 37 do local v = args[i] wrapped[i] = W.p(v) end
+    eq(presets.committed(gi, wrapped), true, "committed: RemoteUnrealParam arguments unwrapped")
+    local c, prop, s, a = presets.committed(F.session{ LobbyMins = 2 })
+    eq(c, false, "gated by an int: false")
+    eq(prop .. " " .. tostring(s) .. " " .. tostring(a), "LobbyMins 2 5", "gated by an int: the property, stored, argument")
+    c, prop, s, a = presets.committed(F.session{ Diffculty = 2 })
+    eq(tostring(c) .. " " .. prop .. " " .. tostring(s) .. " " .. tostring(a), "false Diffculty 2 1", "gated by an enum")
+    c, prop, s, a = presets.committed(F.session{ ["Disable Leeches"] = true })
+    eq(tostring(c) .. " " .. prop .. " " .. tostring(s) .. " " .. tostring(a), "false Disable Leeches true false", "gated by a bool")
+    c, prop = presets.committed(F.session{ WhiteoutFrequency = 1.0 })
+    eq(c, true, "a number compared by value (1.0 == 1)")
+    gi, args = F.session()
+    args[14] = nil
+    c, prop = presets.committed(gi, args)
+    eq(tostring(c) .. " " .. tostring(prop), "nil LobbyMins", "a nil argument: unknown, naming the property")
+    gi, args = F.session()
+    gi["Team Spawn"] = 0
+    c, prop = presets.committed(gi, args)
+    eq(tostring(c) .. " " .. tostring(prop), "nil Team Spawn", "a type mismatch: unknown")
+    gi, args = F.session{ LobbyMins = 2 }
+    args[3] = nil
+    c, prop = presets.committed(gi, args)
+    eq(tostring(c) .. " " .. tostring(prop), "false LobbyMins", "a difference wins over an earlier unreadable value")
+    c, prop = presets.committed(nil, args)
+    eq(tostring(c) .. " " .. tostring(prop), "nil FriendlyFire", "no game instance: unknown")
+    gi = setmetatable({}, { __index = function() error("property: boom") end })
+    c = presets.committed(gi, args)
+    eq(c, nil, "a property read that raises: unknown")
+end
+do -- the hook: committed, gated (no previous capture, then a previous one kept), identical, unknown once
+    setup()
+    local S = F.screen(W, {})
+    S:open()
+    P.rows = { enemyDamage = 17 }
+    S:capture(F.session{ LobbyMins = 2 })
+    eq(last("^PRESETS capture"), "PRESETS capture skipped: the game didn't commit the session (LobbyMins=2, argument 5)",
+        "gated: the skip line")
+    eq(P:sessionText(), nil, "gated with no capture before: still nil")
+    S:capture(F.session())
+    eq(last("^PRESETS capture"), "PRESETS capture knobs=enemyDamage=17", "committed: captured")
+    eq(last("^PRESETS commit"), "PRESETS commit check ok compared=33", "committed: the check line")
+    eq(count("^PRESETS commit check ok"), 1, "the check line only for a committed call")
+    eq(P:sessionText(), "enemyDamage=17", "committed: the session text")
+    P.rows = { cold = 50 }
+    S:capture(F.session{ ["Heli Freq"] = 3 })
+    eq(last("^PRESETS capture"), "PRESETS capture skipped: the game didn't commit the session (Heli Freq=3, argument 2)",
+        "gated after a capture: the skip line")
+    eq(P:sessionText(), "enemyDamage=17", "gated after a capture: the previous session text kept")
+    S:capture(F.session())
+    eq(P:sessionText(), "cold=50", "skip then a committed capture: the new rows")
+    -- Gated with identical settings can't be told apart: it captures (the residual in the story's Design Notes).
+    P.rows = { spread = 4 }
+    S:capture(F.session())
+    eq(P:sessionText(), "spread=4", "identical settings: captured")
+    eq(count("^DEBUG PRESETS capture:"), 0, "comparable: no unknown line")
+    eq(count("^PRESETS commit check ok compared=33$"), 3, "three committed calls: three check lines")
+    -- Unknown (a nil argument, a type mismatch, no arguments at all): captured, one DEBUG line per run.
+    local gi, args = F.session()
+    args[24] = nil
+    P.rows = { cold = 10 }
+    S:capture(gi, args)
+    eq(P:sessionText(), "cold=10", "a nil argument: captured (fail open)")
+    eq(last("^DEBUG PRESETS capture:"), "DEBUG PRESETS capture: Enemy Frequency can't be compared with its argument; captured (once per run)",
+        "a nil argument: the DEBUG line names the property")
+    gi, args = F.session()
+    gi.Radios = "yes"
+    P.rows = { cold = 20 }
+    S:capture(gi, args)
+    eq(P:sessionText(), "cold=20", "a type mismatch: captured")
+    S:capture()
+    eq(count("^DEBUG PRESETS capture:"), 1, "unknown: one DEBUG line per run")
+    eq(count("capture skipped"), 2, "two skips in this flow")
+    eq(count("^ERROR"), 0, "no hook error")
+end
 H.done()
