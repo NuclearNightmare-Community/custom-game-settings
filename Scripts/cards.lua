@@ -50,11 +50,11 @@ M.MAX_NAME = 128       -- bytes of a name passed to core's enemy tooltip
 
 local function num(v) return (string.format("%.2f", v):gsub("%.?0+$", "")) end
 
--- summary(rows, key): "Damage 150%", "Damage Default", plus " · Insta-kill" when a kill row's box is ticked.
+-- summary(rows, key): "Damage 150%", "Damage default", plus " · Insta-kill" when a kill row's box is ticked.
 function M.summary(rows, key)
     rows = type(rows) == "table" and rows or {}
     local v = rows["dmg." .. key]
-    local s = (type(v) == "number" and v == v) and ("Damage " .. num(v) .. "%") or "Damage Default"
+    local s = (type(v) == "number" and v == v) and ("Damage " .. num(v) .. "%") or "Damage default"
     if knobs.IS_KILL_ROW[key] and rows["kill." .. key] == 1 then s = s .. M.DOT .. "Insta-kill" end
     return s
 end

@@ -853,7 +853,7 @@ Verdict PASS, no miss, no driver FAIL; `docs/game-internals.md` in the workspace
 rows (`dmg.<enemy>`), each `{ type number, min, max, step, default null, label, scope, changeable menu, source
 presets }`. `null` is Default (follow Difficulty; Tokens per Classified 0, Max Classified Tokens no cap). Story 14's
 eight Insta-kill boxes (`kill.<enemy>`, each right after its enemy's row) are `{ type bool, default false, label
-"Insta-kill: <Enemy>", scope, changeable menu, source presets }` (core's schema type `bool`); in the knob syntax a
+"Insta-Kill: <Enemy>", scope, changeable menu, source presets }` (core's schema type `bool`); in the knob syntax a
 ticked box is `kill.<enemy>=1`, and 0 or Default is unticked. Their values come from the game's world presets (stories 6 and 7),
 not from core's settings service, so nothing is generated from them. `scope` is `both` (until distribution story 14:
 `all`) for the inputs of the survivable-grab decision (`enemyDamage`, the six grabbing enemies and their boxes) and `host` for the rest (the two

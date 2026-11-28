@@ -33,12 +33,12 @@ do
     eq(cards.tipPath("bat"), cards.TIP.bat, "the Bat's tooltip path")
     ok(cards.known("leech") and cards.known("bat") and not cards.known("nobody"), "known keys")
     -- the summary line
-    eq(cards.summary({}, "meek"), "Damage Default", "summary: Default")
+    eq(cards.summary({}, "meek"), "Damage default", "summary: Default")
     eq(cards.summary({ ["dmg.meek"] = 150 }, "meek"), "Damage 150%", "summary: 150%")
     eq(cards.summary({ ["dmg.meek"] = 150, ["kill.meek"] = 1 }, "meek"), "Damage 150% \u{B7} Insta-kill", "summary: with Insta-kill")
     eq(cards.summary({ ["kill.meek"] = 1 }, "meek"), "Damage Default \u{B7} Insta-kill", "summary: Default with Insta-kill")
     eq(cards.summary({ ["dmg.worm"] = 0, ["kill.worm"] = 1 }, "worm"), "Damage 0%", "summary: no Insta-kill on a non-kill row")
-    eq(cards.summary(nil, "bat"), "Damage Default", "summary: no model")
+    eq(cards.summary(nil, "bat"), "Damage default", "summary: no model")
     eq(cards.tipText({ ["dmg.husk"] = 25 }, "husk"), "Damage 25%\nClick for options", "the tooltip text: summary, then Click for options")
     -- Story 21: the summary only when something is custom; the enemy tiles (story 22) add the name, no difficulty line
     eq(cards.tipText({ ["dmg.meek"] = 150 }, "meek"), "Damage 150%\nClick for options", "tooltip: Meek with Damage 150%: the summary, then Click for options")
