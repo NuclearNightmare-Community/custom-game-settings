@@ -226,8 +226,36 @@ function F.screen(W, names)
         S.selected = "None" -- ResetToDefault
         fire("delete")
     end
-    function S:capture() W.fire(P.PATHS.capture, W.p({}), W.p(nil)) end
+    -- V8.3 story 9: S:capture(gi, args) fires the capture hook with the game instance gi (a table of its properties)
+    -- and CreateSteamSession's 37 arguments (args[i], each a RemoteUnrealParam; nil reads nil). With neither, an
+    -- empty game instance and one nil argument, as before.
+    function S:capture(gi, args)
+        if gi == nil and args == nil then W.fire(P.PATHS.capture, W.p({}), W.p(nil)) return end
+        local params = {}
+        for i = 1, 37 do params[i] = W.p((args or {})[i]) end
+        W.fire(P.PATHS.capture, W.p(gi or {}), table.unpack(params, 1, 37))
+    end
     return S
+end
+
+-- V8.3 story 9: a committed CreateSteamSession: the game instance gi holds every mapped argument (presets.COMMIT), as
+-- the body stores them. over[prop] = value changes the game instance only (a gated call: the old value kept).
+function F.session(over)
+    local P = require("presets")
+    local args = { "My server", false, true, false, true }
+    local vals = { FriendlyFire = true, ["Team Spawn"] = false, Diffculty = 1, DayNightCycle = 1, Frequency = 2,
+                   ["Nuke Timer"] = 1, LobbyMins = 5, ["Enemy Frequency"] = 4, BossEnemyLimit = 2, GamemodeType = 0,
+                   WhiteoutFrequency = 1, ["Minium Classified"] = 2, ["Snowmobile Freq"] = 0, ["Snowcat Freq"] = 1,
+                   ["Heli Freq"] = 2 } -- the rest are bools, false
+    local gi = {}
+    for _, e in ipairs(P.COMMIT) do
+        local v = vals[e[2]]
+        if v == nil then v = false end
+        args[e[1]] = v
+        gi[e[2]] = v
+    end
+    for k, v in pairs(over or {}) do gi[k] = v end
+    return gi, args
 end
 
 -- Story 6: an in-memory file system in presets.lua's fs shape. D.files: path -> text. D.fail[op] = path pattern

@@ -227,7 +227,13 @@ next to the game's `WorldPresets_Sav.sav`:
   names resolve to the first, a preset named "None") are left alone; the entries follow the game.
 - **Session:** `BP_GameInstance_C:CreateSteamSession` copies the rows into the session's values (`PRESETS capture`).
   A match starts with `dev.lua`'s knobs when it sets them (tests), else the captured values, else every knob Default.
-  A replay (no `CreateSteamSession`) keeps the last capture.
+  A replay (no `CreateSteamSession`) keeps the last capture. On V8.3 the game's `CreateSteamSession` returns before
+  storing the lobby settings unless its `CanCommitHostSettings` allows it, and the post-hook runs after that return
+  too; so the capture first compares the call's arguments with the game instance's properties the body stores
+  (`FriendlyFire`, `Diffculty`, `LobbyMins`, ... 33 of them). Any difference means the game didn't commit the session:
+  the previous capture is kept (`PRESETS capture skipped: ...`). A value that can't be read or compared captures as
+  before (one debug line per run). A gated call whose settings all equal the stored ones can't be told apart and
+  captures.
 - **Hooks:** UE4SS hooks on Blueprint functions run after the function's body, so the state before a save or a
   delete is the mod's own (its entries match the game's presets since the open, and it re-reads the selector after
   every hook); after each change the entries are matched to the game's names again. The `CreateServer_C` hooks are
@@ -410,7 +416,8 @@ writes no `dev.lua`, so a release takes the knobs only from the presets.
   position): `PRESETS open presets=<n> entries=<m> changed=<true|false>` (m: entries read from the file),
   `PRESETS save|update index=<i> name=<n> knobs=<values>`, `PRESETS delete index=<i> name=<n>`,
   `PRESETS select index=<i> name=<n> knobs=<values>`, `PRESETS select none (rows unchanged)`; at the session
-  `PRESETS capture knobs=<values>`. WARN `sidecar ...` for a file with problems, a directory or presets that can't be
+  `PRESETS capture knobs=<values>`, or `PRESETS capture skipped: the game didn't commit the session (<property>=
+  <stored>, argument <value>)` when the game returned before storing the session (V8.3). WARN `sidecar ...` for a file with problems, a directory or presets that can't be
   read, a long name, or a failed write.
 - Story 5: `NET published ver= compat= ...` on the host at the match start; on a modded client `GRAB ... victim=local
   spare=yes` and its `RESTORE`, or once per world `host has no CustomGameSettings, inactive (<reason>)`; `RECOVER ...` on any

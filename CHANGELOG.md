@@ -42,6 +42,15 @@ Not released yet.
 - Needs Nucleus `^0.41.0`.
 - UI design system story 5: the log line `GRID declared` adds `align=center frame=true`.
 
+### Fixed
+
+- Game update V8.3 story 9: a session the game didn't commit no longer replaces the captured values. On V8.3
+  `CreateSteamSession` returns before storing the lobby settings unless the game's `CanCommitHostSettings` allows it,
+  and the mod's post-hook still runs after that return. The capture now compares the call's arguments with what the
+  game instance stored; a difference means the game returned early, so the previous capture is kept and the log says
+  `PRESETS capture skipped: the game didn't commit the session (<property>=<stored>, argument <value>)`. When a value
+  can't be compared the capture goes ahead as before, with one debug line per run.
+
 ## [Unreleased] - 0.4.0
 
 Not released yet.
