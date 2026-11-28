@@ -477,8 +477,8 @@ do -- story 22: the grid over ENEMYSLOTBOX (2 rows), declared once after the tab
     local g = U.gameGrid
     ok(g and g.id == "grid" and g.host == "createServer" and g.container == "ENEMYSLOTBOX" and g.rows == 2 and g.gap == 2,
         "game.grid.create{ id = 'grid', host = 'createServer', container = 'ENEMYSLOTBOX', rows = 2, gap = 2 }")
-    ok(g and g.align == "center" and g.frame == true, "game.grid.create{ align = 'center', frame = true } (UI design system story 5: centred, the tiles framed)")
-    eq(count("^GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=true$"), 1, "one GRID declared line")
+    ok(g and g.align == "center" and g.frame == false, "game.grid.create{ align = 'center', frame = false } (story 17: centred, the tiles unframed)")
+    eq(count("^GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=false$"), 1, "one GRID declared line")
     ok(R:declareGrid(), "declareGrid again: true")
     eq(U.gameGridCreates, 1, "declareGrid again: no second create")
     setup()
@@ -518,8 +518,8 @@ do -- story 23: the pure parts: the tab reset keys, the grid's position map, the
     local function keys(items) local t = {} for _, it in ipairs(items) do t[#t + 1] = it.key .. " " .. it.label end return table.concat(t, ", ") end
     eq(keys(rows.hintsFor("enemies")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: ENEMIES has the reset keys")
     eq(keys(rows.hintsFor("survival")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: SURVIVAL has the reset keys")
-    eq(keys(rows.hintsFor("match")), "a SELECT, lbrb TABS", "hints: MATCH, no reset keys")
-    eq(keys(rows.hintsFor("world")), "a SELECT, lbrb TABS", "hints: WORLD, no reset keys")
+    eq(keys(rows.hintsFor("match")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: MATCH, the same bar")
+    eq(keys(rows.hintsFor("world")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: WORLD, the same bar")
     ok(rows.isCustom({ cold = 0 }, "cold") and not rows.isCustom({}, "cold") and rows.isCustom({ ["kill.meek"] = 1 }, "kill.meek")
         and not rows.isCustom({ ["kill.meek"] = 0 }, "kill.meek"), "isCustom: a set number (0 too), a ticked box; not Default, not 0 on a box")
     ok(rows.tabCustom({ spread = 3 }, "enemies") and rows.tabCustom({ ["kill.apex"] = 1 }, "enemies") and not rows.tabCustom({ cold = 5 }, "enemies")
@@ -599,13 +599,13 @@ do -- story 23: dots, badges, reset (rows, tab), hints per tab, on the fake core
     U.gameTabs.onSelect("survival", "click")
     eq(n(), 4, "HINTTAB: SURVIVAL shows 4 items")
     U.gameTabs.onSelect("world", "keys")
-    eq(n(), 2, "HINTTAB: WORLD shows 2 items")
+    eq(n(), 4, "HINTTAB: WORLD shows 4 items")
     U.gameTabs.onSelect("enemies", "keys")
     U.open(F.tree({ "Overlay_10", "Overlay_28", "Overlay_738", "Overlay_33" }))
-    eq(n(), 2, "HINTTAB: an open shows MATCH's 2 items")
+    eq(n(), 4, "HINTTAB: an open shows MATCH's 4 items")
     U.gameTabs.onSelect("enemies", "keys")
     R:panelClosed()
-    eq(n(), 2, "the CONFIGURE panel closed: MATCH's hints for the next CONFIGURE")
+    eq(n(), 4, "the CONFIGURE panel closed: MATCH's hints for the next CONFIGURE")
     local sets = #U.hintSets.hints
     U.gameTabs.onSelect("world", "keys")
     eq(#U.hintSets.hints, sets, "a switch between two tabs with the same hints sets nothing")
@@ -618,7 +618,7 @@ do -- story 23: dots, badges, reset (rows, tab), hints per tab, on the fake core
         and presets.PATHS.confirm:sub(-#rows.BACK_FN) == rows.BACK_FN, "presets' confirm hook is CONFIRM WORLD SETTINGS' handler (BACK's)")
     eq(W.count(presets.PATHS.confirm), 1, "the confirm hook registered once")
     W.fire(presets.PATHS.confirm, W.p({}))
-    ok(closed == 1 and n() == 2, "the panel closed: onPanelClosed ran, MATCH's hints for the next CONFIGURE")
+    ok(closed == 1 and n() == 4, "the panel closed: onPanelClosed ran, MATCH's hints for the next CONFIGURE")
     -- Preset: a select brings Cold 50 (presets' onRows -> sync)
     P.rows = { cold = 50 }
     R:sync(2, 2)

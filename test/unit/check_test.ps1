@@ -416,7 +416,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.41.0 (pong 0.41.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK TABREOPEN CONFIGURE again on the same screen'), (D 'HINTS back'),
     (DR 'OK CWESC a real Escape on CONFIGURE: the panel closed through the hint bar''s back (Overlay_0 1), the screen open'), # UI design system story 3
     # Story 22: the grid
-    (D 'GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=true'), (DR 'OK GRIDOPENS the cards and the tiles as 2 rows of 7 on 10 of 10 opens'),
+    (D 'GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=false'), (DR 'OK GRIDOPENS the cards and the tiles as 2 rows of 7 on 10 of 10 opens'),
     (DR 'OK GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7'), (DR 'OK GRIDREOPEN the same 2 x 7 on each of 10 opens'),
     (DR 'OK NOOTHERROW no Other enemies row'), (DR 'OK GRIDTIP a real hover on worm in row 2'), (DR 'OK GRIDCLICK real clicks'),
     (DR 'OK GRIDNAV real arrow keys from row 1''s first card'),
@@ -429,7 +429,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.41.0 (pong 0.41.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK ROWLOOK keyboard focus on Start With Radios?''s box: the row''s band on'), (DR 'OK ROWLOOK focus moved to the tabs: the band off'),
     (DR 'OK ROWLOOK the pointer on a picker arrow (MultipleSelectBox_2/Button_60): the arrow in the accent'), (DR 'OK ROWLOOK the pointer moved on: the arrow idle again'),
     (DR 'OK GRIDCENTRE the enemy grid centred within the rows'' width: margins 150.0 and 150.0 units'),
-    (DR 'OK TILEFRAME the 4 text tiles carry the cards'' frame (M_NN_WornStrip) at the card''s size'),
+    (DR 'OK TILEFRAME the 4 text tiles carry no frame'),
     (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
     (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME nucleus: the game row''s title SemiBold, the panel flat'),
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
@@ -437,7 +437,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.41.0 (pong 0.41.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
     (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK TABRESET X on ENEMIES'),
     (DR 'OK TABCOUNT Cold 50 and Enemy Damage 40'), (DR 'OK TABCANCEL a click outside the confirm'), (DR 'OK TABRESET0 X on WORLD (true) and on MATCH (true): no confirm'),
-    (DR 'OK HINTTAB items: MATCH 2, ENEMIES 4, SURVIVAL 4, WORLD 2, MATCH again after CONFIGURE 2'), (DR 'OK POPMARK Meek 150'),
+    (DR 'OK HINTTAB items: MATCH 4, ENEMIES 4, SURVIVAL 4, WORLD 4, MATCH again after CONFIGURE 4'), (DR 'OK POPMARK Meek 150'),
     (DR 'OK MARKPRESET DT7-M selected'), (DR 'OK MARKLEFT every value Default again'),
     (D 'ROWS reset enemyDamage how=click'), (D 'ROWS reset cold how=keys'), (D 'POPUP reset dmg.meek how=keys'), (D 'TABS reset enemies n=2'),
     (D 'HINTS tab enemies items=4'),

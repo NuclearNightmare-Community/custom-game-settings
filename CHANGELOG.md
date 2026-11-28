@@ -2,6 +2,16 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- UI design system story 17 (user test pass 2026-11-28): the four text tiles in the enemy grid carry no frame
+  (`GRID_FRAME = false`), and the hint bar is the same on every tab: A SELECT, Y RESET ROW, X RESET TAB, LB/RB TABS.
+  MATCH and WORLD have nothing to reset, so Y and X do nothing there. Known gaps: core has no disabled look for a hint
+  item yet, so those two show as on the other tabs; and the row labels' justification is copied from the game's row by
+  core (`row.create` has no option for it), so left-aligned labels need a core change.
+
 ## [0.5.1] - 2026-11-27
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.41.0 or newer (`^0.41.0`, read as a minimum).

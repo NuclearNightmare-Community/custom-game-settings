@@ -2605,7 +2605,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         local h = TB.hints() or {}
         local hs = table.concat(h, ",")
         check(TB.cur() == "MATCH" and first == "tabs" and got == TB.ROWS.MATCH and hs:find("#hint:hints:1:1", 1, true) ~= nil
-            and hs:find("#hint:hints:2:2", 1, true) ~= nil and hs:find("#hint:hints:back", 1, true) ~= nil,
+            and hs:find("#hint:hints:4:2", 1, true) ~= nil and hs:find("#hint:hints:back", 1, true) ~= nil,
             "TABOPEN CONFIGURE opened on MATCH: the box holds the bar and %s; the hint bar at the end of VerticalBox_1 (%s)", got, hs)
         TB.fit("MATCH")
     end)

@@ -62,7 +62,7 @@ M.TILE_LABEL = { leech = "LEECH", infectedDog = "INFECTED\nDOG", infectedPlayer 
 M.GRID_ID, M.GRID_ROWS, M.GRID_GAP = "grid", 2, 2
 -- UI design system story 5: the grid block centred within the rows' width, and the four text tiles in the cards' own
 -- frame at the cards' size (core's game.grid align and frame).
-M.GRID_ALIGN, M.GRID_FRAME = "center", true
+M.GRID_ALIGN, M.GRID_FRAME = "center", false -- UI design system story 17: the text tiles carry no frame (user 2026-11-28)
 -- UI design system story 5: Create World's theme. Custom Game Settings owns the screen (its game tab bar), so it names
 -- the look the player's Theme setting gives on Auto: nucleus, the clean flat look of Mod Manager. Core restyles the
 -- game's own widgets from its host table; this mod names no game widget for it.
@@ -203,7 +203,9 @@ function M.tabCustom(rowsM, tab)
     return false
 end
 -- The hint items for a tab.
-function M.hintsFor(tab) return M.TAB_KEYS[tab] and M.HINTS_RESET or M.HINTS end
+-- UI design system story 17: the same bar on every tab. MATCH and WORLD have nothing to reset: Y and X do nothing there
+-- (resetRow / resetTab skip them). Core has no disabled hint look yet, so the items show as on the other tabs.
+function M.hintsFor(tab) return M.HINTS_RESET end
 
 -- An index 0..3, or nil.
 local function index(v)
