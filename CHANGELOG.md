@@ -4,6 +4,8 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [0.5.0] - 2026-11-27
 
+Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.41.0 or newer (`^0.41.0`, read as a minimum).
+
 ### Added
 
 - Story 23: custom-value dots and reset on the create-world screen (core 0.41.0's `core.ui.game.tabs` `onReset` and

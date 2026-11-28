@@ -11,10 +11,10 @@ classified objective (below, "Tokens per Classified"); story 16 moves the per-en
 the game's own enemy cards (below, "Enemy popup"). A row left empty is Default, so a host who never
 touches the rows plays the stock game, except the soft-lock recovery (story 5, every machine with the mod, own player
 only). Scope `host-plus`: the host needs it; clients who have it get the full experience (survivable grabs, the
-soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.2.3 (build 26601774) with the pinned UE4SS
-`v3.0.1-1181-g83330635`, and needs Nucleus `^0.38.0` (story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
+soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.3 (build 26967657) with the pinned UE4SS
+`v3.0.1-1181-g83330635`, and needs Nucleus `^0.41.0` (story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
 windows over a game screen and wrapped text, core stories 43 and 46-48; story 7: core's game-style rows and sliders on
-the create-world screen; story 5: `core.net`): Nucleus 0.38.0 or later (core reads the caret as a minimum).
+the create-world screen; story 5: `core.net`): Nucleus 0.41.0 or later (core reads the caret as a minimum).
 
 ## Install
 
@@ -23,7 +23,7 @@ the create-world screen; story 5: `core.net`): Nucleus 0.38.0 or later (core rea
 ```
 
 `deploy.ps1` refuses (exit 1, one line naming the cause) when Nucleus is missing, disabled in `mods.txt`, isn't
-Nucleus (wrong `id`), or its version doesn't satisfy `dependsOn` (`^0.15.0`). Otherwise it installs
+Nucleus (wrong `id`), or its version doesn't satisfy `dependsOn` (`^0.41.0`). Otherwise it installs
 `Mods/CustomGameSettings/{mod.json, Scripts/main.lua, world.lua, knobs.lua, damage.lua, hits.lua, env.lua, tokens.lua, net.lua, presets.lua, sidecar.lua, rows.lua}` and
 puts `CustomGameSettings : 1`
 right below Nucleus's line in `mods.txt`, above `Keybinds : 1`. `-Force` installs anyway with a warning (the failure scenarios); `-Remove`
