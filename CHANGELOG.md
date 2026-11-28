@@ -2,9 +2,7 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - 0.5.0
-
-Not released yet.
+## [0.5.0] - 2026-11-27
 
 ### Added
 
@@ -54,9 +52,7 @@ Not released yet.
   typing or dragging on their rows, and MATCH again before CONFIRM; since difficulty story 21 those rows weren't on
   screen and launch 1 failed at `SCPOINT type enemyDamage focus`.
 
-## [Unreleased] - 0.4.0
-
-Not released yet.
+## [0.4.0] - not released on its own (ships with 0.5.0)
 
 ### Changed
 
@@ -71,9 +67,7 @@ Not released yet.
   box (the sum of the heights alone missed 4 px on ENEMIES).
 - Needs Nucleus `^0.39.0`.
 
-## [Unreleased] - 0.3.0
-
-Not released yet.
+## [0.3.0] - not released on its own (ships with 0.5.0)
 
 ### Added
 
@@ -93,7 +87,7 @@ Not released yet.
   stay (`dmg.monster`), so sidecars and presets keep working.
 - Needs Nucleus `^0.38.0`.
 
-## 0.2.0 (unreleased)
+## [0.2.0] - not released on its own (ships with 0.5.0)
 
 Earlier work is described in `README.md`.
 
