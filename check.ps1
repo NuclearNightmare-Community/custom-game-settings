@@ -497,6 +497,7 @@ $expect['signal'] = $running + @($menuWorld, $hostWorld) + (& $sigDriver 'signal
     "\[$D\] OK SIGROWS after the select"
     "\[$D\] OK SIGSESSION "
     "\[$C\] PRESETS select index=\d+ name=DT8-SIGNAL knobs=$K8Rx\s*$"
+    "\[$C\] PRESETS commit check ok compared=33\s*$"
     "\[$C\] PRESETS capture knobs=$K8Rx\s*$"
     "\[$C\] GRAB enemy=meek hp=100 E=25 game=e decision=s flip=101 victim=local spare=yes\s*$"
     "\[$C\] COLD raw=.* clock=core\s*$"

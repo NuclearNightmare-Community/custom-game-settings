@@ -50,7 +50,7 @@ Not released yet.
   game instance stored; a difference means the game returned early, so the previous capture is kept and the log says
   `PRESETS capture skipped: the game didn't commit the session (<property>=<stored>, argument <value>)`. When a value
   can't be compared the capture goes ahead as before, with one debug line per run.
-- The `signal` scenario's driver clicks the ENEMIES and SURVIVAL tabs (the list scrolled to its start first) before
+- The `signal` scenario's driver (tests only) clicks the ENEMIES and SURVIVAL tabs (the list scrolled to its start first) before
   typing or dragging on their rows, and MATCH again before CONFIRM; since difficulty story 21 those rows weren't on
   screen and launch 1 failed at `SCPOINT type enemyDamage focus`.
 

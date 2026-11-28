@@ -685,7 +685,7 @@ $sigB = @((D 'CONNECT ok Nucleus 0.41.0 (pong 0.41.0 boot=1)'), $menu, (D 'ROWS 
     (D "PRESETS select index=1 name=DT8-SIGNAL knobs=$k8"),
     (DR 'OK SIGROWS after the select: every row shows its value and the screen is on Nightmare (Diffculty 0, shown Nightmare)'),
     (DR 'SIGSESSION advertise=false lan=false friendsOnly=true'), (DR 'OK SIGSESSION CreateSteamSession friends-only (advertise=false friendsOnly=true)'),
-    (D "PRESETS capture knobs=$k8"), (U 'LoadMap /Game/Maps/SmallLoweIsland/SmallMap'), (D 'WORLD host=true standalone=false map=SmallMap'),
+    (D 'PRESETS commit check ok compared=33'), (D "PRESETS capture knobs=$k8"), (U 'LoadMap /Game/Maps/SmallLoweIsland/SmallMap'), (D 'WORLD host=true standalone=false map=SmallMap'),
     (D "MATCH start knobs=$k8"), (DR 'WHITEOUT disabled=true director=1 phase=0'), (D 'TOKENS start limit=6 N=8 count=-2'), (D 'TOKENS classified k=2 cap=3 baseline=0'),
     (D 'GRAB enemy=meek hp=100 E=25 game=e decision=s flip=101 victim=local spare=yes'), (D 'RESTORE enemy=meek hp=101 -> 100 via=multicast'),
     (D 'HIT enemy=meek via=ApplyLockedDamage stock=100 scaled=25 rolled=22.4 applied=22.4 hp=100 kind=survivable'),
@@ -727,6 +727,7 @@ ExpectSignal (Without $sigA 'ROWS change spread=20') $sigB 1 'signal: no spread 
 ExpectSignal (Without $sigA 'ROWS change classifiedTokensMax=3') $sigB 1 'signal: Max Classified Tokens not typed in launch 1 -> fails' 'ROWS change classifiedTokensMax=3'
 ExpectSignal $sigA ($sigB -replace "MATCH start knobs=$([regex]::Escape($k8))", 'MATCH start knobs=enemyDamage=25 spread=20 revives=8 cold=0 frostbite=0 dmg.stalker=200') 1 'signal: the story 12 knobs lost across the restart -> fails naming them' 'classifiedTokens: got Default, want 2'
 ExpectSignal $sigA (Without $sigB 'PRESETS capture') 1 'signal: no capture -> fails' 'PRESETS capture'
+ExpectSignal $sigA (Without $sigB 'PRESETS commit check') 1 'signal: no commit check line (the comparison failed open) -> fails' 'PRESETS commit check'
 ExpectSignal $sigA ($sigB -replace 'rolled=22\.4 applied=22\.4', 'rolled=40 applied=40') 1 'signal: a Meek grab taking 40 -> fails' 'Meek''s grab at full Health took 40'
 ExpectSignal $sigA ($sigB -replace 'scaled=50 rolled=57\.1 applied=57\.1', 'scaled=100 rolled=100 applied=99') 1 'signal: a stock Stalker hit -> fails' 'Stalker''s grab took 99'
 ExpectSignal $sigA ($sigB -replace 'N=8 count=-2', 'N=6 count=0') 1 'signal: tokens not 8 -> fails' 'N=8'

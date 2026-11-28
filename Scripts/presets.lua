@@ -344,7 +344,10 @@ end
 -- NNPartyTravelLibrary::CanCommitHostSettings is true (BP_GameInstance_C.cpp:635-637), and the post-hook still runs
 -- after that return. A committed body assigns each of these game-instance properties straight from its argument
 -- (:639-705), so any difference proves the gate returned. { argument position after ctx, property }; arguments 1, 2,
--- 4 and 5 (session name, advertise, LAN, friends-only) have no plain property and aren't compared.
+-- 4 and 5 (session name, advertise, LAN, friends-only) have no plain property and aren't compared. Arguments 34-37
+-- come from the game instance itself (CreateServer_C.cpp:1167), so they always match and only 29 comparisons can
+-- detect the gate; they stay to prove the reads work. EndGameCam_C (:432-450) also writes LobbyMins, Diffculty,
+-- FriendlyFire and Minium Classified on the game instance.
 M.COMMIT = {
     { 3, "FriendlyFire" }, { 6, "Team Spawn" }, { 7, "Diffculty" }, { 8, "DayNightCycle" }, { 9, "Frequency" },
     { 10, "Nuke Timer" }, { 11, "Allow Enemy Day Spawn" }, { 12, "Minium Classified" }, { 13, "Playable Enemy" },
@@ -391,6 +394,7 @@ function A:onCapture(gi, args)
             tostring(stored), tostring(arg))
         return
     end
+    if c == true then self:say("info", "PRESETS commit check ok compared=%d", #M.COMMIT) end
     if c == nil and not self.commitUnknownSaid then
         self.commitUnknownSaid = true
         self:say("debug", "PRESETS capture: %s can't be compared with its argument; captured (once per run)", tostring(prop))

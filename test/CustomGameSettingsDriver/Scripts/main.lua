@@ -3481,7 +3481,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         sstep("sig: bar in view for " .. id, function() -- the bar scrolls with the rows (a row scrolled into view hides it)
             local sc = screen()
             local sb = sc and rootOf(sc) and findIn(rootOf(sc), "ScrollBox_54")
-            if sb then pcall(function() sb:ScrollToStart() end) end
+            if not sb then say("NOTE sigTab %s: ScrollBox_54 not found; the tab bar may be out of view", id)
+            else
+                local okS, errS = pcall(function() sb:ScrollToStart() end)
+                if not okS then say("NOTE sigTab %s: ScrollToStart failed: %s", id, tostring(errS)) end
+            end
             return after(0.6), 3
         end)
         click("tab " .. id .. " (signal)", function() return TB.tabW(id) end)

@@ -454,7 +454,7 @@ do -- the pure comparison
     c, prop, s, a = presets.committed(F.session{ ["Disable Leeches"] = true })
     eq(tostring(c) .. " " .. prop .. " " .. tostring(s) .. " " .. tostring(a), "false Disable Leeches true false", "gated by a bool")
     c, prop = presets.committed(F.session{ WhiteoutFrequency = 1.0 })
-    eq(c, true, "an integer-valued float equals its int")
+    eq(c, true, "a number compared by value (1.0 == 1)")
     gi, args = F.session()
     args[14] = nil
     c, prop = presets.committed(gi, args)
@@ -484,6 +484,8 @@ do -- the hook: committed, gated (no previous capture, then a previous one kept)
     eq(P:sessionText(), nil, "gated with no capture before: still nil")
     S:capture(F.session())
     eq(last("^PRESETS capture"), "PRESETS capture knobs=enemyDamage=17", "committed: captured")
+    eq(last("^PRESETS commit"), "PRESETS commit check ok compared=33", "committed: the check line")
+    eq(count("^PRESETS commit check ok"), 1, "the check line only for a committed call")
     eq(P:sessionText(), "enemyDamage=17", "committed: the session text")
     P.rows = { cold = 50 }
     S:capture(F.session{ ["Heli Freq"] = 3 })
@@ -497,6 +499,7 @@ do -- the hook: committed, gated (no previous capture, then a previous one kept)
     S:capture(F.session())
     eq(P:sessionText(), "spread=4", "identical settings: captured")
     eq(count("^DEBUG PRESETS capture:"), 0, "comparable: no unknown line")
+    eq(count("^PRESETS commit check ok compared=33$"), 3, "three committed calls: three check lines")
     -- Unknown (a nil argument, a type mismatch, no arguments at all): captured, one DEBUG line per run.
     local gi, args = F.session()
     args[24] = nil
