@@ -2,7 +2,7 @@
 
 Separate difficulty options for Nuclear Nightmare. Spec: `_bmad-output/specs/spec-difficulty-v1/` in the workspace.
 
-Version 0.5.0 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucleus (core) and works out per world whether this machine hosts.
+Version 0.5.1 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucleus (core) and works out per world whether this machine hosts.
 Story 3 adds enemy damage on the host and survivable grabs for the host's own player; story 4 adds cold, frostbite and
 reinforcement tokens on the host; story 5 adds survivable grabs on modded clients (below); story 6 keeps the knob
 values with the game's own world presets in a sidecar file (below, "World presets"); story 7 shows and edits the

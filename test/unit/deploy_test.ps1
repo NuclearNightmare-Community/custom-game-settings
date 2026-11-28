@@ -47,12 +47,12 @@ Eq (Get-ModsTxtState -Lines $stock -Name 'Nucleus') 'absent' 'state: absent'
 
 # ---------------------------------------------------------------- mod.json and main.lua agree
 $m = Get-Content (Join-Path $repo 'mod.json') -Raw | ConvertFrom-Json
-Ok ($m.id -eq 'nuclearnightmare-community.custom-game-settings' -and $m.name -eq 'CustomGameSettings' -and $m.version -eq '0.5.0' -and $m.displayName -eq 'Custom Game Settings' -and $m.license -eq 'MIT' -and $m.scope -eq 'host-plus') 'mod.json: id, name, displayName, version, license, scope'
+Ok ($m.id -eq 'nuclearnightmare-community.custom-game-settings' -and $m.name -eq 'CustomGameSettings' -and $m.version -eq '0.5.1' -and $m.displayName -eq 'Custom Game Settings' -and $m.license -eq 'MIT' -and $m.scope -eq 'host-plus') 'mod.json: id, name, displayName, version, license, scope'
 Ok ($m.dependsOn[0].id -eq 'nuclearnightmare-community.nucleus' -and $m.dependsOn[0].version -eq '^0.41.0') 'mod.json: dependsOn nuclearnightmare-community.nucleus ^0.41.0'
 Ok ($m.ue4ss -eq 'v3.0.1-1181-g83330635' -and $m.game.version -eq 'V8.3' -and $m.game.build -eq '26967657') 'mod.json: ue4ss and game build'
 $mainLua = Get-Content (Join-Path $repo 'Scripts\main.lua') -Raw
 Ok ($mainLua -match 'local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.41.0"') 'main.lua: NEED = dependsOn minimum (0.41.0)'
-Ok ($mainLua -match 'local VERSION = "0.5.0"') 'main.lua: VERSION = mod.json version'
+Ok ($mainLua -match 'local VERSION = "0.5.1"') 'main.lua: VERSION = mod.json version'
 Ok ($mainLua -match 'local PRE_NEED = "0\.3\.0"') 'main.lua: PRE_NEED = deploy.ps1''s -PreCore range minimum'
 Ok ((Get-Content (Join-Path $repo 'deploy.ps1') -Raw) -match "\`$PreCoreRange = '\^0\.3\.0'") 'deploy.ps1: -PreCore accepts ^0.3.0'
 
@@ -287,6 +287,29 @@ try {
     Ok ((Get-ChildItem $mods -Directory | ForEach-Object Name | Sort-Object) -join ',' -eq 'DifficultyProbe,Keybinds') 'deploy -Remove: Mods/ holds only what was there'
 } finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# ---------------------------------------------------------------- build.ps1 (release package), in a temp copy of the repo
+$have = @(Get-ChildItem (Join-Path $repo 'Scripts') -Filter *.lua -File | Where-Object Name -ne 'dev.lua' | ForEach-Object Name | Sort-Object)
+Eq (($ModScripts | Sort-Object) -join ',') ($have -join ',') 'ModScripts: every Scripts/*.lua (dev.lua aside), and only those'
+$btmp = Join-Path ([IO.Path]::GetTempPath()) "cgs-build-test-$PID"
+try {
+    New-Item -ItemType Directory -Force (Join-Path $btmp 'Scripts') | Out-Null
+    foreach ($f in 'build.ps1', 'deploy-lib.ps1', 'mod.json') { Copy-Item (Join-Path $repo $f) $btmp }
+    Copy-Item (Join-Path $repo 'Scripts\*.lua') (Join-Path $btmp 'Scripts')
+    Set-Content (Join-Path $btmp 'Scripts\dev.lua') 'return {}'
+    & pwsh -NoProfile -NonInteractive -File (Join-Path $btmp 'build.ps1') *> $null
+    Eq $LASTEXITCODE 0 'build: exit 0'
+    $pkg = Join-Path $btmp 'build\package'
+    $got = @(Get-ChildItem $pkg -Recurse -File | ForEach-Object { $_.FullName.Substring($pkg.Length + 1).Replace('\', '/') } | Sort-Object)
+    $want = @(@('Mods/CustomGameSettings/mod.json') + @($ModScripts | ForEach-Object { "Mods/CustomGameSettings/Scripts/$_" }) | Sort-Object)
+    Eq ($got -join ',') ($want -join ',') 'build: the package holds mod.json and the ModScripts only (no dev.lua)'
+    Ok ((Get-FileHash (Join-Path $pkg 'Mods\CustomGameSettings\mod.json')).Hash -eq (Get-FileHash (Join-Path $repo 'mod.json')).Hash) 'build: mod.json byte for byte'
+    Remove-Item (Join-Path $btmp 'Scripts\rows.lua')
+    & pwsh -NoProfile -NonInteractive -File (Join-Path $btmp 'build.ps1') *> $null
+    Ok ($LASTEXITCODE -ne 0) 'build: a missing script fails'
+} finally {
+    Remove-Item $btmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host ("deploy_test: {0} passed, {1} failed" -f $script:passed, $script:failed)

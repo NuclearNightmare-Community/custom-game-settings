@@ -4,7 +4,7 @@
   "displayName": "Custom Game Settings",
   "description": "Separate difficulty options.",
   "categories": ["gameplay"],
-  "version": "0.5.0",
+  "version": "0.5.1",
   "scope": "host-plus",
   "game": { "version": "V8.3", "build": "26967657" },
   "ue4ss": "v3.0.1-1181-g83330635",
