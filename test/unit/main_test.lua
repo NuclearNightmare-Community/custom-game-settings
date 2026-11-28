@@ -138,7 +138,7 @@ do
     ready(core)
     eq(#W.loadMapHooks, 1, "one LoadMap hook after connect")
     eq(count("^%[CustomGameSettings%] WORLD host=false standalone=true map=NewMainMenu$"), 1, "the menu world evaluated at ready")
-    eq(count("^%[CustomGameSettings%] READY version=0%.5%.0 Nucleus=0%.41%.0 need=0%.41%.0$"), 1, "READY line")
+    eq(count("^%[CustomGameSettings%] READY version=0%.5%.1 Nucleus=0%.41%.0 need=0%.41%.0$"), 1, "READY line")
     local iw, ir
     for i, l in ipairs(W.printed) do if l:find("WORLD", 1, true) then iw = iw or i end if l:find("READY", 1, true) then ir = i end end
     ok(iw and ir and iw < ir, "WORLD for the current world comes before READY")
@@ -256,7 +256,7 @@ do
     eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.3%.0 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore: one pre-core WARN")
     eq(count("WARN"), 1, "preCore: no other WARN")
     ok(core.log.debugEnabled == true, "debug = true turns DEBUG lines on")
-    eq(count("READY version=0%.5%.0 Nucleus=0%.3%.0 need=0%.3%.0$"), 1, "preCore: READY names need 0.3.0")
+    eq(count("READY version=0%.5%.1 Nucleus=0%.3%.0 need=0%.3%.0$"), 1, "preCore: READY names need 0.3.0")
     W.loadMapHooks[1](nil, W.param(W.menu))
     eq(count("DEBUG WORLD again map=NewMainMenu"), 1, "debug: the repeat is a DEBUG line")
 end
@@ -265,13 +265,13 @@ do -- dev.lua without preCore (what deploy -Test -PreCore writes on core 0.4.x) 
     eq(S.connects[1].need, "0.41.0", "dev.lua without preCore: need 0.41.0")
     ok(ready(newCore("0.41.0")), "dev.lua without preCore on core 0.41.0: connects")
     eq(count("running on"), 0, "dev.lua without preCore: no pre-core WARN")
-    eq(count("READY version=0%.5%.0 Nucleus=0%.41%.0 need=0%.41%.0$"), 1, "dev.lua without preCore: READY need 0.41.0")
+    eq(count("READY version=0%.5%.1 Nucleus=0%.41%.0 need=0%.41%.0$"), 1, "dev.lua without preCore: READY need 0.41.0")
 end
 do -- preCore on core 0.41.0 needs 0.3.0, a minimum 0.41.0 meets (core's rule since 0.5.0): connect accepts (DW-86).
     boot{ dev = "return { debug = true, preCore = true }" }
     ok(ready(newCore("0.41.0")), "preCore on core 0.41.0: connect accepts")
     eq(count("ERROR"), 0, "preCore on core 0.41.0: no ERROR line")
-    eq(count("READY version=0%.5%.0 Nucleus=0%.41%.0 need=0%.3%.0$"), 1, "preCore on core 0.41.0: READY names need 0.3.0")
+    eq(count("READY version=0%.5%.1 Nucleus=0%.41%.0 need=0%.3%.0$"), 1, "preCore on core 0.41.0: READY names need 0.3.0")
     eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.41%.0 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore on core 0.41.0: the pre-core WARN")
 end
 do -- normal need 0.41.0 on core 0.3.0: refused with core's line (the old-core scenario).
@@ -501,9 +501,9 @@ do -- a full core: no net line; the host publishes under mod.json's own id at th
     W.fire(UFF5, W.p(nil))
     local keys = {}
     for _, kv in ipairs(core.net.published) do keys[#keys + 1] = kv[1] .. "=" .. tostring(kv[2]) end
-    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=5000,nuclearnightmare-community.custom-game-settings.compat=5000",
+    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=5001,nuclearnightmare-community.custom-game-settings.compat=5000",
         "publish: ver, compat and the set knob under mod.json's id")
-    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=5000 compat=5000$"), 1, "publish: one NET line")
+    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=5001 compat=5000$"), 1, "publish: one NET line")
 end
 for _, missing in ipairs({ "net.publish", "net.read", "net.presence", "net.compatible", "net.versionsCompatible" }) do
     boot{ dev = 'return { knobs = "enemyDamage=25" }' }

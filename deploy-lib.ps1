@@ -8,6 +8,9 @@
   . ./deploy-lib.ps1; Test-CaretRange -Version '0.6.0' -Range '^0.4.0'   # True
 #>
 
+# The Lua files the mod ships, in Scripts/: deploy.ps1 installs them and build.ps1 packages them.
+$ModScripts = 'main.lua', 'world.lua', 'knobs.lua', 'damage.lua', 'hits.lua', 'env.lua', 'tokens.lua', 'net.lua', 'presets.lua', 'sidecar.lua', 'rows.lua', 'cards.lua', 'popup.lua'
+
 # ConvertTo-Semver '0.2.0' -> @{ Major = 0; Minor = 2; Patch = 0 }, or $null when the text isn't plain semver.
 function ConvertTo-Semver {
     param([AllowNull()] [AllowEmptyString()] [object] $Text)

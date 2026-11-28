@@ -2,6 +2,16 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-11-27
+
+Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.41.0 or newer (`^0.41.0`, read as a minimum).
+
+### Added
+
+- `build.ps1`: stages the release package (`build/package/Mods/CustomGameSettings/{mod.json, Scripts/}`) that
+  `tools/release/release.ps1` zips; 0.5.0 had none, so the tester release could not build it. The shipped Lua files
+  are listed once, as `$ModScripts` in `deploy-lib.ps1`, which `deploy.ps1` now uses too. No change in game.
+
 ## [0.5.0] - 2026-11-27
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.41.0 or newer (`^0.41.0`, read as a minimum).
