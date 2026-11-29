@@ -20,7 +20,7 @@ if not okJ then H.done() end
 
 eq(m.id, "nuclearnightmare-community.custom-game-settings", "id")
 eq(m.name, "CustomGameSettings", "name")
-eq(m.version, "0.5.2", "version")
+eq(m.version, "0.5.3", "version")
 ok(tostring(m.version):match("^%d+%.%d+%.%d+$"), "version is semver")
 eq(m.scope, "host-plus", "scope host-plus (distribution story 14)")
 eq(m.game and m.game.version, "V8.3", "game.version")

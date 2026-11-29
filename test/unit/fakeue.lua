@@ -645,7 +645,7 @@ function F.cards(Fn, o)
         return { Name = fstr(name), Diffculty = threat, Description = fstr(desc), Status = status }
     end
     local function newCard(t)
-        local c = { EnemyType = t, Available = K.gi[t] }
+        local c = { EnemyType = t, Available = K.gi[t], Button_48 = { WidgetStyle = { Normal = { DrawAs = 2 }, Hovered = { DrawAs = 2 } } } }
         c.IsValid = function() return not c._gone end
         c[CLICK] = function(self)
             if Fn.skip(ES .. ":" .. CLICK, self) then return end
@@ -672,7 +672,7 @@ function F.cards(Fn, o)
         list[#list + 1] = c
         K.byType[t] = c
     end
-    local bat = { EnemyType = 0, Available = not K.disableBats }
+    local bat = { EnemyType = 0, Available = not K.disableBats, Button_48 = { WidgetStyle = { Normal = { DrawAs = 2 }, Hovered = { DrawAs = 2 } } } }
     bat.IsValid = function() return not bat._gone end
     bat[CLICK] = function(self)
         if Fn.skip(BS .. ":" .. CLICK, self) then return end

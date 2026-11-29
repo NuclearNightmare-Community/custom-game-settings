@@ -115,6 +115,21 @@ do -- opened: two click rules (any), ten tooltip rules (exact), the names and th
     eq(count("^WARN"), 0, "many opens: no WARN")
 end
 
+do -- story 20: the cards' resting border off, hover kept; a card without the brush stays stock with one WARN
+    setup()
+    C:opened(K.screen)
+    for t = 0, 8 do eq(K.card(t).Button_48.WidgetStyle.Normal.DrawAs, 0, "card " .. t .. ": no resting border") end
+    eq(K.bat.Button_48.WidgetStyle.Normal.DrawAs, 0, "the Bat: no resting border")
+    eq(K.card(2).Button_48.WidgetStyle.Hovered.DrawAs, 2, "Hovered keeps its border brush")
+    eq(count("^WARN"), 0, "no WARN")
+    setup()
+    K.card(3).Button_48 = nil
+    K.card(4).Button_48 = nil
+    eq(C:opened(K.screen), 10, "a card without Button_48: still taken over")
+    eq(K.card(2).Button_48.WidgetStyle.Normal.DrawAs, 0, "the others are unframed")
+    eq(count("^WARN CARDS a card's border"), 1, "one WARN for two cards")
+end
+
 do -- a click: skipped (no toggle), the popup opened for that card's enemy, on the next frame
     setup()
     C:opened(K.screen)

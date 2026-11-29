@@ -179,7 +179,7 @@ do
     m = net.manifest(f:read("a"))
     f:close()
     eq(m.id, "nuclearnightmare-community.custom-game-settings", "manifest: the repo's own id")
-    eq(m.version, "0.5.2", "manifest: the repo's own version")
+    eq(m.version, "0.5.3", "manifest: the repo's own version")
 end
 
 -- ---------------------------------------------------------------- the source: pure
