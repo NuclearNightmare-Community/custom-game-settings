@@ -47,6 +47,11 @@ M.CLICK_HINT = "Click for options"
 M.DOT = " \u{B7} " -- " · "
 M.MAX_GAME_TEXT = 1024 -- bytes of a game name or description kept (core's wrapped text holds 1,024 characters)
 M.MAX_NAME = 128       -- bytes of a name passed to core's enemy tooltip
+-- UI design system story 20 (user test pass 2026-11-28, item 6): the game's own cards draw their border as the Border
+-- brush of the card's Button_48 WidgetStyle.Normal (the worn strip); it is set to no drawing on every open, under both
+-- themes (the card is the game's, its frame is not part of either theme's look). Hovered and Pressed keep their
+-- brushes, so a hovered or focused card still shows where it is. ESlateBrushDrawType NoDrawType = 0.
+M.CARD_BUTTON, M.NO_DRAW = "Button_48", 0
 
 local function num(v) return (string.format("%.2f", v):gsub("%.?0+$", "")) end
 
@@ -194,6 +199,14 @@ function A:tipValues(key, card)
     return { name = cut(c.name or "", M.MAX_NAME), threat = threat, text = M.tipText(self.o.model.rows, key) }
 end
 
+-- unframe(card) -> true | false: the card's resting border off (see M.CARD_BUTTON). A card without that brush stays as it
+-- is (false, one WARN per Lua state).
+function A:unframe(card)
+    local ok, err = pcall(function() card[M.CARD_BUTTON].WidgetStyle.Normal.DrawAs = M.NO_DRAW end)
+    if not ok then self.o.warnOnce("cards-unframe", "CARDS a card's border could not be removed (%s); it keeps the game's", tostring(err)) end
+    return ok
+end
+
 -- opened(screen): the handles, the game's names and threats, then the click and tooltip rules (installed again on
 -- every open: the same key keeps its id; the tooltip rules end with their cards). Returns the number of cards taken
 -- over (0 when core.fn can't, with one WARN per Lua state).
@@ -213,6 +226,7 @@ function A:opened(screen)
     for _, key in ipairs(M.CARDS) do
         local c = found[key]
         if c ~= nil then
+            self:unframe(c)
             local okR, ch = pcall(self.o.ref, c)
             if okR and ch ~= nil then
                 -- The game's name and threat, read once per Lua state (each read makes a throwaway game panel).
