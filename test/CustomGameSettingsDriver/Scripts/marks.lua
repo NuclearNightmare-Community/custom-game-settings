@@ -203,7 +203,7 @@ return function(X)
     click("RESET TAB", function() return findIn(confirmW(), "#reset:ok") end)
     sstep("mk: tab reset", function()
         local _, box = sstate("enemyDamage")
-        check(M.title == "RESET EVERY ENEMIES SETTING TO DEFAULT?" and M.body == "2 CUSTOM VALUES IN THIS TAB GO BACK TO DEFAULT."
+        check(M.title == "RESET EVERY ENEMIES SETTING TO DEFAULT?" and M.body == "2 custom values in this tab go back to default."
             and confirmW() == nil and box == "" and not rowDot("enemyDamage") and marked() == "" and badge("ENEMIES") == "",
             "TABRESET X on ENEMIES (Enemy Damage 40 + Meek 150%%): '%s' / '%s'; RESET TAB: Enemy Damage box '%s', its dot %s, card dots '%s', ENEMIES '%s'",
             tostring(M.title), tostring(M.body), tostring(box), tostring(rowDot("enemyDamage")), marked(), badge("ENEMIES"))
@@ -217,7 +217,7 @@ return function(X)
     key("X on SURVIVAL", "X", 1.5)
     sstep("mk: count", function()
         local body = confirmText("#reset:body")
-        check(confirmW() ~= nil and body == "1 CUSTOM VALUE IN THIS TAB GOES BACK TO DEFAULT.",
+        check(confirmW() ~= nil and body == "1 custom value in this tab goes back to default.",
             "TABCOUNT Cold 50 and Enemy Damage 40 (another tab's), X on SURVIVAL: '%s'", tostring(body))
     end)
     req("outside the confirm", function()

@@ -57,7 +57,7 @@ return function(X)
         end
         return nil
     end
-    local function bar() local vb = X.vbOf() local l = vb and X.listOf(vb) or {} return l[1] and l[1].name == "tabs" and l[1].w or nil end
+    local function bar() return X.TB.bar() end -- pinned above the ScrollBox (nucleus) or first in the box (nightmare)
     local function hintBar()
         local vb1 = named("VerticalBox_1")
         local n = vb1 and nchild(vb1) or 0
