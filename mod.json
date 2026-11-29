@@ -4,11 +4,11 @@
   "displayName": "Custom Game Settings",
   "description": "Separate difficulty options.",
   "categories": ["gameplay"],
-  "version": "0.5.3",
+  "version": "0.5.4",
   "scope": "host-plus",
   "game": { "version": "V8.3", "build": "26967657" },
   "ue4ss": "v3.0.1-1181-g83330635",
-  "dependsOn": [ { "id": "nuclearnightmare-community.nucleus", "version": "^0.50.0" } ],
+  "dependsOn": [ { "id": "nuclearnightmare-community.nucleus", "version": "^0.52.0" } ],
   "settings": {
     "enemyDamage": { "type": "number", "min": 0, "max": 200, "step": 1, "default": null, "label": "Enemy Damage", "scope": "both", "changeable": "menu", "source": "presets" },
     "spread": { "type": "number", "min": 0, "max": 50, "step": 1, "default": null, "label": "Damage Spread", "scope": "host", "changeable": "menu", "source": "presets" },

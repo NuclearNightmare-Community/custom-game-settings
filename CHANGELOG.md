@@ -2,6 +2,14 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.4] - 2026-11-29
+
+Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.52.0 or newer (`^0.52.0`, read as a minimum).
+
+### Changed
+
+- UI design system story 27 (bound actions, CAP-3; needs Nucleus 0.52.0): the enemy popup's Enabled and Insta-kill boxes and its Damage and Insta-kill marker rows are bound to the enemy they were filled for (`target` = the enemy key, `check` = the popup is still open for it), and their handlers act on that key instead of reading the popup's current enemy at click time. A click on a control that no longer matches is refused by core with one WARN. The Damage slider has no binding in core 0.52.0, so its handler refuses a change (one WARN) while the slider is not showing the popup's enemy or the popup is closed. Behaviour with a matching click is unchanged.
+
 ## [0.5.3] - 2026-11-29
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.50.0 or newer (`^0.50.0`, read as a minimum). 0.5.2 was not released on its own (ships with 0.5.3).

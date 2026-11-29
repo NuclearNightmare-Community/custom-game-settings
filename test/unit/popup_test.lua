@@ -330,4 +330,69 @@ do -- story 23: the Damage and Insta-kill rows are marker rows (Enabled has none
     eq(count("^ERROR"), 0, "no ERROR")
 end
 
+do -- story 27: bound actions: the boxes and marker rows carry the enemy they were filled for; core refuses a stale click
+    setup()
+    click(2) -- Meek
+    eq(box("p-on").target, "meek", "BOUND: the Enabled box is bound to the enemy key")
+    eq(box("p-kill").target, "meek", "BOUND: the Insta-kill box is bound to the enemy key")
+    eq(row("p-r-dmg").target, "meek", "BOUND: the Damage row is bound")
+    eq(row("p-r-kill").target, "meek", "BOUND: the Insta-kill row is bound")
+    ok(type(box("p-on").check) == "function", "BOUND: a check function")
+    -- normal: a click while shown for the same enemy acts on it
+    U.click("p-kill")
+    eq(P.rows["kill.meek"], 1, "BOUND: a click while shown for the same enemy ticks Insta-kill for it")
+    eq(U.refused, 0, "BOUND: nothing refused")
+    -- the popup refilled for another enemy: the controls follow (a re-create replaces the target)
+    local aBox = box("p-kill")
+    U.screen.close(U.windows.enemy.handle, "close")
+    click(3) -- Mimic (also a kill row)
+    eq(box("p-kill").target, "mimic", "BOUND: refilled for Mimic: the box is bound to Mimic")
+    eq(row("p-r-kill").target, "mimic", "BOUND: the rows follow")
+    ok((U.recreated["p-kill"] or 0) >= 1, "BOUND: the refill re-created the box (same id)")
+    -- stale: a binding drawn for Meek is run against the popup showing Mimic: refused, no handler, one refusal
+    local chk = aBox.check
+    ok(chk("mimic") == true, "BOUND: the check passes for the shown enemy")
+    ok(chk("meek") == false, "BOUND: the check fails for another enemy")
+    local old = { id = "p-kill", target = "meek", check = chk, onChange = box("p-kill").onChange }
+    ok(not U.gate(old), "BOUND: the stale click is refused by the gate")
+    eq(P.rows["kill.mimic"], nil, "BOUND: Mimic untouched by the refused click")
+    eq(U.refused, 1, "BOUND: one refusal")
+    -- a handler run with a stale target (core would not): nothing changes
+    box("p-kill").onChange(nil, true, "meek")
+    eq(P.rows["kill.mimic"], nil, "BOUND: a handler given another enemy's target does not act")
+    box("p-on").onChange(nil, false, "meek")
+    eq(K.card(3).Available, true, "BOUND: the Enabled handler given another enemy's target does not act")
+    -- closed popup: the check refuses
+    U.screen.close(U.windows.enemy.handle, "close")
+    ok(chk("mimic") == false, "BOUND: a closed popup: the check is false")
+    -- normal Enabled click and Y reset go through with the target
+    click(3)
+    U.click("p-on")
+    eq(K.card(3).Available, false, "BOUND: Enabled unticked through the bound box")
+    U.click("p-kill")
+    ok(U.reset("p-r-kill", "keys"), "BOUND: Y on the Insta-kill row runs through the gate")
+    eq(P.rows["kill.mimic"], nil, "BOUND: the reset cleared it")
+    eq(count("^ERROR"), 0, "BOUND: no ERROR")
+end
+
+do -- story 27: the slider has no binding: its handler refuses a change while it shows another enemy or the popup is closed
+    setup()
+    click(2)
+    U.input("p-dmg", 150)
+    eq(P.rows["dmg.meek"], 150, "SLIDER: a change while shown for the same enemy is written")
+    eq(count("^WARN POPUP damage change refused"), 0, "SLIDER: no refusal")
+    Pop.sliderKey = "mimic" -- the slider was last filled for another enemy (a failed fill)
+    U.input("p-dmg", 200)
+    eq(P.rows["dmg.meek"], 150, "SLIDER: refused when the slider shows another enemy")
+    eq(count("^WARN POPUP damage change refused"), 1, "SLIDER: one WARN")
+    U.screen.close(U.windows.enemy.handle, "close")
+    U.sliders["p-dmg"].onChange(U.sliders["p-dmg"], 300)
+    eq(P.rows["dmg.meek"], 150, "SLIDER: refused after the close")
+    eq(count("^WARN POPUP damage change refused"), 2, "SLIDER: a second WARN")
+    click(3)
+    eq(Pop.sliderKey, "mimic", "SLIDER: refilled: shown for the new enemy")
+    U.input("p-dmg", 50)
+    eq(P.rows["dmg.mimic"], 50, "SLIDER: writes for the new enemy")
+end
+
 H.done()
