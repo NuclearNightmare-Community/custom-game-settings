@@ -426,6 +426,7 @@ do -- story 21: the tabs (the research's groups over VerticalBox_202) and the ke
     local labels = {}
     for _, t in ipairs(o and o.tabs or {}) do labels[#labels + 1] = t.label end
     eq(table.concat(labels, ","), "MATCH,ENEMIES,SURVIVAL,WORLD", "the four tabs, named as the research names them")
+    ok(U.rows["r-enemyDamage"].opts.labelAlign == "left" and U.rows["r-cold"].opts.labelAlign == "left", "story 19: the knob rows' labels are left-aligned")
     eq(o.groups.enemies[2], U.rows["r-enemyDamage"], "ENEMIES: Enemy Damage's handle right after the cards")
     eq(#o.groups.enemies, 7, "ENEMIES: seven entries (no Other enemies row)")
     eq(o.groups.survival[2], U.rows["r-revives"], "SURVIVAL: Reinforcement Tokens' handle after Overlay_18")
@@ -518,8 +519,13 @@ do -- story 23: the pure parts: the tab reset keys, the grid's position map, the
     local function keys(items) local t = {} for _, it in ipairs(items) do t[#t + 1] = it.key .. " " .. it.label end return table.concat(t, ", ") end
     eq(keys(rows.hintsFor("enemies")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: ENEMIES has the reset keys")
     eq(keys(rows.hintsFor("survival")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: SURVIVAL has the reset keys")
-    eq(keys(rows.hintsFor("match")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: MATCH, the same bar")
+    eq(keys(rows.hintsFor("match")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: MATCH, the same bar, reset items disabled")
     eq(keys(rows.hintsFor("world")), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: WORLD, the same bar")
+    local function off(items) local t = {} for _, it in ipairs(items) do t[#t + 1] = it.key .. "=" .. tostring(it.disabled == true) end return table.concat(t, ",") end
+    eq(off(rows.hintsFor("enemies")), "a=false,y=false,x=false,lbrb=false", "story 19 hints: ENEMIES enabled")
+    eq(off(rows.hintsFor("survival")), "a=false,y=false,x=false,lbrb=false", "story 19 hints: SURVIVAL enabled")
+    eq(off(rows.hintsFor("match")), "a=false,y=true,x=true,lbrb=false", "story 19 hints: MATCH has RESET ROW and RESET TAB disabled")
+    eq(off(rows.hintsFor("world")), "a=false,y=true,x=true,lbrb=false", "story 19 hints: WORLD has RESET ROW and RESET TAB disabled")
     ok(rows.isCustom({ cold = 0 }, "cold") and not rows.isCustom({}, "cold") and rows.isCustom({ ["kill.meek"] = 1 }, "kill.meek")
         and not rows.isCustom({ ["kill.meek"] = 0 }, "kill.meek"), "isCustom: a set number (0 too), a ticked box; not Default, not 0 on a box")
     ok(rows.tabCustom({ spread = 3 }, "enemies") and rows.tabCustom({ ["kill.apex"] = 1 }, "enemies") and not rows.tabCustom({ cold = 5 }, "enemies")
