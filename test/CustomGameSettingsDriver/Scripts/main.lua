@@ -2156,27 +2156,48 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         end
         return nil
     end
-    -- The selected tab, from the box (the bar first, then that tab's first row), or nil.
-    function TB.cur()
+    -- Nucleus story 14: under the nucleus theme the bar is pinned above the ScrollBox (outside the box); under nightmare it is
+    -- the box's first child. TB.bar() finds it either way: a widget tagged "tabs" in the box, else anywhere in the screen's tree.
+    function TB.bar()
         local vb = vbOf()
-        local l = vb and listOf(vb) or {}
-        if not (l[1] and l[1].name == "tabs" and l[2]) then return nil end
-        for t, first in pairs(TB.FIRST) do if l[2].name == first then return t end end
+        for _, e in ipairs(vb and listOf(vb) or {}) do if e.name == "tabs" then return e.w end end
+        local s = screen()
+        local root = s and rootOf(s)
+        if not root then return nil end
+        local stack, seen = { root }, 0
+        while #stack > 0 and seen < 4096 do
+            local w = table.remove(stack)
+            seen = seen + 1
+            if tagOf(w) == TAG .. "tabs" then return w end
+            for i = nchild(w) - 1, 0, -1 do local c = child(w, i) if c then stack[#stack + 1] = c end end
+        end
+        return nil
+    end
+    -- The box's children without the bar.
+    function TB.list()
+        local vb = vbOf()
+        local t = {}
+        for _, e in ipairs(vb and listOf(vb) or {}) do if e.name ~= "tabs" then t[#t + 1] = e end end
+        return t
+    end
+    -- The selected tab, from the bar and the box's first row, or nil.
+    function TB.cur()
+        local l = TB.list()
+        if not (TB.bar() and l[1]) then return nil end
+        for t, first in pairs(TB.FIRST) do if l[1].name == first then return t end end
         return nil
     end
     -- The box's rows after the bar (names, and every name seen there kept for HIDDEN).
     function TB.rows()
-        local vb = vbOf()
-        local l = vb and listOf(vb) or {}
+        local l = TB.list()
         local t = {}
-        for i = 2, #l do t[#t + 1] = l[i].name TB.seen[l[i].name] = true end
-        return table.concat(t, ","), l[1] and l[1].name
+        for i = 1, #l do t[#t + 1] = l[i].name TB.seen[l[i].name] = true end
+        return table.concat(t, ","), TB.bar() and "tabs" or nil
     end
     -- One tab's widget in the bar (tag #tab:tabs:<id>).
     function TB.tabW(id)
-        local vb = vbOf()
-        local l = vb and listOf(vb) or {}
-        local hb = l[1] and l[1].name == "tabs" and prop(l[1].w, "HBox")
+        local bar = TB.bar()
+        local hb = bar and prop(bar, "HBox")
         local want = TAG .. "#tab:tabs:" .. id:lower()
         for i = 0, (hb and nchild(hb) or 0) - 1 do
             local c = child(hb, i)
@@ -2345,6 +2366,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             local w = e.w
             if w and (try(function() return w:HasFocusedDescendants() end) == true or try(function() return w:HasKeyboardFocus() end) == true) then return e.name end
         end
+        local bar = TB.bar() -- pinned outside the box (nucleus theme)
+        if bar and (try(function() return bar:HasFocusedDescendants() end) == true or try(function() return bar:HasKeyboardFocus() end) == true) then return "tabs" end
         return nil
     end
     -- Where keyboard focus is: a grid position ("r,c"), else "none(<the deepest focused widget of the screen>)" or
@@ -2461,7 +2484,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
                 local vb = vbOf()
                 if not vb then return false end
                 local l = listOf(vb)
-                if not (l[1] and l[1].name == "tabs") then return false end
+                if not TB.bar() then return false end
                 local st = TB.stash()
                 return ours(vb) + (st and ours(st) or 0) >= NROWS
             end, 12, "open " .. n .. ": the tab bar and the " .. NROWS .. " rows attached"
@@ -2485,13 +2508,13 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             end
             local one = true
             for _, k in ipairs(KNOBS) do if seen["r-" .. k] ~= 1 then one = false end end
-            if seen["tabs"] ~= 1 then one = false end
+            if TB.bar() == nil then one = false end -- the bar once: in the box or pinned above it
             local sortedG, sortedS = {}, {}
             for _, g in ipairs(games) do sortedG[#sortedG + 1] = g end
             for _, g in ipairs(Z.snap or {}) do sortedS[#sortedS + 1] = g end
             table.sort(sortedG) table.sort(sortedS)
             local stock = #games == 29 and table.concat(sortedG, ",") == table.concat(sortedS, ",") and Z.snapOurs == 0
-            local okOrder = got == "tabs," .. TB.ROWS.MATCH
+            local okOrder = TB.bar() ~= nil and names(TB.list()) == TB.ROWS.MATCH
             check(okOrder, "SCTABS open %d: MATCH selected, the box holds the bar and MATCH's rows in order%s", n, okOrder and "" or (": got " .. got))
             check(stock, "SCSTOCK open %d: the %d game rows each once in the box or core's stash (as read at Construct, none of ours there yet)", n, #games)
             check(one, "SCONE open %d: one widget per row and one tab bar (%d ids)", n, NROWS)
