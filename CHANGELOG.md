@@ -6,6 +6,8 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ### Changed
 
+- UI design system story 19 (user test pass 2026-11-28, items 5 and 8; needs Nucleus 0.50.0, version 0.5.2): the knob rows' labels are left-aligned (`labelAlign = "left"`; they copied the game row's justification before), and on MATCH and WORLD, where nothing resets, the hint bar's RESET ROW and RESET TAB show disabled (dimmed, not clickable; Y and X still do nothing there). ENEMIES and SURVIVAL show them enabled. Replaces story 17's note that the items could not be dimmed.
+
 - UI design system story 18 (one capitalization rule, `docs/ui-style.md` in the workspace): the eight Insta-kill setting labels are Title Case (`Insta-Kill: Meek`, ...; keys `kill.<enemy>` unchanged), as is the popup's Insta-Kill box label; the enemy cards' tooltip summary is sentence case (`Damage default`, was `Damage Default`; `Damage 150% · Insta-kill` as before). Buttons, hints and tabs were already CAPS and the other setting labels already Title Case.
 
 - UI design system story 17 (user test pass 2026-11-28): the four text tiles in the enemy grid carry no frame

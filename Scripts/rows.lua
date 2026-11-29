@@ -101,6 +101,9 @@ M.HINTS = { { key = "a", label = "SELECT" }, { key = "lbrb", label = "TABS" } }
 -- Story 23: the tabs with custom values to reset (Y on a row, X on the tab) show these instead.
 M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", label = "RESET ROW" }, { key = "x", label = "RESET TAB" },
                   { key = "lbrb", label = "TABS" } }
+-- Story 19: the same bar with the two reset items disabled (core 0.50.0's hint item flag), for tabs with nothing to reset.
+M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", label = "RESET ROW", disabled = true },
+                     { key = "x", label = "RESET TAB", disabled = true }, { key = "lbrb", label = "TABS" } }
 M.BACK_FN = "BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature"
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
@@ -203,9 +206,9 @@ function M.tabCustom(rowsM, tab)
     return false
 end
 -- The hint items for a tab.
--- UI design system story 17: the same bar on every tab. MATCH and WORLD have nothing to reset: Y and X do nothing there
--- (resetRow / resetTab skip them). Core has no disabled hint look yet, so the items show as on the other tabs.
-function M.hintsFor(tab) return M.HINTS_RESET end
+-- UI design system stories 17 and 19: the same bar on every tab. MATCH and WORLD have nothing to reset: RESET ROW and
+-- RESET TAB show disabled there (dimmed, not clickable) and Y and X do nothing (resetRow / resetTab skip them).
+function M.hintsFor(tab) return M.TAB_KEYS[tab] and M.HINTS_RESET or M.HINTS_NO_RESET end
 
 -- An index 0..3, or nil.
 local function index(v)
@@ -294,7 +297,7 @@ function A:declare()
         local k = knobs.BY_KEY[key]
         local ok, err = pcall(function()
             -- story 23: a marker row; Y on it or a click on its dot resets it
-            local rh = U.row.create{ id = "r-" .. key, like = M.LIKE, label = M.LABELS[key], help = M.HELP[key],
+            local rh = U.row.create{ id = "r-" .. key, like = M.LIKE, label = M.LABELS[key], labelAlign = "left", help = M.HELP[key],
                                      place = intent(M.KNOB_AFTER), marker = true,
                                      onReset = function(_, how) self:resetRow(key, how) end }
             self.rowH[key] = rh
