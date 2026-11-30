@@ -18,8 +18,8 @@
 -- Story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker): dots on what differs from Default
 -- (knob rows, enemy cards and tiles, the popup's Damage and Insta-kill rows, "•" after ENEMIES and SURVIVAL), Y to
 -- reset a row and X to reset a tab, hints per tab (rows.lua, popup.lua).
-local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.50.0"
-local VERSION = "0.5.3"
+local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.52.0"
+local VERSION = "0.5.4"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI
 local UI_CORE = "0.4.0" -- the first core with the UI (the dev core mode's WARN names it)
 

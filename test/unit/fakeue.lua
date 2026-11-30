@@ -327,10 +327,19 @@ function F.ui()
             call("row.create", o)
             assert(type(o.id) == "string" and o.place and ((o.like and o.place.host == "createServer") or (not o.like and onScreen(o))),
                 "row.create: id, like and place on createServer, or place on a window")
-            assert(U.rows[o.id] == nil, "row.create: one declare per id")
             assert(o.marker == nil or type(o.marker) == "boolean", "row.create: marker is a boolean")
             assert(o.onReset == nil or (type(o.onReset) == "function" and o.marker == true), "row.create: onReset needs marker")
-            local h = { kind = "row", id = o.id, opts = o, place = o.place, visible = true, marker = o.marker == true, dot = false, onReset = o.onReset }
+            -- Story 27: target / check as core 0.52.0 validates them; the same id again replaces them (a marker row only)
+            assert(o.target == nil or (o.onReset ~= nil and (type(o.target) == "string" or math.type(o.target) == "integer")), "row.create: target needs onReset")
+            assert(o.check == nil or (o.target ~= nil and type(o.check) == "function"), "row.create: check needs target")
+            local old = U.rows[o.id]
+            if old then
+                old.onReset, old.target, old.check, old.opts, old.place = o.onReset, o.target, o.check, o, o.place
+                U.recreated[o.id] = (U.recreated[o.id] or 0) + 1
+                return old
+            end
+            local h = { kind = "row", id = o.id, opts = o, place = o.place, visible = true, marker = o.marker == true, dot = false, onReset = o.onReset,
+                        target = o.target, check = o.check }
             U.rows[o.id] = h
             U.order[#U.order + 1] = o.id
             return h
@@ -348,7 +357,8 @@ function F.ui()
     function U.reset(id, how)
         local h = U.rows[id]
         if not (h and h.marker and h.dot and h.onReset) then return false end
-        h.onReset(h, how or "keys")
+        if not U.gate(h) then return false end
+        if h.target ~= nil then h.onReset(h, how or "keys", h.target) else h.onReset(h, how or "keys") end
         return true
     end
     U.badges, U.gridMarks, U.hintSets = {}, {}, {}
@@ -386,9 +396,16 @@ function F.ui()
             call("checkbox.create", o)
             assert(type(o.onChange) == "function" and inRow(o), "checkbox.create: onChange, place = { row }")
             assert(o.checked == nil or type(o.checked) == "boolean", "checkbox.create: checked is a boolean")
-            assert(U.boxes[o.id] == nil, "checkbox.create: one declare per id")
+            assert(o.target == nil or type(o.target) == "string" or math.type(o.target) == "integer", "checkbox.create: target")
+            assert(o.check == nil or (o.target ~= nil and type(o.check) == "function"), "checkbox.create: check needs target")
+            local old = U.boxes[o.id]
+            if old then -- core: the same id again replaces state, callback, tooltip and binding; visibility stays
+                old.checked, old.tooltip, old.onChange, old.target, old.check, old.row, old.fill = o.checked == true, o.tooltip, o.onChange, o.target, o.check, o.place.row, o.place.fill
+                U.recreated[o.id] = (U.recreated[o.id] or 0) + 1
+                return old
+            end
             local h = { kind = "checkbox", id = o.id, checked = o.checked == true, tooltip = o.tooltip, onChange = o.onChange,
-                        row = o.place.row, fill = o.place.fill, visible = true }
+                        row = o.place.row, fill = o.place.fill, visible = true, target = o.target, check = o.check }
             U.boxes[o.id] = h
             return h
         end,
@@ -432,10 +449,23 @@ function F.ui()
         end,
         watch = function(fn) call("screen.watch") U.screenWatchers[#U.screenWatchers + 1] = fn return #U.screenWatchers end,
     }
+    -- Story 27: core's click gate. check(target) false, raising or non-boolean: the handler does not run, one WARN
+    -- (U.refused counts them; U.refusals keeps the element ids).
+    U.refused, U.refusals, U.recreated = 0, {}, {}
+    function U.gate(h)
+        if h.target == nil or h.check == nil then return true end
+        local ok, res = pcall(h.check, h.target)
+        if ok and res == true then return true end
+        U.refused = U.refused + 1
+        U.refusals[#U.refusals + 1] = h.id
+        return false
+    end
     function U.click(id)
         local h = U.boxes[id]
+        if not U.gate(h) then return false end -- a refused click leaves the box as it was
         h.checked = not h.checked
-        h.onChange(h, h.checked)
+        if h.target ~= nil then h.onChange(h, h.checked, h.target) else h.onChange(h, h.checked) end
+        return true
     end
     U.place = function(h, intent) call("place") h.place = intent U.placed[#U.placed + 1] = h.id end
     U.game = {

@@ -45,8 +45,11 @@ A.__index = A
 -- later(ms, fn) (ExecuteInGameThreadWithDelay by default), ref/deref/free (core's handles, for a retried open),
 -- alive(obj) (Unreal's IsValid UFunction: a retried open passes returnTo only while it is live).
 function M.new(opts)
-    return setmetatable({ o = opts, ui = opts.ui, el = nil, win = nil, key = nil, desc = nil, noteShown = false,
-                          watching = false, diff = nil, cm = nil }, A)
+    local self = setmetatable({ o = opts, ui = opts.ui, el = nil, win = nil, key = nil, desc = nil, noteShown = false,
+                                watching = false, diff = nil, cm = nil, bound = nil, sliderKey = nil }, A)
+    -- Story 27: the bound actions' check: the popup is still open for the enemy the control was filled for.
+    self.checkStill = function(key) return self.key == key and self:isOpen() end
+    return self
 end
 
 function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
@@ -65,7 +68,7 @@ end
 
 -- The elements, once (the window must be open: they are placed on it). A failure is one ERROR line; the popup then
 -- shows what was declared.
-function A:declare()
+function A:declare(key)
     if self.el then return true end
     local U, win = self.ui, self.win
     local el = {}
@@ -77,19 +80,26 @@ function A:declare()
         el.desc = U.text.create{ id = "p-desc", text = "", place = at("tight"), style = { font = "small" }, wrap = M.WRAP }
         el.onRow = U.row.create{ id = "p-r-on", place = at() }
         el.onText = label("p-on-t", M.ENABLED_TEXT, el.onRow)
-        el.on = U.checkbox.create{ id = "p-on", checked = false, place = { row = el.onRow },
-            onChange = function(_, c) self:guard("enabled", self.enabledChanged, self, c == true) end }
-        el.dmgRow = U.row.create{ id = "p-r-dmg", place = at(), marker = true,
-            onReset = function(_, how) self:guard("damage reset", self.resetRow, self, "dmg", how) end }
+        -- Story 27 (bound actions): the boxes and the marker rows carry the enemy they were filled for (bindFor) and
+        -- core refuses a click that no longer matches (checkStill); the handlers act on that enemy, not on self.key.
+        self.fOn = function(_, c, key) self:guard("enabled", self.enabledChanged, self, c == true, key) end
+        self.fDmgReset = function(_, how, key) self:guard("damage reset", self.resetRow, self, "dmg", how, key) end
+        self.fKill = function(_, c, key) self:guard("insta-kill", self.changed, self, "kill", c == true and 1 or nil, key) end
+        self.fKillReset = function(_, how, key) self:guard("insta-kill reset", self.resetRow, self, "kill", how, key) end
+        self.at = at
+        el.on = U.checkbox.create{ id = "p-on", checked = false, place = { row = el.onRow }, onChange = self.fOn,
+            target = key, check = self.checkStill }
+        el.dmgRow = U.row.create{ id = "p-r-dmg", place = at(), marker = true, onReset = self.fDmgReset,
+            target = key, check = self.checkStill }
         el.dmgText = label("p-dmg-t", M.DAMAGE_TEXT, el.dmgRow)
         el.dmg = U.slider.create{ id = "p-dmg", min = M.MIN, max = M.MAX, step = M.STEP, value = nil, defaultValue = 100,
             hint = rows.hint("dmg.meek", 100), place = { row = el.dmgRow },
-            onChange = function(_, v) self:guard("damage", self.changed, self, "dmg", v) end }
-        el.killRow = U.row.create{ id = "p-r-kill", place = at(), marker = true,
-            onReset = function(_, how) self:guard("insta-kill reset", self.resetRow, self, "kill", how) end }
+            onChange = function(_, v) self:guard("damage", self.sliderChanged, self, v) end }
+        el.killRow = U.row.create{ id = "p-r-kill", place = at(), marker = true, onReset = self.fKillReset,
+            target = key, check = self.checkStill }
         el.killText = label("p-kill-t", rows.KILL_TEXT, el.killRow)
-        el.kill = U.checkbox.create{ id = "p-kill", checked = false, place = { row = el.killRow },
-            onChange = function(_, c) self:guard("insta-kill", self.changed, self, "kill", c == true and 1 or nil) end }
+        el.kill = U.checkbox.create{ id = "p-kill", checked = false, place = { row = el.killRow }, onChange = self.fKill,
+            target = key, check = self.checkStill }
         el.note = U.text.create{ id = "p-note", text = M.REFUSED, place = at(), style = { font = "small" }, wrap = M.WRAP }
         U.text.setVisible(el.note, false)
     end)
@@ -97,8 +107,26 @@ function A:declare()
     -- story 23: the hint bar (a failure leaves the popup without hints; Y and B still work)
     local okH, errH = pcall(function() el.hints = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, place = { screen = win } } end)
     if not okH then self:say("error", "POPUP its hint bar could not be declared: %s", tostring(errH)) end
+    self.bound = key
     self:say("info", "POPUP declared")
     return true
+end
+
+-- Story 27: binds the boxes and the marker rows to key (core's target): creating the same ids again replaces target and
+-- check (nothing else changes: the callers set the state, tooltips and visibility after). A failure leaves the old
+-- target, so a click on the old enemy's binding is refused by checkStill (the popup is for another enemy now).
+function A:bind(key)
+    local el = self.el
+    if not el or self.bound == key then return end
+    local U = self.ui
+    local ok, err = pcall(function()
+        U.checkbox.create{ id = "p-on", checked = false, place = { row = el.onRow }, onChange = self.fOn, target = key, check = self.checkStill }
+        U.row.create{ id = "p-r-dmg", place = self.at(), marker = true, onReset = self.fDmgReset, target = key, check = self.checkStill }
+        U.row.create{ id = "p-r-kill", place = self.at(), marker = true, onReset = self.fKillReset, target = key, check = self.checkStill }
+        U.checkbox.create{ id = "p-kill", checked = false, place = { row = el.killRow }, onChange = self.fKill, target = key, check = self.checkStill }
+    end)
+    if ok then self.bound = key
+    else self.o.warnOnce("popup-bind", "POPUP its controls could not be bound to %s: %s", tostring(key), tostring(err)) end
 end
 
 local function set(self, what, f, ...)
@@ -130,7 +158,7 @@ function A:fillModel(diff, cm)
     if el.dmg then
         local v = rowsM[dk]
         if not rows.acceptable(dk, v) then v = nil end
-        set(self, "damage", U.slider.set, el.dmg, v)
+        if set(self, "damage", U.slider.set, el.dmg, v) then self.sliderKey = key end
         set(self, "damage default", U.slider.setDefault, el.dmg, defs[dk], rows.hint(dk, defs[dk]))
     end
     if el.killRow then set(self, "insta-kill row", U.row.setVisible, el.killRow, M.hasKill(key)) end
@@ -149,9 +177,9 @@ end
 
 -- Story 23: Y on the Damage ("dmg") or Insta-kill ("kill") row, or a click on its dot: that value back to Default (nil)
 -- through rows.lua's onChange (its ROWS change line), the control showing Default, the dots and the cards following.
-function A:resetRow(what, how)
+function A:resetRow(what, how, bound)
     local key, el = self.key, self.el
-    if not (key and el) then return end
+    if not (key and el) or (bound ~= nil and bound ~= key) then return end
     if what == "kill" and not M.hasKill(key) then return end
     local mk = (what == "kill" and "kill." or "dmg.") .. key
     self:say("info", "POPUP reset %s how=%s", mk, tostring(how))
@@ -166,6 +194,8 @@ end
 function A:fill(key)
     local U, el = self.ui, self.el
     self.key = key
+    self.sliderKey = nil -- story 27: shown again once the slider is filled for key
+    self:bind(key)
     local name, desc = self.o.cards:describe(key)
     self.desc = desc
     local heading = (type(name) == "string" and name ~= "") and name or rows.ENEMY[key]:upper()
@@ -199,7 +229,7 @@ end
 
 function A:onClosed(event, reason)
     local key = self.key
-    self.key, self.desc = nil, nil
+    self.key, self.desc, self.sliderKey = nil, nil, nil
     if self.noteShown then self:showNote(false) end
     self:say("info", "POPUP closed %s (%s%s)", tostring(key), tostring(event), reason and (" " .. tostring(reason)) or "")
 end
@@ -241,16 +271,16 @@ function A:open(key, returnTo, retried)
         return false
     end
     self.win = win
-    if not self:declare() and not self.el then return false end
+    if not self:declare(key) and not self.el then return false end
     self:fill(key)
     return true
 end
 
 -- The Enabled box changed (a real click or Accept): the game's own way (cards.setEnabled), then the box shows what the
 -- game did; a refusal shows the note.
-function A:enabledChanged(want)
+function A:enabledChanged(want, bound)
     local key, el = self.key, self.el
-    if not (key and el) then return end
+    if not (key and el) or (bound ~= nil and bound ~= key) then return end
     local r = self.o.cards:setEnabled(key, want)
     local now = self.o.cards:enabled(key)
     if r ~= "ok" or now ~= want then set(self, "enabled", self.ui.checkbox.set, el.on, now == true) end
@@ -260,14 +290,25 @@ function A:enabledChanged(want)
 end
 
 -- The slider ("dmg") or the Insta-kill box ("kill") changed: the model through rows.lua's onChange.
-function A:changed(what, v)
+function A:changed(what, v, bound)
     local key = self.key
-    if not key then return end
+    if not key or (bound ~= nil and bound ~= key) then return end
     local mk = (what == "kill" and "kill." or "dmg.") .. key
     if what == "kill" and not M.hasKill(key) then return end
     self.o.rowsA:onChange(mk, v)
     self:fillMarks() -- story 23
     self:notify()
+end
+
+-- Story 27: the slider has no bound action in core 0.52.0, so its handler checks the stamp itself: the enemy the slider
+-- was last filled for (sliderKey) must be the popup's enemy, and the popup open. A refused change logs one WARN.
+function A:sliderChanged(v)
+    local key = self.key
+    if not key or self.sliderKey ~= key or not self:isOpen() then
+        self:say("warn", "POPUP damage change refused: the slider is not showing %s (shown for %s)", tostring(key), tostring(self.sliderKey))
+        return
+    end
+    self:changed("dmg", v, key)
 end
 
 function A:notify()

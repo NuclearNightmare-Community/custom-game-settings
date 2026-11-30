@@ -32,18 +32,18 @@ $ws = Join-Path $tmp 'ws'
 New-Item -ItemType Directory -Force (Join-Path $ws 'tools\run-guard'), (Join-Path $ws 'tools\vm'), (Join-Path $ws 'mods\Nucleus') | Out-Null
 Copy-Item (Join-Path $wsReal 'tools\run-guard\run-guard.ps1'), (Join-Path $wsReal 'tools\run-guard\test-mods.json') (Join-Path $ws 'tools\run-guard')
 
-# Core's deploy.ps1 stub: installs a core 0.50.0 into the instance it is given, only with -Staged.
+# Core's deploy.ps1 stub: installs a core 0.52.0 into the instance it is given, only with -Staged.
 Set-Content (Join-Path $ws 'mods\Nucleus\deploy.ps1') @'
 param([string] $Instance, [switch] $Staged)
 if (-not $Staged) { Write-Host 'core stub: not staged'; exit 1 }
 $mods = Join-Path $Instance 'NuclearNightmare\Binaries\Win64\ue4ss\Mods'
 New-Item -ItemType Directory -Force (Join-Path $mods 'Nucleus') | Out-Null
-Set-Content (Join-Path $mods 'Nucleus\mod.json') '{ "id": "nuclearnightmare-community.nucleus", "name": "Nucleus", "version": "0.50.0" }'
+Set-Content (Join-Path $mods 'Nucleus\mod.json') '{ "id": "nuclearnightmare-community.nucleus", "name": "Nucleus", "version": "0.52.0" }'
 Set-Content (Join-Path $Instance 'NuclearNightmare\Content\Paks\LogicMods\Nucleus.pak') 'pak'
 $txt = Join-Path $mods 'mods.txt'
 $lines = @(Get-Content $txt | Where-Object { $_ -notmatch '^\s*Nucleus\s*:' })
 Set-Content $txt (@('Nucleus : 1') + $lines)
-Write-Host 'core stub: Nucleus 0.50.0 staged'
+Write-Host 'core stub: Nucleus 0.52.0 staged'
 '@
 
 # vm-sp.ps1 stub: a stage like the real one, the Prepare block, a record of the call, and a log ($env:FAKE_VM_LOG).
@@ -109,7 +109,7 @@ $keptDir = Join-Path $ws 'dumps\v9.9-build1\custom-game-settings'
 
 try {
     # A full run: the stage gets core, the driver and CustomGameSettings; the VM run's arguments; the log judged with -Target vm.
-    $log = "[2026-11-11 10:00:00.0000001] [Lua] [CustomGameSettings] CONNECT ok Nucleus 0.50.0 (pong)"
+    $log = "[2026-11-11 10:00:00.0000001] [Lua] [CustomGameSettings] CONNECT ok Nucleus 0.52.0 (pong)"
     $r = Invoke-Run @('-Scenario', 'default') -log $log
     $c = $r.Call
     Ok ($c -and $c.Prepared) 'run: the Prepare block ran on the stage' $r.Out
@@ -121,11 +121,11 @@ try {
     Ok ($c.LogOut -eq (Join-Path $keptDir 'default.vm.log')) 'run: the log is kept as <scenario>.vm.log' $c.LogOut
     Ok ((@($c.ModsTxt) -join '|') -eq 'Nucleus : 1|CustomGameSettingsDriver : 1|CustomGameSettings : 1|BPModLoaderMod : 1|Keybinds : 1') 'run: stage mods.txt order' (@($c.ModsTxt) -join '|')
     Ok ($c.ScenarioTxt -eq 'default') 'run: the driver''s scenario.txt' $c.ScenarioTxt
-    Ok ($c.Dev -match '(?m)^return \{ debug = true \}' -and $c.Dev -notmatch 'preCore =') 'run: dev.lua from deploy.ps1 -Test -PreCore (core 0.50.0: no dev core mode)' $c.Dev
+    Ok ($c.Dev -match '(?m)^return \{ debug = true \}' -and $c.Dev -notmatch 'preCore =') 'run: dev.lua from deploy.ps1 -Test -PreCore (core 0.52.0: no dev core mode)' $c.Dev
     Ok (@($c.Files) -contains 'NuclearNightmare\Binaries\Win64\ue4ss\Mods\CustomGameSettings\Scripts\main.lua') 'run: CustomGameSettings''s files in the stage'
     Ok ($r.Out -match "CustomGameSettings \S+ deployed \(test, with CustomGameSettingsDriver, scenario default\)") 'run: CustomGameSettings''s own deploy.ps1 ran' $r.Out
     Ok ($r.Out -match 'VM run \(default\): finished') 'run: the VM result is printed' $r.Out
-    Ok ($r.Out -match '--- CustomGameSettings lines \(default\) ---' -and $r.Out -match 'CONNECT ok Nucleus 0.50.0') 'run: check.ps1 judged the kept log' $r.Out
+    Ok ($r.Out -match '--- CustomGameSettings lines \(default\) ---' -and $r.Out -match 'CONNECT ok Nucleus 0.52.0') 'run: check.ps1 judged the kept log' $r.Out
     Ok ($r.Code -eq 1) 'run: a log check.ps1 fails -> exit 1' "exit $($r.Code)"
 
     # -TimeoutSec is passed through as given.
@@ -177,17 +177,17 @@ try {
     Set-Content (Join-Path $pkg 'Mods\Nucleus\mod.json') '{ "id": "nuclearnightmare-community.nucleus", "name": "Nucleus", "version": "0.2.0" }'
     Set-Content (Join-Path $pkg 'Mods\Nucleus\Scripts\main.lua') '-- old core'
     Set-Content (Join-Path $pkg 'LogicMods\Nucleus.pak') 'old pak'
-    $newPkg = Join-Path $ws 'mods\Nucleus\build\package-0.50.0-copy'
+    $newPkg = Join-Path $ws 'mods\Nucleus\build\package-0.52.0-copy'
     New-Item -ItemType Directory -Force (Join-Path $newPkg 'Mods\Nucleus'), (Join-Path $newPkg 'LogicMods') | Out-Null
-    Set-Content (Join-Path $newPkg 'Mods\Nucleus\mod.json') '{ "id": "nuclearnightmare-community.nucleus", "name": "Nucleus", "version": "0.50.0" }'
+    Set-Content (Join-Path $newPkg 'Mods\Nucleus\mod.json') '{ "id": "nuclearnightmare-community.nucleus", "name": "Nucleus", "version": "0.52.0" }'
     Set-Content (Join-Path $newPkg 'LogicMods\Nucleus.pak') 'pak'
     $r = Invoke-Run @('-Scenario', 'old-core') -log $log
     $c = $r.Call
     Ok ($r.Out -match 'old-core: Nucleus 0\.2\.0 from .*package-0\.2\.0-stale') 'old-core: the older package found (not the current one)' $r.Out
     Ok ($c.Prepared -and (@($c.Files) -contains 'NuclearNightmare\Binaries\Win64\ue4ss\Mods\Nucleus\Scripts\main.lua') -and (@($c.Files) -contains 'NuclearNightmare\Content\Paks\LogicMods\Nucleus.pak')) 'old-core: the older core and its pak staged' (@($c.Files) -join ', ')
     Ok ((@($c.ModsTxt) -join '|') -eq 'Nucleus : 1|CustomGameSettingsDriver : 1|CustomGameSettings : 1|BPModLoaderMod : 1|Keybinds : 1') 'old-core: core first in mods.txt' (@($c.ModsTxt) -join '|')
-    Ok ($r.Out -match 'forced: Nucleus 0\.2\.0 is installed, but CustomGameSettings needs \^0.50.0' -and $c.ScenarioTxt -eq 'old-core') 'old-core: CustomGameSettings deployed with -Force over the older core' $r.Out
-    Ok ($r.Out -notmatch 'core stub: Nucleus 0.50.0 staged') 'old-core: core''s current package not deployed' $r.Out
+    Ok ($r.Out -match 'forced: Nucleus 0\.2\.0 is installed, but CustomGameSettings needs \^0.52.0' -and $c.ScenarioTxt -eq 'old-core') 'old-core: CustomGameSettings deployed with -Force over the older core' $r.Out
+    Ok ($r.Out -notmatch 'core stub: Nucleus 0.52.0 staged') 'old-core: core''s current package not deployed' $r.Out
     Remove-Item $pkg, $newPkg -Recurse -Force
 
     # Story 7 and 8: the VM-only scenarios refuse the host before anything is deployed.
