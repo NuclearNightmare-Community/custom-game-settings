@@ -10,9 +10,9 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 
 - UI design system story 27 (bound actions, CAP-3; needs Nucleus 0.52.0): the enemy popup's Enabled and Insta-kill boxes and its Damage and Insta-kill marker rows are bound to the enemy they were filled for (`target` = the enemy key, `check` = the popup is still open for it), and their handlers act on that key instead of reading the popup's current enemy at click time. A click on a control that no longer matches is refused by core with one WARN. The Damage slider has no binding in core 0.52.0, so its handler refuses each change (one WARN per refused change) while the slider is not showing the popup's enemy or the popup is closed. Behaviour with a matching click is unchanged.
 
-## [0.5.3] - 2026-11-29
+## [0.5.3] - not released on its own (ships with 0.5.4)
 
-Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.50.0 or newer (`^0.50.0`, read as a minimum). 0.5.2 was not released on its own (ships with 0.5.3).
+Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.50.0 or newer (`^0.50.0`, read as a minimum). 0.5.2 and 0.5.3 were not released on their own (they ship with 0.5.4).
 
 
 ### Changed
