@@ -395,4 +395,38 @@ do -- story 27: the slider has no binding: its handler refuses a change while it
     eq(P.rows["dmg.mimic"], 50, "SLIDER: writes for the new enemy")
 end
 
+do -- story 27: a re-create that raises during a refill: one WARN, the old binding stays and core's gate refuses its clicks
+    setup()
+    click(2) -- Meek
+    eq(Pop.bound, "meek", "BINDFAIL: bound to Meek")
+    U.screen.close(U.windows.enemy.handle, "close")
+    U.failRecreate = true
+    click(3) -- Mimic: the popup is refilled, the re-create raises
+    U.failRecreate = false
+    eq(count("^WARN POPUP its controls could not be bound"), 1, "BINDFAIL: one WARN")
+    eq(Pop.bound, "meek", "BINDFAIL: bound stays the old key")
+    eq(box("p-kill").target, "meek", "BINDFAIL: the box keeps the old target")
+    local before = U.refused
+    ok(not U.click("p-kill"), "BINDFAIL: a click on the old binding is refused by the gate")
+    eq(U.refused, before + 1, "BINDFAIL: one refusal")
+    eq(P.rows["kill.meek"], nil, "BINDFAIL: Meek untouched")
+    eq(P.rows["kill.mimic"], nil, "BINDFAIL: Mimic untouched")
+end
+
+do -- story 27: the Damage row's reset with a stale target does nothing; with the matching target it resets
+    setup()
+    click(2) -- Meek
+    U.screen.close(U.windows.enemy.handle, "close")
+    click(3) -- Mimic
+    P.rows["dmg.mimic"] = 150
+    P.rows["dmg.meek"] = 120
+    local r = row("p-r-dmg")
+    r.onReset(r, "keys", "meek") -- a stale target (core's gate would refuse it before)
+    eq(P.rows["dmg.mimic"], 150, "STALEDMG: a stale target leaves the shown enemy's damage")
+    eq(P.rows["dmg.meek"], 120, "STALEDMG: and the other enemy's")
+    r.onReset(r, "keys", "mimic")
+    eq(P.rows["dmg.mimic"], nil, "STALEDMG: the matching target resets it")
+    eq(P.rows["dmg.meek"], 120, "STALEDMG: the other enemy stays")
+end
+
 H.done()

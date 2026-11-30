@@ -75,7 +75,7 @@ local function boot(opts)
 end
 local function newCore(version)
     local N = F.net()
-    -- Story 16: core 0.52.0's fn (interception and the enemy tooltip), handles, windows over a game screen and wrapped
+    -- Story 16: core 0.50.0's fn (interception and the enemy tooltip), handles, windows over a game screen and wrapped
     -- text. o.noFn: a core without core.fn (and without the two UI features).
     local Fn = F.fn()
     local core = { name = "Nucleus", version = version or "0.52.0", log = newLog("CustomGameSettings"), net = N, ui = F.ui(),
