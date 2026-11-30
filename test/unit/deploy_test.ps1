@@ -243,12 +243,12 @@ try {
     $dev = Get-Content (Join-Path $dest 'Scripts\dev.lua') -Raw
     Ok ($dev -match '(?m)^return \{ debug = true \}$' -and $dev -cnotmatch 'preCore =') 'deploy -Test -PreCore on core 0.52.0: dev.lua without preCore (need stays 0.52.0)' $dev
     Ok ($d.Out -match '-PreCore not needed: Nucleus 0.52.0 satisfies \^0.52.0' -and $d.Out -notmatch 'dev core mode') 'deploy -Test -PreCore on core 0.52.0: says -PreCore is not needed' $d.Out
-    # Core 0.52.0 (newer than dependsOn's minimum; core's rule since its story 18): accepted, no dev core mode.
-    Set-Core '0.52.0'
+    # Core 0.52.1 (newer than dependsOn's minimum; core's rule since its story 18): accepted, no dev core mode.
+    Set-Core '0.52.1'
     $d = Deploy @('-Test', '-PreCore', '-Scenario', 'flip')
-    Ok ($d.Code -eq 0 -and $d.Out -match '-PreCore not needed: Nucleus 0.52.0 satisfies \^0.52.0') 'deploy -Test -PreCore -Scenario: core 0.52.0 accepted' $d.Out
+    Ok ($d.Code -eq 0 -and $d.Out -match '-PreCore not needed: Nucleus 0.52.1 satisfies \^0.52.0') 'deploy -Test -PreCore -Scenario: core 0.52.1 accepted' $d.Out
     $dev = Get-Content (Join-Path $dest 'Scripts\dev.lua') -Raw
-    Ok ($dev -cnotmatch 'preCore =') 'deploy on core 0.52.0: dev.lua without preCore' $dev
+    Ok ($dev -cnotmatch 'preCore =') 'deploy on core 0.52.1: dev.lua without preCore' $dev
 
     # -Staged (a VM run's host-side stage): deploys while a game runs on the host; without it, refused.
     function DeployRunning([string[]] $a) {

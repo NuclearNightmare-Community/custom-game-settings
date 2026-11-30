@@ -334,6 +334,7 @@ function F.ui()
             assert(o.check == nil or (o.target ~= nil and type(o.check) == "function"), "row.create: check needs target")
             local old = U.rows[o.id]
             if old then
+                if U.failRecreate then error("fake: re-create failed") end -- story 27: a test makes a refill's re-create raise
                 old.onReset, old.target, old.check, old.opts, old.place = o.onReset, o.target, o.check, o, o.place
                 U.recreated[o.id] = (U.recreated[o.id] or 0) + 1
                 return old
@@ -399,6 +400,7 @@ function F.ui()
             assert(o.target == nil or type(o.target) == "string" or math.type(o.target) == "integer", "checkbox.create: target")
             assert(o.check == nil or (o.target ~= nil and type(o.check) == "function"), "checkbox.create: check needs target")
             local old = U.boxes[o.id]
+            if old and U.failRecreate then error("fake: re-create failed") end -- story 27 (see row.create)
             if old then -- core: the same id again replaces state, callback, tooltip and binding; visibility stays
                 old.checked, old.tooltip, old.onChange, old.target, old.check, old.row, old.fill = o.checked == true, o.tooltip, o.onChange, o.target, o.check, o.place.row, o.place.fill
                 U.recreated[o.id] = (U.recreated[o.id] or 0) + 1
