@@ -102,7 +102,11 @@ return function(X)
                     local r = img and rect(img)
                     local draw = img and try(function() return img.Brush.DrawAs end)
                     local sz = r and ((r.r - r.l) * (r.b - r.t)) or 0
-                    local ok = img ~= nil and res(img) and vis ~= nil and vis ~= 1 and vis ~= 2 and a > 0 and ro > 0 and sz > 0 and draw ~= 0
+                    -- story 36: nothing filled may be drawn over the icon (and the brush must be readable): the card button's resting brush is none (0) or a frame (2, the
+    -- game's own Border); a Box, Image or RoundedBox (1, 3, 4) is a fill (Nucleus's flat button style did that)
+                    local normal = try(function() return prop(it.w, "Button_48").WidgetStyle.Normal.DrawAs end)
+                    local filled = normal == nil or normal == 1 or normal == 3 or normal == 4 -- an unreadable brush fails too
+                    local ok = img ~= nil and res(img) and vis ~= nil and vis ~= 1 and vis ~= 2 and a > 0 and ro > 0 and sz > 0 and draw ~= 0 and not filled
                     say("CARDIMG %s %s resource=%s vis=%s alpha=%.2f opacity=%.2f drawAs=%s rect=%s normalDrawAs=%s", label, it.key,
                         tostring(img and res(img)), tostring(vis), a, ro, tostring(draw), rs(r),
                         tostring(try(function() return prop(it.w, "Button_48").WidgetStyle.Normal.DrawAs end)))
@@ -110,8 +114,85 @@ return function(X)
                 end
             end
         end
-        check(cards == 10 and #noImg == 0, "CARDIMG %s: every game card's image brush is set and visible (%d cards)%s", label, cards,
+        check(cards == 10 and #noImg == 0, "CARDIMG %s: every game card's image brush is set, visible and not covered by a filled button brush (%d cards)%s", label, cards,
             #noImg > 0 and (": missing on " .. table.concat(noImg, " ")) or "")
+    end
+
+    -- UI design system story 36: the cards' images survive the game's garbage collection (the user's host check
+    -- 2026-11-30: right when built, grey about a minute later, black after that, back after a theme change). On the
+    -- open ENEMIES tab: CARDIMG, a forced collection (KismetSystemLibrary:CollectGarbage, as `obj gc`), a wait past the
+    -- game's own collection interval with a second forced collection, then CARDIMG again and a shot per point.
+    L.GC_WAIT = 75
+    local function collect()
+        return (pcall(function() StaticFindObject("/Script/Engine.Default__KismetSystemLibrary"):CollectGarbage() end))
+    end
+    -- Real hover on each of the ten cards (the game builds its tooltip on hover; ours replaces it), one shot on the last.
+    function L.hover(label)
+        for i = 1, 10 do
+            req("gc: hover card " .. i .. " " .. label, function()
+                local n = 0
+                for _, row in ipairs(TB.grid() or {}) do
+                    for _, it in ipairs(row) do
+                        if it.key and not it.key:find("^b%-") then
+                            n = n + 1
+                            if n == i then
+                                local x, y = X.pointOf(it.w, 0.5, 0.5)
+                                if x then return string.format("move %d %d", x, y) end
+                            end
+                        end
+                    end
+                end
+            end, 1.8)
+        end
+        shot("screen-cards-" .. label .. "-hover")
+    end
+
+    function L.afterGc(label)
+        sstep("gc: before " .. label, function() L.cardImages(TB.grid(), label .. " before-gc") end)
+        shot("screen-cards-" .. label .. "-before-gc")
+        L.hover(label)
+        sstep("gc: collect " .. label, function()
+            check(collect(), "CARDGC %s: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting %d s", label, L.GC_WAIT)
+            return after(L.GC_WAIT), L.GC_WAIT + 15
+        end)
+        sstep("gc: collect again " .. label, function() collect() return after(2), 6 end)
+        sstep("gc: after " .. label, function() L.cardImages(TB.grid(), label .. " after-gc") end)
+        shot("screen-cards-" .. label .. "-after-gc")
+    end
+
+    -- Scenario cardgc (story 36's reproduction): for each Theme setting a real open, CONFIGURE, ENEMIES, then afterGc; then
+    -- one live change of the setting on the open screen (nightmare to nucleus), then afterGc again.
+    function L.cardgc()
+        local function toEnemies(tag)
+            X.configure("cardgc " .. tag)
+            X.tabClick("cardgc: to ENEMIES " .. tag, "ENEMIES")
+            X.tabIs("cardgc: ENEMIES " .. tag, "ENEMIES", nil)
+            sstep("cardgc: settle " .. tag, function() return after(1.5), 4 end)
+        end
+        local function close(tag)
+            click("cardgc CONFIRM " .. tag, function() return prop(screen(), "Create_3") end)
+            click("cardgc Back " .. tag, function() return prop(screen(), "Back") end)
+            sstep("cardgc: closed " .. tag, function() return function() return screen() == nil end, 10, "screen closed " .. tag end)
+        end
+        local function setTheme(v)
+            sstep("cardgc: theme " .. v, function() ModRef:SetSharedVariable(THEME_KEY, v) say("CWTHEME set %s", v) end)
+        end
+        sstep("cardgc: read the setting", function() Z.themeWas = try(function() return ModRef:GetSharedVariable(THEME_KEY) end) end)
+        for _, v in ipairs({ "auto", "nucleus", "nightmare" }) do
+            setTheme(v)
+            X.openOnce(1)
+            toEnemies(v)
+            L.afterGc(v)
+            close(v)
+        end
+        setTheme("nightmare")
+        X.openOnce(2)
+        toEnemies("live")
+        setTheme("nucleus")
+        sstep("cardgc: live settle", function() return after(2), 5 end)
+        L.afterGc("live-nucleus")
+        close("live")
+        sstep("cardgc: put back", function() ModRef:SetSharedVariable(THEME_KEY, Z.themeWas == nil and "auto" or Z.themeWas) end)
     end
 
     function L.onScreen()
@@ -286,6 +367,8 @@ return function(X)
             end)
             sstep("theme: ENEMIES settle " .. v, function() return after(1.0), 3 end)
             shot("screen-theme-enemies-" .. v)
+            -- story 36: the cards keep their images through a hover and a collection (nucleus: the theme whose restyler once drew over them)
+            if v == "nucleus" then L.afterGc("theme-nucleus") end
             click("theme CONFIRM " .. v, function() return prop(screen(), "Create_3") end)
             click("theme Back " .. v, function() return prop(screen(), "Back") end)
             sstep("theme: closed " .. v, function() return function() return screen() == nil end, 10, "screen closed theme " .. v end)
