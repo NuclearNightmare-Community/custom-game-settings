@@ -106,7 +106,6 @@ foreach ($s in $Scenarios) {
             if ($l -match '\[CustomGameSettingsDriver\] END result=') { $end = $ts; break }
         }
     }
-    if (-not $ran[$s]) { Add-Line 'SKIP' "time $s" 'not run in this pass (an older kept log)' ''; continue }
     if (-not $first -or -not $end) { Add-Line 'FAIL' "time $s" 'no first line or no END line in the kept log' ''; continue }
     $sec = [int][math]::Ceiling(($end - $first).TotalSeconds)
     $e = $table[$s]
