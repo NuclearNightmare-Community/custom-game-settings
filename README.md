@@ -543,6 +543,7 @@ and MATCH: no confirm), `MARKPRESET` (a preset DT7-M saved with Cold 50, selecte
 SURVIVAL •), `HINTTAB` (2, 4, 4, 2 items, and MATCH's 2 after CONFIRM WORLD SETTINGS and CONFIGURE again) and
 `MARKLEFT` (every value Default again). Before a Y or X the driver puts keyboard focus on the slider's bar from Lua
 (a focused number box types the key instead). Since story 23 the popup closes with the B BACK of its hint bar.
+The `cardgc` scenario (VM only; UI design system story 36) opens Create World in each Theme setting (auto, nucleus, nightmare) and once more with a live change from nightmare to nucleus, goes to ENEMIES and, per case, runs CARDIMG, hovers each of the ten cards, forces a garbage collection (`KismetSystemLibrary:CollectGarbage`), waits 75 s, collects again and runs CARDIMG again, with a shot at each point (`sp-screen-cards-<case>-before-gc`, `-hover`, `-after-gc`). CARDIMG fails on a missing or hidden icon and on a filled resting brush over it. `run.ps1 -CoreRepo <path>` stages another Nucleus checkout.
 The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 

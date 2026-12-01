@@ -100,7 +100,7 @@
                     UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
                     declared rows=2 container=ENEMYSLOTBOX align=center frame=false"; TABFIT per tab with clear=true (the
                     body above SAVE WORLD PRESET) and ENEMIES scrolls=true, no TABFIT fits=false; TABCENTRE, TABRULE,
-                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
+                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (ENEMIES, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
                     "WARN game look" line; each AUDIT cw-match / cw-enemies / cw-survival / cw-world done with faults=0,
                     at least 12 elements, the game's title (TextBlock_74, windowTitle) and a game row title (rowTitle).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
@@ -142,7 +142,7 @@ param(
     [string] $FirstLog, # signal only: launch 1's log (-Log is launch 2's)
     [ValidateSet('ready', 'old-core', 'no-core', 'host', 'hand', 'unit', 'scaled', 'flip', 'per-enemy', 'default', 'clash',
                  'cold', 'cold-zero', 'frostbite', 'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen',
-                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'keys')]
+                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc', 'keys')]
     [string] $Scenario = 'ready',
     [ValidateSet('host', 'vm')] [string] $Target = 'host'
 )
@@ -434,6 +434,13 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "#5|\[$D\] OK ROWLOOK "
     "\[$D\] OK GRIDCENTRE "
     "\[$D\] OK TILEFRAME "
+    "\[$D\] OK CARDIMG ENEMIES: "   # UI design system story 31: every game card keeps its image, on ENEMIES and in each theme
+    "\[$D\] OK CARDIMG nightmare: "
+    "\[$D\] OK CARDIMG nucleus: "
+    "\[$D\] OK CARDIMG auto: "
+    "\[$D\] OK CARDIMG theme-nucleus before-gc: "   # UI design system story 36: after a hover and a forced collection
+    "\[$D\] OK CARDGC theme-nucleus: the forced collection ran "
+    "\[$D\] OK CARDIMG theme-nucleus after-gc: "
     "\[$D\] OK FOCUSLAST "
     "\[$D\] OK CWTHEME nightmare: "
     "\[$D\] OK CWTHEME nucleus: "
@@ -475,6 +482,11 @@ $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
 $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$", "\[$D\] END result=(PASS|FAIL|NOTSHOWN) ") + @(
     1..5 | ForEach-Object { "#1|\[$D\] SPIKE S$_ answer=(true|false) " }
+)
+
+# UI design system story 36: the cards' images before and after a forced collection and a wait.
+$expect['cardgc'] = $running + @($menuWorld) + @("\[$D\] SCENARIO cardgc\s*$", "\[$D\] END result=(PASS|NOTSHOWN) ", "!\[$D\] FAIL ") + @(
+    @("auto", "nucleus", "nightmare", "live-nucleus") | ForEach-Object { "\[$D\] OK CARDIMG $_ before-gc: "; "\[$D\] OK CARDGC $_`: the forced collection ran "; "\[$D\] OK CARDIMG $_ after-gc: " }
 )
 
 # Each launch's not-shown comes from its own log: a launch 2 NOTSHOWN never excuses launch 1's required lines.
