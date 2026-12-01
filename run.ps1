@@ -58,7 +58,7 @@ param(
     [Parameter(Mandatory)] [ValidateSet('scaled', 'flip', 'per-enemy', 'default', 'clash', 'cold', 'cold-zero', 'frostbite',
                  'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen', 'spread', 'spread-grab',
                  'signal', 'no-core', 'old-core', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike')] [string] $Scenario,
-    [int] $TimeoutSec = 0, # 0: the scenario's host limit (900; spread and spread-grab 2400; no-core and old-core 300), x1.5 in the VM
+    [int] $TimeoutSec = 0, # 0: the scenario's host limit (900; spread and spread-grab 2400; screen 1200; no-core and old-core 300), x1.5 in the VM
     [ValidateSet('host', 'vm')] [string] $Target = 'host',
     [string] $OldCorePackage, # old-core: a core package folder (Mods\Nucleus, LogicMods\Nucleus.pak) older than dependsOn; default: the first under mods\Nucleus\build\package-*
     [switch] $AllowOtherDrivers, # run even when another runner's test mod is enabled in the copy (tools/run-guard)
@@ -75,7 +75,7 @@ if ($vmOnly.ContainsKey($Scenario) -and $Target -ne 'vm') {
     Write-Host "refused: scenario '$Scenario' needs $($vmOnly[$Scenario]), which only the VM runner serves; pass -Target vm."
     exit 1
 }
-$hostTimeouts = @{ 'spread' = 2400; 'spread-grab' = 2400; 'no-core' = 300; 'old-core' = 300 }
+$hostTimeouts = @{ 'spread' = 2400; 'spread-grab' = 2400; 'no-core' = 300; 'old-core' = 300; 'screen' = 1200 } # screen: 1800 s in the VM (runs took ~1500 s, 2026-11-30)
 $hostTimeout = if ($hostTimeouts.ContainsKey($Scenario)) { $hostTimeouts[$Scenario] } else { 900 }
 if ($TimeoutSec -le 0 -and $Target -eq 'host') { $TimeoutSec = $hostTimeout }
 $CoreName = 'Nucleus'
