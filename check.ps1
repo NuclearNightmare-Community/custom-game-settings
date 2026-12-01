@@ -464,14 +464,12 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "!\[$C\] WARN MARKS "
 ) })
 
-# UI design system story 32: the keyboard map and the clickable hints on the real screen (the driver's keys.lua).
+# UI design system story 38: the keyboard map on the real screen (the driver's keys.lua).
 $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D\] END result=PASS") + @(
     "\[$D\] OK KEYTABS ", "\[$D\] OK KEYNOCONFIRM ", "\[$D\] OK KEYPRINT ", "\[$D\] OK KEYDELETE ", "\[$D\] OK KEYSHIFTDEL "
-    "\[$D\] OK KEYHINT ", "\[$D\] OK KEYTYPING "
+    "\[$D\] OK KEYTYPING "
     "\[$C\] ROWS reset enemyDamage how=keys\s*$"
     "#1|\[$C\] TABS reset enemies n=1\s*$"
-    "\[$C\] HINTS click RESET ROW ran=true"
-    "!\[$C\] WARN HINTS "
 )
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.

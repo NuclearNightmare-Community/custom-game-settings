@@ -99,12 +99,11 @@ end
 -- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs.
 M.HINTS = { { key = "a", label = "SELECT" }, { key = "lbrb", label = "TABS" } }
 -- Story 23: the tabs with custom values to reset (Y on a row, X on the tab) show these instead.
--- UI design system story 32: Delete and Shift+Delete show on the keyboard (kb); the adapter's hintItems adds the clicks.
-M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW" }, { key = "x", kb = "shiftdel", label = "RESET TAB" },
+M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", label = "RESET ROW" }, { key = "x", label = "RESET TAB" },
                   { key = "lbrb", label = "TABS" } }
 -- Story 19: the same bar with the two reset items disabled (core 0.50.0's hint item flag), for tabs with nothing to reset.
-M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW", disabled = true },
-                     { key = "x", kb = "shiftdel", label = "RESET TAB", disabled = true }, { key = "lbrb", label = "TABS" } }
+M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", label = "RESET ROW", disabled = true },
+                     { key = "x", label = "RESET TAB", disabled = true }, { key = "lbrb", label = "TABS" } }
 M.BACK_FN = "BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature"
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
@@ -394,11 +393,11 @@ function A:declareTabs(takeover)
     local ok, err = pcall(tabsCreate, self, takeover == true)
     if not ok then self:say("error", "TABS could not be declared: %s; the rows stay one list", tostring(err)) return false end
     local okH, errH = pcall(function()
-        self.hintsH = U.hints.create{ id = M.HINTS_ID, items = self:itemsOf(M.HINTS), back = function() self:back() end,
+        self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = function() self:back() end,
                                       place = { host = M.HOST, container = M.HINT_BOX, at = "end" } }
     end)
     if not okH then self:say("error", "HINTS could not be declared: %s", tostring(errH)) end
-    if okH then self.hintsTab, self.hintsItems = M.FIRST, self:itemsOf(M.HINTS) end
+    if okH then self.hintsTab, self.hintsItems = M.FIRST, M.HINTS end
     self:say("info", "TABS declared %d tabs takeover=%s hints=%s", #M.TABS, tostring(self.takeover), tostring(okH))
     self:refreshMarks()
     return okH
@@ -449,57 +448,10 @@ end
 
 -- ---------------------------------------------------------------- story 23: dots, badges, hints, reset
 
--- UI design system story 32: the items of M.hintsFor(tab) with their clicks (RESET ROW: the row that last held focus; RESET
--- TAB: the tab's confirm; TABS: the next tab), one table per variant so setHints' change test stays an identity test. A
--- disabled item keeps its click (core never runs it).
-function A:hintItems(tab) return self:itemsOf(M.hintsFor(tab)) end
-function A:itemsOf(tpl)
-    self.hintCache = self.hintCache or {}
-    local c = self.hintCache[tpl]
-    if c then return c end
-    c = {}
-    for i, it in ipairs(tpl) do
-        local o = { key = it.key, kb = it.kb, label = it.label, disabled = it.disabled }
-        if it.key == "y" then o.onClick = function() self:clickResetRow() end
-        elseif it.key == "x" then o.onClick = function() self:clickResetTab() end
-        elseif it.key == "lbrb" then o.onClick = function() self:clickNextTab() end end
-        c[i] = o
-    end
-    self.hintCache[tpl] = c
-    return c
-end
-
--- The hint clicks: core's calls under pcall; a missing function (an older core) is one WARN. Never raise.
-function A:clickResetRow()
-    local f = self.ui.row and self.ui.row.resetFocused
-    if type(f) ~= "function" then self.o.warnOnce("rows-click-row", "HINTS RESET ROW's click needs core.ui.row.resetFocused (an older core)") return end
-    local ok, r = pcall(f, M.HOST)
-    if not ok then self.o.warnOnce("rows-click-row-err", "HINTS RESET ROW's click failed: %s", tostring(r)) return end
-    self:say("info", "HINTS click RESET ROW ran=%s", tostring(r))
-end
-function A:clickResetTab()
-    local f = self.ui.game and self.ui.game.tabs and self.ui.game.tabs.askReset
-    if type(f) ~= "function" or not self.tabsH then
-        self.o.warnOnce("rows-click-tab", "HINTS RESET TAB's click needs core.ui.game.tabs.askReset (an older core)") return
-    end
-    local ok, r = pcall(f, self.tabsH)
-    if not ok then self.o.warnOnce("rows-click-tab-err", "HINTS RESET TAB's click failed: %s", tostring(r)) return end
-    self:say("info", "HINTS click RESET TAB opened=%s", tostring(r))
-end
-function A:clickNextTab()
-    if not self.tabsH then return end
-    local cur = self.hintsTab or M.FIRST
-    local nextId = M.TABS[1].id
-    for i, t in ipairs(M.TABS) do if t.id == cur then nextId = M.TABS[i % #M.TABS + 1].id end end
-    local ok, err = pcall(self.ui.game.tabs.select, self.tabsH, nextId)
-    if not ok then self.o.warnOnce("rows-click-tabs", "HINTS TABS' click failed: %s", tostring(err)) return end
-    self:say("info", "HINTS click TABS -> %s", nextId)
-end
-
 -- The hint bar shows tab's items (only a change of the items is set). Never raises.
 function A:setHints(tab)
     if not self.hintsH then return end
-    local items = self:hintItems(tab)
+    local items = M.hintsFor(tab)
     if items == self.hintsItems then self.hintsTab = tab return end
     local ok, err = pcall(self.ui.hints.set, self.hintsH, items)
     if ok then

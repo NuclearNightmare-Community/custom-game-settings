@@ -8,8 +8,8 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 
 ### Added
 
-- UI design system story 32 (one keyboard map and clickable hints). On Create World the keyboard resets a row with **Delete** (the focused row, when its dot shows) and a tab with **Shift+Delete** (core's confirm), tabs are **Q / E**; the printable X and Y no longer reset anything (the pad's X and Y do as before). The hint bar shows `[Del] RESET ROW` and `[Shift+Del] RESET TAB` on the keyboard and the pad's glyphs on a pad. Every hint is a button: RESET ROW resets the row that last held focus (`core.ui.row.resetFocused`), RESET TAB opens the tab's confirm (`core.ui.game.tabs.askReset`), TABS steps to the next tab; RESET ROW and RESET TAB are greyed, never hidden, on tabs with nothing to reset. The enemy popup's RESET ROW is clickable too (Delete on the keyboard).
-- Tests: `rows_test` (the hint items' chips and clicks per tab, an older core without the two functions), `popup_test` (the popup's RESET ROW click).
+- UI design system story 38 (one keyboard map, from Nucleus 0.53.0). On Create World and in the enemy popup the keyboard resets a row with **Delete** (the focused row, when its dot shows) and a tab with **Shift+Delete** (core's confirm), tabs are **Q / E** (they type while a slider's box types); the printable X and Y no longer reset anything (the pad's X and Y do as before). The mod's code needed no change: core's key loop and window map do this; the version and the minimum core move. The key hints' chips and clicks are story 39.
+- Tests: the driver's scenario `keys` (VM only: Q / E, Shift+Delete with nothing to reset, the printable X, Y and R doing nothing, Delete, Shift+Delete and its confirm, Q / E typed into a slider's box), and the marks scenario's keys now Delete and Shift+Delete.
 
 ## [0.5.4] - 2026-11-29
 

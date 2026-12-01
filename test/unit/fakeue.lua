@@ -323,14 +323,6 @@ function F.ui()
     local function onScreen(o) return o.place and o.place.screen ~= nil end
     local function inRow(o) return o.place and o.place.row and o.place.row.kind == "row" end
     U.row = {
-        -- UI design system story 32 (core 0.53.0): RESET ROW's click; U.resetFocusedCalls records the argument
-        resetFocused = function(where)
-            call("row.resetFocused")
-            assert(type(where) == "string" or type(where) == "table", "row.resetFocused: a window handle or a game screen name")
-            U.resetFocusedCalls = U.resetFocusedCalls or {}
-            U.resetFocusedCalls[#U.resetFocusedCalls + 1] = where
-            return U.resetFocusedResult ~= false
-        end,
         create = function(o)
             call("row.create", o)
             assert(type(o.id) == "string" and o.place and ((o.like and o.place.host == "createServer") or (not o.like and onScreen(o))),
@@ -494,18 +486,6 @@ function F.ui()
                 U.badges = {} -- core: a create again builds the tabs from tabs (no badges)
                 U.gameTabsH = U.gameTabsH or { kind = "gametabs", id = o.id }
                 return U.gameTabsH
-            end,
-            -- UI design system story 32 (core 0.53.0): RESET TAB's click; U.askResets counts them
-            askReset = function(h)
-                call("game.tabs.askReset")
-                assert(h and h.kind == "gametabs", "game.tabs.askReset: a game tab bar handle")
-                U.askResets = (U.askResets or 0) + 1
-                return U.askResetResult ~= false
-            end,
-            select = function(h, id)
-                call("game.tabs.select")
-                assert(h and h.kind == "gametabs" and type(id) == "string", "game.tabs.select: handle, id")
-                U.selectedByClick = id
             end,
             setBadge = function(h, tab, text)
                 call("game.tabs.setBadge")

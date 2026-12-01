@@ -166,7 +166,7 @@ local SCENARIOS = {
     ["screen"] = { diff = 2, special = "screen", cases = {} },
     -- Story 21: the spike for the create-world tabs (the main menu only; real input, VM only; spike.lua).
     ["tabspike"] = { diff = 2, special = "tabspike", cases = {} },
-    -- UI design system story 32: one keyboard map and clickable hints (the main menu only; real input, VM only; keys.lua).
+    -- UI design system story 38: one keyboard map (the main menu only; real input, VM only; keys.lua).
     ["keys"] = { diff = 2, special = "keys", cases = {} },
     -- Story 8.
     ["spread"] = { diff = 2, special = "spread", n = 200, cases = {} },
@@ -2578,7 +2578,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "keys" or
             TB = TB, listOf = listOf, sstate = sstate, CORE = CORE_NAME })
     end
     elseif SC.special == "keys" then
-    -- UI design system story 32 (keys.lua, next to this file): the keyboard map and the clickable hints.
+    -- UI design system story 38 (keys.lua, next to this file): the keyboard map and the clickable hints.
     openOnce(1)
     configure("keys")
     local keysFn, keysErr = loadfile(scriptDir .. "\\keys.lua")

@@ -1,4 +1,4 @@
--- CustomGameSettingsDriver's part for UI design system story 32 (one keyboard map and clickable hints; scenario keys,
+-- CustomGameSettingsDriver's part for UI design system story 38 (one keyboard map; scenario keys,
 -- VM only, the main menu, no match), loaded by main.lua with loadfile. Returns a function that takes main.lua's helpers
 -- and adds the steps, with real input read back from the widgets (KEY* lines, judged by check.ps1):
 --   KEYTABS      E steps MATCH -> ENEMIES, Q back (no text box typing)
@@ -6,8 +6,6 @@
 --   KEYPRINT     the printable X, Y and R with Enemy Damage 40 focused: the value stays, no confirm opens
 --   KEYDELETE    Delete on the focused Enemy Damage row: back to Default
 --   KEYSHIFTDEL  Shift+Delete: core's reset confirm opens (the same as the pad's X); RESET TAB resets
---   KEYHINT      the hint bar's RESET ROW is a button: a click resets the focused row; with nothing to reset the item stays
---                (never hidden) and a click does nothing
 --   KEYTYPING    Q and E typed into a slider's box step no tab
 -- Everything is put back to Default.
 return function(X)
@@ -32,7 +30,6 @@ return function(X)
         return nil
     end
     local function box(k) local _, b = sstate(k) return b end
-    local function hintW(i) local s = screen() return s and rootOf(s) and findIn(rootOf(s), "#hint:hints:" .. i .. ":1") end
 
     -- 1. E and Q with no text box typing
     key("E", "E", 0.8)
@@ -75,22 +72,7 @@ return function(X)
         check(K.confirm == true and confirmW() == nil and box("enemyDamage") == "",
             "KEYSHIFTDEL Shift+Delete opened core's reset confirm (%s); RESET TAB: Enemy Damage box '%s'", tostring(K.confirm), tostring(box("enemyDamage")))
     end)
-    -- 5. Hints: RESET ROW is a button. With a value set and its row focused, a click resets; with nothing it does nothing
-    typeInto("keys ed 40 (hint)", "enemyDamage", "40")
-    focusBar("Enemy Damage (hint)", function() return sliderW("enemyDamage") end)
-    click("the hint RESET ROW", function() return hintW(2) end)
-    sstep("keys: hint click", function()
-        K.after = box("enemyDamage")
-        K.hints = 0
-        for i = 1, 6 do if hintW(i) then K.hints = K.hints + 1 end end
-    end)
-    click("the hint RESET ROW (greyed)", function() return hintW(2) end)
-    sstep("keys: hint greyed", function()
-        check(K.after == "" and box("enemyDamage") == "" and K.hints >= 4 and confirmW() == nil,
-            "KEYHINT a click on the RESET ROW hint reset the focused row (box '%s'); with nothing to reset the item stays (%d hints) and a click does nothing (box '%s')",
-            tostring(K.after), K.hints, tostring(box("enemyDamage")))
-    end)
-    -- 6. Q and E typed into a slider's box step no tab
+    -- 5. Q and E typed into a slider's box step no tab
     click("Enemy Damage box (typing)", function() return prop(sliderW("enemyDamage"), "Box") end, 0.85, 0.5)
     key("Q in the box", "Q", 0.8)
     key("E in the box", "E", 0.8)

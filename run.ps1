@@ -69,7 +69,7 @@ $ErrorActionPreference = 'Stop'
 if ($WithModManager -and $Target -ne 'vm') { Write-Host 'refused: -WithModManager needs -Target vm'; exit 1 }
 # Story 7's screen and story 8's signal need real mouse input (click, drag, type), which only the VM runner serves;
 # story 8's no-core and old-core change which core the copy has, which only the VM run puts back by itself.
-$vmOnly = @{ 'screen' = 'real clicks, a drag and typing'; 'tabspike' = 'real clicks and keys (story 21''s spike)'; 'keys' = 'real keys with Ctrl and Shift held (UI design system story 32)'; 'signal' = 'real clicks, drags and typing over two launches'
+$vmOnly = @{ 'screen' = 'real clicks, a drag and typing'; 'tabspike' = 'real clicks and keys (story 21''s spike)'; 'keys' = 'real keys with Ctrl and Shift held (UI design system story 38)'; 'signal' = 'real clicks, drags and typing over two launches'
              'no-core' = 'a copy without core'; 'old-core' = 'a copy with an older core' }
 if ($vmOnly.ContainsKey($Scenario) -and $Target -ne 'vm') {
     Write-Host "refused: scenario '$Scenario' needs $($vmOnly[$Scenario]), which only the VM runner serves; pass -Target vm."
