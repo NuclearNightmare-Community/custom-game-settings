@@ -113,7 +113,7 @@ if ($SkipVm -or -not $Instance) {
                     Write-Host ("{0} the VM lock is no longer mine; taking it again" -f (Get-Date -Format s))
                     if (-not (Get-VmLock $lockFile $deadline)) { Add-Line 'FAIL' "vm $s" 'the VM lock was lost and stayed held' ''; continue }
                 }
-                $extra = if ($s -in 'screen', 'screen-theme') { @('-WithModManager') } else { @() } # sp-screen-mm.png (a soft check)
+                $extra = @(if ($s -in 'screen', 'screen-theme') { '-WithModManager' }) # (an @(if) keeps one string an array: splatting a bare string splats its characters) # sp-screen-mm.png (a soft check)
                 if ($CoreRepo) { $extra += @("-CoreRepo", $CoreRepo) }
                 $kept = Join-Path $keptDir "$s.vm.log"
                 Remove-Item $kept -ErrorAction SilentlyContinue

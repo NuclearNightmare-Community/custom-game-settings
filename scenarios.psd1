@@ -38,10 +38,10 @@
     # screen: 1800 s in the VM (runs took ~1500 s, 2026-11-30)
     'screen'            = @{ HostLimit = 1200; VmOnly = 'real clicks, a drag and typing'; Parts = @('opens', 'tabs', 'rows', 'enemies', 'marks', 'theme') }
     # The parts of screen, each a launch of its own (story 40). HostLimit = the measured VM time (filled in below).
-    'screen-opens'      = @{ HostLimit = 400; MeasuredVmSec = 400; VmOnly = 'real clicks, a drag and typing'; Parts = @('opens') }
-    'screen-tabs'       = @{ HostLimit = 400; MeasuredVmSec = 400; VmOnly = 'real clicks, a drag and typing'; Parts = @('tabs') }
-    'screen-rows'       = @{ HostLimit = 400; MeasuredVmSec = 400; VmOnly = 'real clicks, a drag and typing'; Parts = @('rows') }
-    'screen-enemies'    = @{ HostLimit = 400; MeasuredVmSec = 400; VmOnly = 'real clicks, a drag and typing'; Parts = @('enemies') }
+    'screen-opens'      = @{ HostLimit = 350; MeasuredVmSec = 350; VmOnly = 'real clicks, a drag and typing'; Parts = @('opens') }
+    'screen-tabs'       = @{ HostLimit = 180; MeasuredVmSec = 180; VmOnly = 'real clicks, a drag and typing'; Parts = @('tabs') }
+    'screen-rows'       = @{ HostLimit = 290; MeasuredVmSec = 290; VmOnly = 'real clicks, a drag and typing'; Parts = @('rows') }
+    'screen-enemies'    = @{ HostLimit = 330; MeasuredVmSec = 330; VmOnly = 'real clicks, a drag and typing'; Parts = @('enemies') }
     'screen-marks'      = @{ HostLimit = 400; MeasuredVmSec = 400; VmOnly = 'real clicks, a drag and typing'; Parts = @('marks') }
-    'screen-theme'      = @{ HostLimit = 400; MeasuredVmSec = 400; VmOnly = 'real clicks, a drag and typing'; Parts = @('theme') }
+    'screen-theme'      = @{ HostLimit = 280; MeasuredVmSec = 280; VmOnly = 'real clicks, a drag and typing'; Parts = @('theme') }
 }
