@@ -166,6 +166,8 @@ local SCENARIOS = {
     ["screen"] = { diff = 2, special = "screen", cases = {} },
     -- Story 21: the spike for the create-world tabs (the main menu only; real input, VM only; spike.lua).
     ["tabspike"] = { diff = 2, special = "tabspike", cases = {} },
+    -- UI design system story 36: the enemy cards' images across a garbage collection (look.lua cardgc; VM only).
+    ["cardgc"] = { diff = 2, special = "cardgc", cases = {} },
     -- Story 8.
     ["spread"] = { diff = 2, special = "spread", n = 200, cases = {} },
     ["spread-grab"] = { diff = 0, cases = {} }, -- 20 grab cases, below
@@ -1941,7 +1943,7 @@ end
 -- follows), then a preset: Cold cleared, Enemy Damage 17 saved as DT7-A on Hard, 40 typed, None (rows unchanged), the
 -- screen put on Easy, DT7-A (17 again, Default rows follow DT7-A's Hard), DT7-A deleted; CONFIRM, Back and one more
 -- open that starts Default on Normal. CustomGameSettings' own ROWS lines are judged by check.ps1. Never clicks Create.
-if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a" or SC.special == "signal-b" then
+if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" or SC.special == "signal-a" or SC.special == "signal-b" then
     -- signal-b keeps the match steps (from "match world" on: the grab cases, cold and the computer's text) as its tail.
     local tail = {}
     if SC.special == "signal-b" then for i = MATCH_WORLD_IDX, #steps do tail[#tail + 1] = steps[i] end end
@@ -2575,6 +2577,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             START = START, H = { DIFF = H_DIFF, TEXT = H_TEXT, SAVE = H_SAVE, BACK = H_BACK },
             TB = TB, listOf = listOf, sstate = sstate, CORE = CORE_NAME })
     end
+    elseif SC.special == "cardgc" then
+    do -- UI design system story 36: the cards' images across a garbage collection (look.lua cardgc)
+        local lookFn, lookErr = loadfile(scriptDir .. "\\look.lua")
+        if not lookFn then check(false, "LOOK look.lua: %s", tostring(lookErr)) else
+            lookFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
+                rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
+                classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
+                tabClick = tabClick, tabIs = tabIs, configure = configure, openOnce = openOnce, pointOf = pointOf, liveOf = liveOf, MENU_SHORT = MENU_SHORT,
+                START = START, H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request }).cardgc()
+        end
+    end
     elseif SC.special == "screen" then
     Z.picks = 0
     for n = 1, OPENS do
@@ -2662,7 +2675,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
         Z.LK = lookFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
             rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
             classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
-            tabClick = tabClick, tabIs = tabIs, configure = configure, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
+            tabClick = tabClick, tabIs = tabIs, configure = configure, pointOf = pointOf, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
             H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request })
         Z.LK.onScreen()
     end

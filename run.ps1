@@ -57,19 +57,20 @@ param(
     [Parameter(Mandatory)] [string] $Instance,
     [Parameter(Mandatory)] [ValidateSet('scaled', 'flip', 'per-enemy', 'default', 'clash', 'cold', 'cold-zero', 'frostbite',
                  'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen', 'spread', 'spread-grab',
-                 'signal', 'no-core', 'old-core', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike')] [string] $Scenario,
+                 'signal', 'no-core', 'old-core', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc')] [string] $Scenario,
     [int] $TimeoutSec = 0, # 0: the scenario's host limit (900; spread and spread-grab 2400; no-core and old-core 300), x1.5 in the VM
     [ValidateSet('host', 'vm')] [string] $Target = 'host',
     [string] $OldCorePackage, # old-core: a core package folder (Mods\Nucleus, LogicMods\Nucleus.pak) older than dependsOn; default: the first under mods\Nucleus\build\package-*
     [switch] $AllowOtherDrivers, # run even when another runner's test mod is enabled in the copy (tools/run-guard)
-    [switch] $WithModManager # -Target vm: the Mod Manager installed in the stage too (UI design system story 6)
+    [switch] $WithModManager, # -Target vm: the Mod Manager installed in the stage too (UI design system story 6)
+    [string] $CoreRepo # -Target vm: a core checkout (a worktree) whose deploy.ps1 and build/package are staged instead of the workspace's mods\Nucleus (UI design system story 36)
 )
 $ErrorActionPreference = 'Stop'
 # UI design system story 6: only the VM run stages the Mod Manager.
 if ($WithModManager -and $Target -ne 'vm') { Write-Host 'refused: -WithModManager needs -Target vm'; exit 1 }
 # Story 7's screen and story 8's signal need real mouse input (click, drag, type), which only the VM runner serves;
 # story 8's no-core and old-core change which core the copy has, which only the VM run puts back by itself.
-$vmOnly = @{ 'screen' = 'real clicks, a drag and typing'; 'tabspike' = 'real clicks and keys (story 21''s spike)'; 'signal' = 'real clicks, drags and typing over two launches'
+$vmOnly = @{ 'screen' = 'real clicks, a drag and typing'; 'tabspike' = 'real clicks and keys (story 21''s spike)'; 'cardgc' = 'real clicks (story 36''s card images across a collection)'; 'signal' = 'real clicks, drags and typing over two launches'
              'no-core' = 'a copy without core'; 'old-core' = 'a copy with an older core' }
 if ($vmOnly.ContainsKey($Scenario) -and $Target -ne 'vm') {
     Write-Host "refused: scenario '$Scenario' needs $($vmOnly[$Scenario]), which only the VM runner serves; pass -Target vm."
@@ -145,7 +146,7 @@ function Find-OldCorePackage {
 if ($Target -eq 'vm') {
     . (Join-Path $root 'tools\vm\vm-sp.ps1')
     # Core comes from the host's own build/package, installed by core's own deploy.ps1 (never built here).
-    $coreDeploy = Join-Path $root "mods\$CoreName\deploy.ps1"
+    $coreDeploy = if ($CoreRepo) { Join-Path $CoreRepo "deploy.ps1" } else { Join-Path $root "mods\$CoreName\deploy.ps1" }
     if (-not (Test-Path $coreDeploy)) { throw "$CoreName's deploy.ps1 not found at $coreDeploy (the VM run installs core from its build/package)." }
     $old = $null
     if ($Scenario -eq 'old-core') {

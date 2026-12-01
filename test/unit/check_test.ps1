@@ -430,7 +430,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.52.0 (pong 0.52.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK ROWLOOK the pointer on a picker arrow (MultipleSelectBox_2/Button_60): the arrow in the accent'), (DR 'OK ROWLOOK the pointer moved on: the arrow idle again'),
     (DR 'OK GRIDCENTRE the enemy grid centred within the rows'' width: margins 150.0 and 150.0 units'),
     (DR 'OK TILEFRAME the 4 text tiles carry no frame'),
-    (DR 'OK CARDIMG ENEMIES: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG nucleus: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'),
+    (DR 'OK CARDIMG ENEMIES: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG nucleus: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'), (DR 'OK CARDIMG theme-nucleus before-gc: all 10 cards keep their image'), (DR 'OK CARDIMG theme-nucleus after-gc: all 10 cards keep their image'),
     (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
     (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME nucleus: the game row''s title SemiBold, the panel flat'),
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
@@ -470,7 +470,7 @@ Expect ($screen -replace 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true s
 # UI design system story 5: the body under SAVE WORLD PRESET, ENEMIES not scrolling, each new check, a game look WARN, the audits
 Expect ($screen -replace 'TABFIT WORLD rows=230 box=356 fits=true clear=true', 'TABFIT WORLD rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT WORLD'
 Expect ($screen -replace 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: ENEMIES not scrolling -> fails' 'TABFIT ENEMIES'
-foreach ($ll in 'TABCENTRE', 'TABRULE', 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG ENEMIES', 'CARDIMG nightmare', 'CARDIMG nucleus', 'CARDIMG auto', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
+foreach ($ll in 'TABCENTRE', 'TABRULE', 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG ENEMIES', 'CARDIMG nightmare', 'CARDIMG nucleus', 'CARDIMG auto', 'CARDIMG theme-nucleus before-gc', 'CARDIMG theme-nucleus after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
 Expect (Without $screen 'OK ROWLOOK the pointer moved on') 'screen' 1 'screen: four ROWLOOK lines of five -> fails' 'ROWLOOK'
@@ -743,6 +743,16 @@ $sigANs = @(Without $sigA 'SIGSAVED|PRESETS save|END result') + @((DR 'NOTSHOWN 
 ExpectSignal $sigANs @() 2 'signal: launch 1 NOTSHOWN, no launch 2 log -> not shown' 'NOT SHOWN' $true
 ExpectSignal (Without $sigA 'PRESETS save') $sigBNs 1 'signal: launch 2 NOTSHOWN does not excuse launch 1''s missing save line -> fails' 'launch 1: .*PRESETS save'
 
+# ---------------------------------------------------------------- UI design system story 36: cardgc (the card images across a collection)
+$cardgc = @((D 'CONNECT ok Nucleus 0.52.4 (pong 0.52.4 boot=1)'), $menu, (D 'READY version=0.5.4 Nucleus=0.52.4 need=0.52.0'),
+    (DR 'SCENARIO cardgc'))
+foreach ($lb in 'auto', 'nucleus', 'nightmare', 'live-nucleus') {
+    foreach ($ph in 'before-gc', 'after-gc') { $cardgc += (DR "OK CARDIMG $lb ${ph}: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)") }
+}
+$cardgc += (DR 'END result=PASS checks=96 failures=0 notshown=0 dead=false')
+Expect $cardgc 'cardgc' 0 'cardgc: passes as written' 'All checks passed'
+Expect (Without $cardgc 'OK CARDIMG nucleus after-gc') 'cardgc' 1 'cardgc: no nucleus after-gc line -> fails' 'CARDIMG nucleus after-gc'
+Expect ($cardgc + @((DR "FAIL CARDIMG nucleus after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards): missing on bat"))) 'cardgc' 1 'cardgc: a FAIL line -> fails' 'FAIL'
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host ("check_test: {0} passed, {1} failed" -f $script:passed, $script:failed)
 exit $(if ($script:failed) { 1 } else { 0 })
