@@ -353,7 +353,18 @@ function F.ui()
             h.dot = v
         end,
         marker = function(h) call("row.marker") assert(h.marker, "row.marker: a row made without marker") return h.dot end,
+        -- UI design system story 39 (core 0.56.0): core.ui.row.resetFocused(where): the row that last held focus resets. The fake
+        -- remembers it (U.focusedRow, set by a test) and runs its onReset when its dot shows.
+        resetFocused = function(where)
+            call("row.resetFocused")
+            assert(where == "createServer" or type(where) == "table", "row.resetFocused: a window handle or a game screen name")
+            U.resetFocusedCalls[#U.resetFocusedCalls + 1] = where
+            local h = U.focusedRow and U.rows[U.focusedRow]
+            if not (h and h.marker and h.dot and h.onReset) then return false end
+            return U.reset(U.focusedRow, "keys")
+        end,
     }
+    U.resetFocusedCalls, U.askResetCalls = {}, {}
     -- Y on a row or a click on its dot: onReset(h, how) when its dot shows and it has onReset (core 59).
     function U.reset(id, how)
         local h = U.rows[id]
@@ -487,6 +498,13 @@ function F.ui()
                 U.gameTabsH = U.gameTabsH or { kind = "gametabs", id = o.id }
                 return U.gameTabsH
             end,
+            -- UI design system story 39: askReset(handle) opens the reset confirm (the fake counts the asks)
+            askReset = function(h)
+                call("game.tabs.askReset")
+                assert(h and h.kind == "gametabs", "game.tabs.askReset: a game tab bar handle")
+                U.askResetCalls[#U.askResetCalls + 1] = h
+                return true
+            end,
             setBadge = function(h, tab, text)
                 call("game.tabs.setBadge")
                 assert(h and h.kind == "gametabs", "game.tabs.setBadge: a game tab bar handle")
@@ -516,18 +534,41 @@ function F.ui()
         },
     }
     -- Story 21: core.ui.hints (a hint bar in a game container)
+    -- UI design system story 39: core 0.56.0's item rules: kb is one of the five keyboard keys, onClick a function, disabled a boolean.
+    local KB = { del = true, shiftdel = true, ctrlf = true, f1 = true, f2 = true }
+    function U.checkHintItems(items)
+        for _, x in ipairs(items or {}) do
+            assert(type(x.key) == "string" and type(x.label) == "string", "hints: an item has a key and a label")
+            assert(x.kb == nil or KB[x.kb], "hints: kb " .. tostring(x.kb))
+            assert(x.onClick == nil or type(x.onClick) == "function", "hints: onClick a function")
+            assert(x.disabled == nil or type(x.disabled) == "boolean", "hints: disabled a boolean")
+        end
+    end
+    -- A click on item i of a bar's current items: runs onClick unless the item is disabled (core's rule); returns whether it ran.
+    function U.hintClick(items, key)
+        for _, x in ipairs(items or {}) do
+            if x.key == key then
+                if x.disabled or not x.onClick then return false end
+                x.onClick()
+                return true
+            end
+        end
+        return false
+    end
     U.hints = {
         create = function(o)
             call("hints.create", o)
             local onWindow = type(o.place) == "table" and o.place.screen ~= nil and o.back == nil -- story 23: the popup's
             assert(type(o.id) == "string" and (onWindow or (type(o.back) == "function" and type(o.place) == "table" and o.place.container ~= nil)),
                 "hints.create: id, back, place = { host, container, at } (or place = { screen } on a window)")
+            U.checkHintItems(o.items)
             if onWindow then U.windowHints = o else U.hintBar = o end
             return { kind = "hints", id = o.id }
         end,
         set = function(h, items)
             call("hints.set")
             assert(h and h.kind == "hints" and type(items) == "table", "hints.set: a hint bar handle, items")
+            U.checkHintItems(items)
             U.hintSets[h.id] = U.hintSets[h.id] or {}
             table.insert(U.hintSets[h.id], items)
             U.hintItems = items
