@@ -2,7 +2,7 @@
 
 Separate difficulty options for Nuclear Nightmare. Spec: `_bmad-output/specs/spec-difficulty-v1/` in the workspace.
 
-Version 0.5.5 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucleus (core) and works out per world whether this machine hosts.
+Version 0.5.6 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucleus (core) and works out per world whether this machine hosts.
 Story 3 adds enemy damage on the host and survivable grabs for the host's own player; story 4 adds cold, frostbite and
 reinforcement tokens on the host; story 5 adds survivable grabs on modded clients (below); story 6 keeps the knob
 values with the game's own world presets in a sidecar file (below, "World presets"); story 7 shows and edits the
@@ -12,9 +12,9 @@ the game's own enemy cards (below, "Enemy popup"). A row left empty is Default, 
 touches the rows plays the stock game, except the soft-lock recovery (story 5, every machine with the mod, own player
 only). Scope `host-plus`: the host needs it; clients who have it get the full experience (survivable grabs, the
 soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.3 (build 26967657) with the pinned UE4SS
-`v3.0.1-1181-g83330635`, and needs Nucleus `^0.54.0` (story 38: the one keyboard map, core 0.54.0; story 27: bound actions on the popup, core 0.52.0; story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
+`v3.0.1-1181-g83330635`, and needs Nucleus `^0.56.0` (story 38: the one keyboard map, core 0.54.0; story 27: bound actions on the popup, core 0.52.0; story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
 windows over a game screen and wrapped text, core stories 43 and 46-48; story 7: core's game-style rows and sliders on
-the create-world screen; story 5: `core.net`): Nucleus 0.54.0 or later (core reads the caret as a minimum).
+the create-world screen; story 5: `core.net`): Nucleus 0.56.0 or later (core reads the caret as a minimum).
 
 ## Install
 
@@ -23,7 +23,7 @@ the create-world screen; story 5: `core.net`): Nucleus 0.54.0 or later (core rea
 ```
 
 `deploy.ps1` refuses (exit 1, one line naming the cause) when Nucleus is missing, disabled in `mods.txt`, isn't
-Nucleus (wrong `id`), or its version doesn't satisfy `dependsOn` (`^0.54.0`). Otherwise it installs
+Nucleus (wrong `id`), or its version doesn't satisfy `dependsOn` (`^0.56.0`). Otherwise it installs
 `Mods/CustomGameSettings/{mod.json, Scripts/main.lua, world.lua, knobs.lua, damage.lua, hits.lua, env.lua, tokens.lua, net.lua, presets.lua, sidecar.lua, rows.lua}` and
 puts `CustomGameSettings : 1`
 right below Nucleus's line in `mods.txt`, above `Keybinds : 1`. `-Force` installs anyway with a warning (the failure scenarios); `-Remove`

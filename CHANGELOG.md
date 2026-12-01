@@ -2,6 +2,15 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.6] - 2026-12-01
+
+Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.56.0 or newer (`^0.56.0`, read as a minimum).
+
+### Added
+
+- UI design system story 39 (clickable hints that show the keyboard keys, from Nucleus 0.56.0). The key-hint bar on Create World and the enemy popup's bar are buttons: a click on **RESET ROW** resets the row that last held focus (`core.ui.row.resetFocused`; the popup's for its window), a click on **RESET TAB** opens core's reset confirm for the tab bar (`core.ui.game.tabs.askReset`), both on the next game-thread tick. On MATCH and WORLD both stay in the bar, greyed, and a click runs nothing. While the keyboard is the current device the two items show the chips **Del** and **Shift+Del**; while the pad is current they show the pad's Y and X glyphs as before. A fault in either action is one WARN. Needs Nucleus 0.56.0, so `dependsOn` is `^0.56.0`; the version stays 0.5.x, so a lobby with 0.5.5 players keeps its net compatibility (no wire change).
+- Tests: `rows_test` (the chips, an enabled click on the next tick, a greyed click, a throwing action), `popup_test` (the popup's Del chip and click), the driver's scenario `hints` (VM only: a click on each enabled hint, a click on a greyed one, screenshots of the bar with the keyboard and the pad current).
+
 ## [0.5.5] - 2026-11-30
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.54.0 or newer (`^0.54.0`, read as a minimum).

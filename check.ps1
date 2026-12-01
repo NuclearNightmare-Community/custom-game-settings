@@ -528,6 +528,12 @@ $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D
     "#1|\[$C\] TABS reset enemies n=1\s*$"
 )
 
+# UI design system story 39: the clickable hint bars with the keyboard chips on the real screen (the driver's hints.lua).
+$expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[$D\] END result=PASS") + @(
+    "\[$D\] OK HINTMATCH ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
+    "\[$D\] OK HINTPAD ", "\[$D\] OK HINTWORLD ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
+)
+
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
 $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$", "\[$D\] END result=(PASS|FAIL|NOTSHOWN) ") + @(
     1..5 | ForEach-Object { "#1|\[$D\] SPIKE S$_ answer=(true|false) " }
