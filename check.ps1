@@ -142,7 +142,7 @@ param(
     [string] $FirstLog, # signal only: launch 1's log (-Log is launch 2's)
     [ValidateSet('ready', 'old-core', 'no-core', 'host', 'hand', 'unit', 'scaled', 'flip', 'per-enemy', 'default', 'clash',
                  'cold', 'cold-zero', 'frostbite', 'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen',
-                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc')]
+                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc', 'keys')]
     [string] $Scenario = 'ready',
     [ValidateSet('host', 'vm')] [string] $Target = 'host'
 )
@@ -470,6 +470,14 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$C\] HINTS tab enemies items=4\s*$"
     "!\[$C\] WARN MARKS "
 ) })
+
+# UI design system story 38: the keyboard map on the real screen (the driver's keys.lua).
+$expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D\] END result=PASS") + @(
+    "\[$D\] OK KEYTABS ", "\[$D\] OK KEYNOCONFIRM ", "\[$D\] OK KEYPRINT ", "\[$D\] OK KEYDELETE ", "\[$D\] OK KEYSHIFTDEL "
+    "\[$D\] OK KEYTYPING "
+    "\[$C\] ROWS reset enemyDamage how=keys\s*$"
+    "#1|\[$C\] TABS reset enemies n=1\s*$"
+)
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
 $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$", "\[$D\] END result=(PASS|FAIL|NOTSHOWN) ") + @(

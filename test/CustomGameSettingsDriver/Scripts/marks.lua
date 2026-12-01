@@ -1,6 +1,6 @@
 -- CustomGameSettingsDriver's part for story 23 (custom-value dots and reset on the create-world screen), loaded by
 -- main.lua's screen scenario with loadfile (main.lua's screen block is near Lua's 200-locals limit). Returns a function
--- that takes main.lua's helpers and adds the steps. Real input only (clicks, keys Y and X, typing), read back from the
+-- that takes main.lua's helpers and adds the steps. Real input only (clicks, keys Delete and Shift+Delete, typing), read back from the
 -- widgets (a knob row's Dot, a grid item's dot box in core's marker overlay, a tab's Badge, core's #reset confirm):
 --   MARKROW (Enemy Damage 40: its dot, ENEMIES •), MARKCLICK (a click on that dot: Default, no dot, no •), MARKCARD
 --   (Meek 150% in its popup: Meek's card dot, ENEMIES •), POPMARK (Y on the popup's focused Damage row: Default, its
@@ -84,7 +84,7 @@ return function(X)
         return w and try(function() return w.Text:GetText():ToString() end) or nil
     end
     local function key(label, k, settle) req(label, function() return "key " .. k end, settle or 1.2) end
-    -- Keyboard focus on a slider's bar (no typing: Y and X are not dropped), set from Lua.
+    -- Keyboard focus on a slider's bar (no typing: Delete and Shift+Delete are not dropped), set from Lua.
     local function focusBar(label, finder)
         sstep("mk: focus " .. label, function()
             local bar = prop(finder(), "Bar")
@@ -150,7 +150,7 @@ return function(X)
         local r = POP.el("p-r-dmg")
         M.popFocus = r and try(function() return r:HasFocusedDescendants() end)
     end)
-    key("Y in the popup", "Y", 1.2)
+    key("Delete in the popup", "DELETE", 1.2)
     sstep("mk: popup y", function()
         local _, box = POP.slider()
         M.popY = { box = box, dot = popDot("p-r-dmg") }
@@ -159,7 +159,7 @@ return function(X)
     sstep("mk: popmark", function()
         local on = cardDot("meek")
         check(M.popDot150 == true and M.popY and M.popY.box == "" and M.popY.dot == false and on == false,
-            "POPMARK Meek 150 (the popup's dot %s), Y on its focused Damage row (focus %s): Default (box '%s'), its dot %s, the card's dot %s",
+            "POPMARK Meek 150 (the popup's dot %s), Delete on its focused Damage row (focus %s): Default (box '%s'), its dot %s, the card's dot %s",
             tostring(M.popDot150), tostring(M.popFocus), tostring(M.popY and M.popY.box), tostring(M.popY and M.popY.dot), tostring(on))
     end)
     click("the Leech tile", function() return otherW("leech") end)
@@ -195,7 +195,7 @@ return function(X)
             badge("ENEMIES"), tostring(M.badgeCard), badge("SURVIVAL"), badge("MATCH"), badge("WORLD"))
     end)
     focusBar("Enemy Damage", function() return sliderW("enemyDamage") end)
-    key("X on ENEMIES", "X", 1.5)
+    key("Shift+Delete on ENEMIES", "SHIFTDELETE", 1.5)
     sstep("mk: confirm", function()
         M.title, M.body = confirmText("#reset:title"), confirmText("#reset:body")
         say("CONFIRM %s / %s", tostring(M.title), tostring(M.body))
@@ -205,7 +205,7 @@ return function(X)
         local _, box = sstate("enemyDamage")
         check(M.title == "RESET EVERY ENEMIES SETTING TO DEFAULT?" and M.body == "2 custom values in this tab go back to default."
             and confirmW() == nil and box == "" and not rowDot("enemyDamage") and marked() == "" and badge("ENEMIES") == "",
-            "TABRESET X on ENEMIES (Enemy Damage 40 + Meek 150%%): '%s' / '%s'; RESET TAB: Enemy Damage box '%s', its dot %s, card dots '%s', ENEMIES '%s'",
+            "TABRESET Shift+Delete on ENEMIES (Enemy Damage 40 + Meek 150%%): '%s' / '%s'; RESET TAB: Enemy Damage box '%s', its dot %s, card dots '%s', ENEMIES '%s'",
             tostring(M.title), tostring(M.body), tostring(box), tostring(rowDot("enemyDamage")), marked(), badge("ENEMIES"))
     end)
     -- TABCOUNT, TABCANCEL, MARKY on SURVIVAL (Enemy Damage 40 waits in core's stash)
@@ -214,11 +214,11 @@ return function(X)
     tabIs("marks: SURVIVAL", "SURVIVAL", function() M.hSurvival = hintCount() end)
     typeInto("mk cold 50", "cold", "50")
     focusBar("Cold", function() return sliderW("cold") end)
-    key("X on SURVIVAL", "X", 1.5)
+    key("Shift+Delete on SURVIVAL", "SHIFTDELETE", 1.5)
     sstep("mk: count", function()
         local body = confirmText("#reset:body")
         check(confirmW() ~= nil and body == "1 custom value in this tab goes back to default.",
-            "TABCOUNT Cold 50 and Enemy Damage 40 (another tab's), X on SURVIVAL: '%s'", tostring(body))
+            "TABCOUNT Cold 50 and Enemy Damage 40 (another tab's), Shift+Delete on SURVIVAL: '%s'", tostring(body))
     end)
     req("outside the confirm", function()
         local x, y = pointOf(screen(), 0.03, 0.97)
@@ -235,23 +235,23 @@ return function(X)
         local r = rowW("cold")
         M.coldFocus = r and try(function() return r:HasFocusedDescendants() end)
     end)
-    key("Y on Cold", "Y", 1.2)
+    key("Delete on Cold", "DELETE", 1.2)
     sstep("mk: y", function()
         local _, box = sstate("cold")
         check(box == "" and not rowDot("cold") and badge("SURVIVAL") == "",
-            "MARKY Y on Cold's focused slider (focus %s): Default (box '%s'), its dot %s, SURVIVAL '%s'", tostring(M.coldFocus), tostring(box),
+            "MARKY Delete on Cold's focused slider (focus %s): Default (box '%s'), its dot %s, SURVIVAL '%s'", tostring(M.coldFocus), tostring(box),
             tostring(rowDot("cold")), badge("SURVIVAL"))
     end)
     -- TABRESET0: X on WORLD and MATCH opens nothing; HINTTAB
     tabClick("marks: to WORLD", "WORLD")
     tabIs("marks: WORLD", "WORLD", function() M.hWorld = hintCount() end)
-    key("X on WORLD", "X", 1.5)
+    key("Shift+Delete on WORLD", "SHIFTDELETE", 1.5)
     sstep("mk: x world", function() M.x0World = confirmW() == nil end)
     tabClick("marks: to MATCH", "MATCH")
     tabIs("marks: MATCH", "MATCH")
-    key("X on MATCH", "X", 1.5)
+    key("Shift+Delete on MATCH", "SHIFTDELETE", 1.5)
     sstep("mk: x match", function()
-        check(M.x0World == true and confirmW() == nil, "TABRESET0 X on WORLD (%s) and on MATCH (%s): no confirm", tostring(M.x0World), tostring(confirmW() == nil))
+        check(M.x0World == true and confirmW() == nil, "TABRESET0 Shift+Delete on WORLD (%s) and on MATCH (%s): no confirm", tostring(M.x0World), tostring(confirmW() == nil))
     end)
     -- MARKPRESET: a preset saved with Cold 50, Cold back to Default, the preset selected
     tabClick("marks: to SURVIVAL (preset)", "SURVIVAL")
