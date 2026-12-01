@@ -756,6 +756,65 @@ Expect $cardgc 'cardgc' 0 'cardgc: passes as written' 'All checks passed'
 Expect (Without $cardgc 'OK CARDGC nucleus: ') 'cardgc' 1 'cardgc: no forced-collection line -> fails' 'CARDGC nucleus'
 Expect (Without $cardgc 'OK CARDIMG nucleus after-gc') 'cardgc' 1 'cardgc: no nucleus after-gc line -> fails' 'CARDIMG nucleus after-gc'
 Expect ($cardgc + @((DR "FAIL CARDIMG nucleus after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards): missing on bat"))) 'cardgc' 1 'cardgc: a FAIL line -> fails' 'FAIL'
+# ---------------------------------------------------------------- UI design system story 40: the screen flow in parts
+# The screen fixture plus the eleventh open's SCTABS line (a part run alone has no open 1); screen needs only open 1's.
+function Ok([bool] $cond, [string] $name, $detail) { if ($cond) { $script:passed++ } else { $script:failed++; Write-Host "FAIL $name -- $detail" } }
+$screen11 = @($screen) + @(DR 'OK SCTABS open 11: MATCH selected, the box holds the bar and MATCH''s rows in order')
+Expect $screen11 'screen' 0 'screen: still passes with the eleventh open''s SCTABS line too' 'All checks passed'
+function Get-Expected([string] $scenario) {
+    $p = Join-Path $tmp 'empty.log'
+    Set-Content $p ''
+    $out = @(& pwsh -NoProfile -NonInteractive -File $check -Log $p -Scenario $scenario -Target vm -ShowExpected)
+    @($out[-1] | ConvertFrom-Json)
+}
+$partNames = @('opens', 'tabs', 'rows', 'enemies', 'marks', 'theme')
+$norm = { param($p) $p -replace 'SCENARIO screen-\w+', 'SCENARIO screen' }
+$screenExp = @(Get-Expected 'screen')
+$union = @()
+foreach ($part in $partNames) {
+    $sc = "screen-$part"
+    $fx = @($screen11 | ForEach-Object { $_ -replace 'SCENARIO screen$', "SCENARIO $sc" })
+    Expect $fx $sc 0 "$sc`: passes as written" 'All checks passed' 'vm'
+    $exp = @(Get-Expected $sc)
+    $union += @($exp | ForEach-Object { & $norm $_ })
+    # a failure case per missing OK line of the part
+    $words = @($exp | Where-Object { $_ -match '^\\\[CustomGameSettingsDriver\\\] OK [A-Z0-9]+' } | ForEach-Object { $null = $_ -match '^\\\[CustomGameSettingsDriver\\\] OK ([A-Z0-9]+)'; $Matches[1] } | Select-Object -Unique)
+    Ok ($words.Count -ge 1) "$sc`: has OK lines to require" ($words -join ',')
+    foreach ($w in $words) { Expect (Without $fx "OK $w ") $sc 1 "$sc`: no OK $w -> fails" $w 'vm' }
+    # a part doesn't require what another part does
+    foreach ($other in $partNames | Where-Object { $_ -ne $part }) {
+        $otherOnly = @(Get-Expected "screen-$other" | Where-Object { $_ -match '^\\\[CustomGameSettingsDriver\\\] OK [A-Z0-9]+' } | ForEach-Object { $null = $_ -match 'OK ([A-Z0-9]+)'; $Matches[1] } | Select-Object -Unique | Where-Object { $_ -notin $words })
+        if ($otherOnly.Count) {
+            $w = $otherOnly[0]
+            Expect (Without $fx "OK $w ") $sc 0 "$sc`: no OK $w (the $other part's) -> still passes" 'All checks passed' 'vm'
+            break
+        }
+    }
+}
+# screen is the union of the parts: no required line of screen is missing from all of them, and no part line is missing from screen
+# (but the solo open-11 line, which a part run alone needs and screen's ten opens replace).
+$unionSet = @($union | Select-Object -Unique)
+$missing = @($screenExp | Where-Object { ($_ -replace '^(?=.)', '') -notin $unionSet } | Where-Object { $_ -notmatch 'SCENARIO screen' })
+Ok ($missing.Count -eq 0) 'screen: every required line is required by a screen-* scenario' ($missing -join ' || ')
+$extra = @($unionSet | Where-Object { $_ -notin @($screenExp | ForEach-Object { & $norm $_ }) })
+Ok ($extra.Count -eq 1 -and $extra[0] -match 'OK SCTABS open 11: ') 'every line of the parts is required by screen, but the solo open-11 SCTABS line' ($extra -join ' || ')
+# NOTSHOWN: only the opens part's own lines stay required
+$ns = @(@($screen11 | ForEach-Object { $_ -replace 'SCENARIO screen$', 'SCENARIO screen-theme' }) | Where-Object { $_ -notmatch 'END result|CWTHEME|CARDIMG|CARDGC' }) + @((DR 'NOTSHOWN theme: no menu'), (DR 'END result=NOTSHOWN checks=3 failures=0 notshown=1 dead=false'))
+Expect $ns 'screen-theme' 2 'screen-theme: a NOTSHOWN run is not shown, not passed' 'NOT SHOWN' 'vm'
+# the audits belong to the tabs part: tabs judges them, theme doesn't
+$noAudit = @(Without $screen11 'AUDIT cw-')
+Expect @($noAudit | ForEach-Object { $_ -replace 'SCENARIO screen$', 'SCENARIO screen-tabs' }) 'screen-tabs' 1 'screen-tabs: no audits -> fails' 'AUDIT cw-' 'vm'
+Expect @($noAudit | ForEach-Object { $_ -replace 'SCENARIO screen$', 'SCENARIO screen-theme' }) 'screen-theme' 0 'screen-theme: no audits needed' 'All checks passed' 'vm'
+# the Enemy Damage order is the rows part's, the DT7-A select's follow line too
+$badOrder = @($screen11 | ForEach-Object { ($_ -replace 'SCENARIO screen$', 'SCENARIO screen-rows') -replace 'SCDRAG value=80', 'SCDRAG value=81' })
+Expect $badOrder 'screen-rows' 1 'screen-rows: the first Enemy Damage change is not the dragged value -> fails' 'in order' 'vm'
+Expect @($badOrder | ForEach-Object { $_ -replace 'SCENARIO screen-rows$', 'SCENARIO screen-theme' }) 'screen-theme' 0 'screen-theme: the Enemy Damage order is not its to judge' 'All checks passed' 'vm'
+# a part's declarations and negatives hold in every part
+foreach ($part in $partNames) {
+    $fx = @($screen11 | ForEach-Object { $_ -replace 'SCENARIO screen$', "SCENARIO screen-$part" })
+    Expect ($fx + @(D 'ROWS declared 7')) "screen-$part" 1 "screen-$part`: rows declared twice -> fails" 'ROWS declared' 'vm'
+    Expect ($fx + @(D 'ERROR GRID could not be declared: boom')) "screen-$part" 1 "screen-$part`: the grid's ERROR -> fails" 'GRID could not be declared' 'vm'
+}
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host ("check_test: {0} passed, {1} failed" -f $script:passed, $script:failed)
 exit $(if ($script:failed) { 1 } else { 0 })

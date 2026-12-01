@@ -19,7 +19,7 @@
   is given, the scenario's knobs: scaled and clash "enemyDamage=17", flip "enemyDamage=25", per-enemy
   "dmg.stalker=200", default none; story 4: cold "cold=50", cold-zero "cold=0", frostbite "frostbite=3",
   frostbite-zero "frostbite=0", tokens-more "revives=4", tokens-fewer "revives=2"; cold-whiteout "cold=50" (opt-in);
-  story 6: presets none (the menu-only preset scenario); story 7: screen none (the rows, real input in the VM); story
+  story 6: presets none (the menu-only preset scenario); story 7: screen none (the rows, real input in the VM; story 40: screen-opens, screen-tabs, screen-rows, screen-enemies, screen-marks and screen-theme, its parts, none); story
   8: spread "spread=20", spread-grab "enemyDamage=25;spread=50", no-core and old-core none (the driver only waits on
   the menu; deploy with -Force), signal-a and signal-b no dev.lua at all (the signal's values come only from the
   screen, the preset and the capture; -Knobs is refused with them); story 13: boss "enemyDamage=25", boss-default
@@ -49,9 +49,8 @@ param(
     [switch] $Test,
     [switch] $PreCore,
     [string] $Knobs,
-    [ValidateSet('', 'scaled', 'flip', 'per-enemy', 'default', 'clash', 'cold', 'cold-zero', 'frostbite', 'frostbite-zero',
-                 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen', 'spread', 'spread-grab', 'signal-a', 'signal-b',
-                 'no-core', 'old-core', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc', 'keys')] [string] $Scenario = '',
+    # '' or a name in scenarios.psd1 (the screen scenarios of story 40 among them), or signal-a / signal-b (the two launches of signal)
+    [ValidateScript({ $_ -in '', 'signal-a', 'signal-b' -or (Import-PowerShellDataFile (Join-Path $PSScriptRoot 'scenarios.psd1')).ContainsKey($_) })] [string] $Scenario = '',
     [switch] $Force,
     [switch] $Remove,
     [switch] $Staged
@@ -75,7 +74,8 @@ $ScenarioKnobs = @{ 'scaled' = 'enemyDamage=17'; 'flip' = 'enemyDamage=25'; 'per
                    'spread' = 'spread=20'; 'spread-grab' = 'enemyDamage=25;spread=50'; 'signal-a' = ''; 'signal-b' = ''
                    'no-core' = ''; 'old-core' = ''; 'boss' = 'enemyDamage=25'; 'boss-default' = ''
                    'tokens-classified' = 'revives=2;classifiedTokens=2;classifiedTokensMax=3'
-                   'insta-kill' = 'kill.meek=1'; 'insta-kill-boss' = 'enemyDamage=25;kill.slugQueen=1'; 'tabspike' = ''; 'cardgc' = ''; 'keys' = '' }
+                   'insta-kill' = 'kill.meek=1'; 'insta-kill-boss' = 'enemyDamage=25;kill.slugQueen=1'; 'tabspike' = ''; 'cardgc' = ''; 'keys' = ''
+                   'screen-opens' = ''; 'screen-tabs' = ''; 'screen-rows' = ''; 'screen-enemies' = ''; 'screen-marks' = ''; 'screen-theme' = '' } # story 40: the parts of screen, no knobs either
 # Story 8's signal takes its values only from the screen, the preset and the capture: no dev.lua at all (and no -Knobs).
 $NoDevLua = @('signal-a', 'signal-b')
 

@@ -547,6 +547,31 @@ The `cardgc` scenario (VM only; UI design system story 36) opens Create World in
 The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 
+#### The screen flow in parts (UI design system story 40)
+
+`screen` is one launch of about 24 minutes. The same flow is also split into six VM-only scenarios, one per area, that
+together do exactly `screen`'s checks, so a change to one tab doesn't rerun everything. **Pick the smallest scenario that
+covers your change; run `screen` for releases and full checks.** The parts are listed in `scenarios.psd1` (also the one
+table of every scenario's limit and VM-only reason; `run.ps1`, `deploy.ps1` and `check.ps1` read it), in the driver's
+`SCENARIOS` (`parts = { ... }`) and in `check.ps1` (`$screenPart`); `check.ps1 -ShowExpected` prints what a scenario
+requires, and a unit test compares the parts with `screen`.
+
+| Scenario | VM time | Checks (`check.ps1` requires each one in exactly this scenario; `screen` all of them) | Shots and audits |
+|---|---|---|---|
+| `screen-opens` | @OPENS@ s | the ten opens by real clicks: `SCTEN`, `SCNEWROWS`, `SCPICKTEN`, `GRIDOPENS`, `SCTABS open 1` | none |
+| `screen-tabs` | @TABS@ s | the eleventh open's tab chrome: `TABOPEN`, `TABKEY`, `TABWRAP`, `TABSLOT`, `HIDDEN`, `TABTYPE`, `TABBACK`, `TABCLOSED`, `TABREOPEN`, `CWESC`, `TABFIT` of all four tabs, look.lua's `onScreen` (`TABCENTRE`, `TABRULE`, `FOOTRULE`, five `ROWLOOK`, `GRIDCENTRE`, `TILEFRAME`, `CARDIMG ENEMIES`, `FOCUSLAST`), `SCTABS open 11` | shots `screen-rows`, `screen-tab-match`, `screen-tab-enemies`, `screen-tab-survival`, `screen-tab-world`, `screen-grid-focus`; audits `cw-match`, `cw-enemies`, `cw-survival`, `cw-world` |
+| `screen-rows` | @ROWS@ s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
+| `screen-enemies` | @ENEMIES@ s | the grid (`GRIDOPEN`, `GRIDREOPEN`, `NOOTHERROW`, `GRIDTIP`, `GRIDCLICK`, `GRIDNAV`) and the popup (`POPHOVER`, `POPCLICK`, `POPFOCUS`, `POPFILL`, `POPENABLE`, `POPDMG`, `POPKILL`, three `POPCLOSE`, `POPREFUSE`, `POPOTHERROW`, `POPOTHER`, `POPBAT`, `POPPARENT`), `RENAME`, `DISMISS`, `TIP`, `TABPOPUP`, `KILLBOX` open, click and reopen | shots `screen-grid`, `screen-tip`, `screen-popup`, `screen-refused` |
+| `screen-marks` | @MARKS@ s | `marks.lua` (story 23): `MARKROW`, `MARKCLICK`, `MARKY`, `MARKCARD`, `MARKTILE`, `MARKBADGE`, `TABRESET`, `TABCOUNT`, `TABCANCEL`, `TABRESET0`, `HINTTAB`, `POPMARK`, `MARKPRESET`, `MARKLEFT` and their `ROWS reset`, `POPUP reset`, `TABS reset`, `HINTS tab` lines | shot `screen-marks` |
+| `screen-theme` | @THEME@ s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, nucleus and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,nucleus,auto}`, `screen-theme-enemies-<theme>`, `screen-cards-theme-nucleus-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
+
+Each limit in `scenarios.psd1` is the measured VM time (its `HostLimit`), so the VM's limit is `Get-NNBSpTimeout` x 1.5, about
+1.5 times the measurement; re-measure and change both (`MeasuredVmSec`) when a part gets longer. A part that needs
+state another part leaves sets it up itself and judges nothing of it: `screen-rows` makes DT7-A's Meek 150 with
+Insta-kill ticked and Mimic off through the popups; `screen-enemies` moves to SURVIVAL and back for `GRIDREOPEN` and
+reopens the screen for `KILLBOX ... after=reopen` and `POPPARENT`; `GRIDREOPEN` and `SCTABS` count the opens that
+scenario did (a part run alone has the eleventh open as its first: `SCTABS open 11`). `ROWS declared`, `TABS declared`, `GRID declared`
+and the negative checks (`CARDS opened` with fewer cards or tips, `WARN game look`) hold in every part.
 `screen` needs real mouse input, so it runs only in the VM (`run.ps1` refuses it without `-Target vm`, before
 anything is deployed), under `dumps\vm.lock`. The driver presses Enter at the startup screen, then opens the
 create-world screen ten times by real clicks on START GAME and Back. On each open it checks `VerticalBox_202`
