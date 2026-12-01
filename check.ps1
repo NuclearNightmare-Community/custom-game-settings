@@ -100,7 +100,7 @@
                     UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
                     declared rows=2 container=ENEMYSLOTBOX align=center frame=false"; TABFIT per tab with clear=true (the
                     body above SAVE WORLD PRESET) and ENEMIES scrolls=true, no TABFIT fits=false; TABCENTRE, TABRULE,
-                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
+                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (ENEMIES, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
                     "WARN game look" line; each AUDIT cw-match / cw-enemies / cw-survival / cw-world done with faults=0,
                     at least 12 elements, the game's title (TextBlock_74, windowTitle) and a game row title (rowTitle).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
@@ -434,6 +434,10 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "#5|\[$D\] OK ROWLOOK "
     "\[$D\] OK GRIDCENTRE "
     "\[$D\] OK TILEFRAME "
+    "\[$D\] OK CARDIMG ENEMIES: "   # UI design system story 31: every game card keeps its image, on ENEMIES and in each theme
+    "\[$D\] OK CARDIMG nightmare: "
+    "\[$D\] OK CARDIMG nucleus: "
+    "\[$D\] OK CARDIMG auto: "
     "\[$D\] OK FOCUSLAST "
     "\[$D\] OK CWTHEME nightmare: "
     "\[$D\] OK CWTHEME nucleus: "

@@ -11,7 +11,9 @@
 --     GRIDCENTRE the enemy grid's left and right margins within the rows' box equal (within 2 units); TILEFRAME each
 --     text tile in core's card Border with the first card's frame brush, at the card's size; FOCUSLAST keyboard focus
 --     on ENEMIES' last row (Spawn Playable Enemy After Every Death?) scrolls it into view, wholly inside the body, the
---     body clear of SAVE WORLD PRESET.
+--     body clear of SAVE WORLD PRESET; CARDIMG (UI design system story 31) every game card's image (Image_168) has its
+--     brush texture set and is drawn (visible, opacity above 0, a size, not NoDrawType), on ENEMIES and again in each
+--     theme of themes(), with a shot of the tab per theme (sp-screen-theme-enemies-<theme>.png).
 --   themes() after the screen closed: CWTHEME, for the player's Theme setting (core's shared variable <core>.ui.theme)
 --     nightmare, nucleus and auto in turn, a real START GAME and CONFIGURE, then the game row's title face, the panel's
 --     worn background and one of this mod's rows' title face: nightmare the game's look (Medium, the worn panel, the
@@ -83,6 +85,33 @@ return function(X)
             end
         end
         return nil
+    end
+
+    -- UI design system story 31: every game card keeps its image (Image_168): a brush texture set, drawn (a visible
+    -- widget, opacity above 0, a size, not NoDrawType) and no frame on its button. label: the theme or tab in the line.
+    function L.cardImages(rows, label)
+        local cards, noImg = 0, {}
+        for _, row in ipairs(rows or {}) do
+            for _, it in ipairs(row) do
+                if it.key and not it.key:find("^b%-") then
+                    cards = cards + 1
+                    local img = prop(it.w, "Image_168")
+                    local vis = img and try(function() return img:GetVisibility() end)
+                    local a = img and tonumber(try(function() return img.ColorAndOpacity.A end)) or -1
+                    local ro = img and tonumber(try(function() return img:GetRenderOpacity() end)) or -1
+                    local r = img and rect(img)
+                    local draw = img and try(function() return img.Brush.DrawAs end)
+                    local sz = r and ((r.r - r.l) * (r.b - r.t)) or 0
+                    local ok = img ~= nil and res(img) and vis ~= nil and vis ~= 1 and vis ~= 2 and a > 0 and ro > 0 and sz > 0 and draw ~= 0
+                    say("CARDIMG %s %s resource=%s vis=%s alpha=%.2f opacity=%.2f drawAs=%s rect=%s normalDrawAs=%s", label, it.key,
+                        tostring(img and res(img)), tostring(vis), a, ro, tostring(draw), rs(r),
+                        tostring(try(function() return prop(it.w, "Button_48").WidgetStyle.Normal.DrawAs end)))
+                    if not ok then noImg[#noImg + 1] = it.key end
+                end
+            end
+        end
+        check(cards == 10 and #noImg == 0, "CARDIMG %s: every game card's image brush is set and visible (%d cards)%s", label, cards,
+            #noImg > 0 and (": missing on " .. table.concat(noImg, " ")) or "")
     end
 
     function L.onScreen()
@@ -189,6 +218,7 @@ return function(X)
             check(tiles == 4 and #bad == 0,
                 "TILEFRAME the %d text tiles carry no frame (card brush %s, card size %s)%s", tiles, tostring(cardRes), rs(cr),
                 #bad > 0 and (": " .. table.concat(bad, " ")) or "")
+            L.cardImages(rows, "ENEMIES")
             -- the last row: keyboard focus there scrolls it into view
             local last = named("CheckBox_1")
             if last then pcall(function() last:SetKeyboardFocus() end) end
@@ -249,6 +279,13 @@ return function(X)
                     v, face(title), res(bg) and "worn" or "flat", face(lbl), rule and "drawn" or "none", w.face, w.flat and "flat" or "worn")
             end)
             shot("screen-theme-" .. v)
+            X.tabClick("theme: to ENEMIES " .. v, "ENEMIES")
+            X.tabIs("theme: ENEMIES " .. v, "ENEMIES", function()
+                local rows = TB.grid()
+                L.cardImages(rows, v)
+            end)
+            sstep("theme: ENEMIES settle " .. v, function() return after(1.0), 3 end)
+            shot("screen-theme-enemies-" .. v)
             click("theme CONFIRM " .. v, function() return prop(screen(), "Create_3") end)
             click("theme Back " .. v, function() return prop(screen(), "Back") end)
             sstep("theme: closed " .. v, function() return function() return screen() == nil end, 10, "screen closed theme " .. v end)
