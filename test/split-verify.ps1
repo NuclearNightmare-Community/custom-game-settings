@@ -22,7 +22,8 @@ param(
     [string] $LogDir,
     [switch] $SkipVm,
     [switch] $SkipUnit,
-    [int] $LockWaitMin = 480
+    [int] $LockWaitMin = 480,
+    [int] $LockPollSec = 15 # while the VM lock is held, look again this often (the lock is free for only moments between some jobs)
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
@@ -70,12 +71,12 @@ if ($SkipVm -or -not $Instance) {
     while (-not $held) {
         try {
             $fs = [IO.File]::Open($lockFile, 'CreateNew')
-            $b = [Text.Encoding]::UTF8.GetBytes("ds40 split-verify $(Get-Date -Format s) pid $PID")
+            $b = [Text.Encoding]::UTF8.GetBytes((@{ token = [guid]::NewGuid().ToString('N'); pid = $PID; started = (Get-Date).ToUniversalTime().ToString('o'); lane = 'd'; story = 'ds40'; by = 'split-verify.ps1' } | ConvertTo-Json -Compress)) # the shape the other VM jobs write
             $fs.Write($b, 0, $b.Length); $fs.Dispose(); $held = $true
         } catch [IO.IOException] {
             if ((Get-Date) -gt $deadline) { break }
-            Write-Host ("VM lock held ({0}); retrying in 2 minutes" -f ((Get-Content $lockFile -ErrorAction SilentlyContinue) -join ' '))
-            Start-Sleep -Seconds 120
+            Write-Host ("{0} VM lock held ({1})" -f (Get-Date -Format s), ((Get-Content $lockFile -ErrorAction SilentlyContinue) -join ' '))
+            Start-Sleep -Seconds $LockPollSec
         }
     }
     if (-not $held) {
