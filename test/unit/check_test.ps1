@@ -744,7 +744,7 @@ ExpectSignal $sigANs @() 2 'signal: launch 1 NOTSHOWN, no launch 2 log -> not sh
 ExpectSignal (Without $sigA 'PRESETS save') $sigBNs 1 'signal: launch 2 NOTSHOWN does not excuse launch 1''s missing save line -> fails' 'launch 1: .*PRESETS save'
 
 # ---------------------------------------------------------------- UI design system story 36: cardgc (the card images across a collection)
-$cardgc = @((D 'CONNECT ok Nucleus 0.52.4 (pong 0.52.4 boot=1)'), $menu, (D 'READY version=0.5.4 Nucleus=0.52.4 need=0.52.0'),
+$cardgc = @((D 'CONNECT ok Nucleus 0.54.0 (pong 0.54.0 boot=1)'), $menu, (D 'READY version=0.5.5 Nucleus=0.54.0 need=0.54.0'),
     (DR 'SCENARIO cardgc'))
 foreach ($lb in 'auto', 'nucleus', 'nightmare', 'live-nucleus') {
     $cardgc += (DR "OK CARDIMG $lb before-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)")
