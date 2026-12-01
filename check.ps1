@@ -439,6 +439,7 @@ $expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -
     "\[$D\] OK CARDIMG nucleus: "
     "\[$D\] OK CARDIMG auto: "
     "\[$D\] OK CARDIMG theme-nucleus before-gc: "   # UI design system story 36: after a hover and a forced collection
+    "\[$D\] OK CARDGC theme-nucleus: the forced collection ran "
     "\[$D\] OK CARDIMG theme-nucleus after-gc: "
     "\[$D\] OK FOCUSLAST "
     "\[$D\] OK CWTHEME nightmare: "
@@ -477,7 +478,7 @@ $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$
 
 # UI design system story 36: the cards' images before and after a forced collection and a wait.
 $expect['cardgc'] = $running + @($menuWorld) + @("\[$D\] SCENARIO cardgc\s*$", "\[$D\] END result=(PASS|NOTSHOWN) ", "!\[$D\] FAIL ") + @(
-    @("auto", "nucleus", "nightmare", "live-nucleus") | ForEach-Object { "\[$D\] OK CARDIMG $_ before-gc: "; "\[$D\] OK CARDIMG $_ after-gc: " }
+    @("auto", "nucleus", "nightmare", "live-nucleus") | ForEach-Object { "\[$D\] OK CARDIMG $_ before-gc: "; "\[$D\] OK CARDGC $_`: the forced collection ran "; "\[$D\] OK CARDIMG $_ after-gc: " }
 )
 
 # Each launch's not-shown comes from its own log: a launch 2 NOTSHOWN never excuses launch 1's required lines.

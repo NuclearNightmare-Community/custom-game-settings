@@ -102,10 +102,10 @@ return function(X)
                     local r = img and rect(img)
                     local draw = img and try(function() return img.Brush.DrawAs end)
                     local sz = r and ((r.r - r.l) * (r.b - r.t)) or 0
-                    -- story 36: nothing filled may be drawn over the icon: the card button's resting brush is none (0) or a frame (2, the
+                    -- story 36: nothing filled may be drawn over the icon (and the brush must be readable): the card button's resting brush is none (0) or a frame (2, the
     -- game's own Border); a Box, Image or RoundedBox (1, 3, 4) is a fill (Nucleus's flat button style did that)
                     local normal = try(function() return prop(it.w, "Button_48").WidgetStyle.Normal.DrawAs end)
-                    local filled = normal == 1 or normal == 3 or normal == 4
+                    local filled = normal == nil or normal == 1 or normal == 3 or normal == 4 -- an unreadable brush fails too
                     local ok = img ~= nil and res(img) and vis ~= nil and vis ~= 1 and vis ~= 2 and a > 0 and ro > 0 and sz > 0 and draw ~= 0 and not filled
                     say("CARDIMG %s %s resource=%s vis=%s alpha=%.2f opacity=%.2f drawAs=%s rect=%s normalDrawAs=%s", label, it.key,
                         tostring(img and res(img)), tostring(vis), a, ro, tostring(draw), rs(r),
@@ -124,7 +124,7 @@ return function(X)
     -- game's own collection interval with a second forced collection, then CARDIMG again and a shot per point.
     L.GC_WAIT = 75
     local function collect()
-        pcall(function() StaticFindObject("/Script/Engine.Default__KismetSystemLibrary"):CollectGarbage() end)
+        return (pcall(function() StaticFindObject("/Script/Engine.Default__KismetSystemLibrary"):CollectGarbage() end))
     end
     -- Real hover on each of the ten cards (the game builds its tooltip on hover; ours replaces it), one shot on the last.
     function L.hover(label)
@@ -152,8 +152,7 @@ return function(X)
         shot("screen-cards-" .. label .. "-before-gc")
         L.hover(label)
         sstep("gc: collect " .. label, function()
-            collect()
-            say("CARDGC %s: collection forced, waiting %d s", label, L.GC_WAIT)
+            check(collect(), "CARDGC %s: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting %d s", label, L.GC_WAIT)
             return after(L.GC_WAIT), L.GC_WAIT + 15
         end)
         sstep("gc: collect again " .. label, function() collect() return after(2), 6 end)
