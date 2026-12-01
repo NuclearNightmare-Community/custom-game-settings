@@ -10,7 +10,26 @@
 -- Everything is put back to Default.
 return function(X)
     local say, check, sstep, after, req, click, shot = X.say, X.check, X.sstep, X.after, X.req, X.click, X.shot
-    local screen, rootOf, findIn, prop, try, POP, TB = X.screen, X.rootOf, X.findIn, X.prop, X.try, X.POP, X.TB
+    local screen, rootOf, prop, try, POP, TB = X.screen, X.rootOf, X.prop, X.try, X.POP, X.TB
+    -- a core element (tag POP.TAG .. id) inside a core screen widget, as marks.lua finds the reset confirm's buttons
+    -- (main.lua's findIn takes a widget root and a name, not a screen)
+    local function findIn(s, id)
+        local t = s and prop(s, "WidgetTree")
+        local root = t and prop(t, "RootWidget")
+        if not root then return nil end
+        local want = POP.TAG .. id
+        local stack, seen = { root }, 0
+        while #stack > 0 and seen < 2048 do
+            local w = table.remove(stack)
+            seen = seen + 1
+            if POP.ctag(w) == want then return w end
+            local n = try(function() return w:GetChildrenCount() end) or 0
+            for i = n - 1, 0, -1 do local c = try(function() return w:GetChildAt(i) end) if X.valid(c) then stack[#stack + 1] = c end end
+            local hb = n == 0 and prop(w, "HBox") or nil
+            if hb then stack[#stack + 1] = hb end
+        end
+        return nil
+    end
     local sstate, typeInto, tabIs, sliderW = X.sstate, X.typeInto, X.tabIs, X.sliderW
     local K = {}
 
@@ -67,6 +86,8 @@ return function(X)
     sstep("keys: confirm", function()
         return function() K.confirm = confirmW() ~= nil return K.confirm end, 8, "core's reset confirm over the screen"
     end)
+    -- the window shows before its first layout pass: give it a moment so RESET TAB has a rectangle
+    sstep("keys: confirm settle", function() return after(1.5), 5 end)
     click("RESET TAB", function() local c = confirmW() return c and findIn(c, "#reset:ok") end)
     sstep("keys: tab reset", function()
         check(K.confirm == true and confirmW() == nil and box("enemyDamage") == "",
