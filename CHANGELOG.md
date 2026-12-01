@@ -2,12 +2,6 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Changed
-
-- UI design system story 31 (no shipped code change): the screen scenario gains CARDIMG, which asserts that every game enemy card keeps its image (the `Image_168` brush texture is set and the widget is drawn: visible, opacity above 0, a size, not NoDrawType), on ENEMIES and again under each Theme setting, with a shot of the tab per theme. On V8.3 in VM NNB (Nucleus 0.52.3, this mod 0.5.4) all ten cards pass in all three themes; the images the 2026-11-30 test pass reported lost were not reproduced there.
-
 ## [0.5.4] - 2026-11-29
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.52.0 or newer (`^0.52.0`, read as a minimum).
@@ -15,6 +9,8 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 ### Changed
 
 - UI design system story 27 (bound actions, CAP-3; needs Nucleus 0.52.0): the enemy popup's Enabled and Insta-kill boxes and its Damage and Insta-kill marker rows are bound to the enemy they were filled for (`target` = the enemy key, `check` = the popup is still open for it), and their handlers act on that key instead of reading the popup's current enemy at click time. A click on a control that no longer matches is refused by core with one WARN. The Damage slider has no binding in core 0.52.0, so its handler refuses each change (one WARN per refused change) while the slider is not showing the popup's enemy or the popup is closed. Behaviour with a matching click is unchanged.
+
+- UI design system story 31 (no shipped code change): the screen scenario gains CARDIMG, which asserts that every game enemy card keeps its image (the `Image_168` brush texture is set and the widget is drawn: visible, opacity above 0, a size, not NoDrawType), on ENEMIES and again under each Theme setting, with a shot of the tab per theme. On V8.3 in VM NNB (Nucleus 0.52.3, this mod 0.5.4) all ten cards pass in all three themes; the images the 2026-11-30 test pass reported lost were not reproduced there.
 
 ## [0.5.3] - not released on its own (ships with 0.5.4)
 
