@@ -43,7 +43,7 @@ return function(X)
         check(K.e == "ENEMIES" and K.q == "MATCH", "KEYTABS E stepped to %s and Q back to %s (no text box typing)", tostring(K.e), tostring(K.q))
     end)
     -- 2. Shift+Delete where nothing can reset (MATCH has no reset rows): no confirm
-    key("Shift+Delete on MATCH", "SHIFT+DELETE", 1.5)
+    key("Shift+Delete on MATCH", "SHIFTDELETE", 1.5)
     sstep("keys: no confirm", function() check(confirmW() == nil, "KEYNOCONFIRM Shift+Delete on MATCH opened nothing") end)
     -- 3. ENEMIES: Enemy Damage 40, the printable X, Y, R do nothing, Delete resets
     key("E (to ENEMIES)", "E", 0.8)
@@ -65,8 +65,11 @@ return function(X)
     -- 4. Shift+Delete opens the confirm; RESET TAB resets
     typeInto("keys ed 40 (tab)", "enemyDamage", "40")
     focusBar("Enemy Damage (tab)", function() return sliderW("enemyDamage") end)
-    key("Shift+Delete", "SHIFT+DELETE", 1.5)
-    sstep("keys: confirm", function() K.confirm = confirmW() ~= nil end)
+    key("Shift+Delete", "SHIFTDELETE", 1.5)
+    -- the first confirm of the run registers core's window hooks, so it can take a moment to show
+    sstep("keys: confirm", function()
+        return function() K.confirm = confirmW() ~= nil return K.confirm end, 8, "core's reset confirm over the screen"
+    end)
     click("RESET TAB", function() local c = confirmW() return c and findIn(c, "#reset:ok") end)
     sstep("keys: tab reset", function()
         check(K.confirm == true and confirmW() == nil and box("enemyDamage") == "",
