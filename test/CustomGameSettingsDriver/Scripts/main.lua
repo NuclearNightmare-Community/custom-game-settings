@@ -170,6 +170,8 @@ local SCENARIOS = {
     ["cardgc"] = { diff = 2, special = "cardgc", cases = {} },
     -- UI design system story 38: one keyboard map (the main menu only; real input, VM only; keys.lua).
     ["keys"] = { diff = 2, special = "keys", cases = {} },
+    -- UI design system story 39: clickable hints that show the keyboard keys (the main menu only; real clicks, VM only; hints.lua).
+    ["hints"] = { diff = 2, special = "hints", cases = {} },
     -- Story 8.
     ["spread"] = { diff = 2, special = "spread", n = 200, cases = {} },
     ["spread-grab"] = { diff = 0, cases = {} }, -- 20 grab cases, below
@@ -1945,7 +1947,7 @@ end
 -- follows), then a preset: Cold cleared, Enemy Damage 17 saved as DT7-A on Hard, 40 typed, None (rows unchanged), the
 -- screen put on Easy, DT7-A (17 again, Default rows follow DT7-A's Hard), DT7-A deleted; CONFIRM, Back and one more
 -- open that starts Default on Normal. CustomGameSettings' own ROWS lines are judged by check.ps1. Never clicks Create.
-if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" or SC.special == "keys" or SC.special == "signal-a" or SC.special == "signal-b" then
+if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" or SC.special == "keys" or SC.special == "hints" or SC.special == "signal-a" or SC.special == "signal-b" then
     -- signal-b keeps the match steps (from "match world" on: the grab cases, cold and the computer's text) as its tail.
     local tail = {}
     if SC.special == "signal-b" then for i = MATCH_WORLD_IDX, #steps do tail[#tail + 1] = steps[i] end end
@@ -2601,6 +2603,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             typeInto = typeInto, tabClick = tabClick, tabIs = tabIs, sliderW = sliderW })
     end
     confirmBack("keys")
+    elseif SC.special == "hints" then
+    -- UI design system story 39 (hints.lua, next to this file): the clickable hint bars with the keyboard chips.
+    openOnce(1)
+    configure("hints")
+    local hintsFn, hintsErr = loadfile(scriptDir .. "\\hints.lua")
+    if not hintsFn then check(false, "HINTS hints.lua: %s", tostring(hintsErr)) else
+        hintsFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
+            rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, POP = POP, TB = TB, sstate = sstate,
+            typeInto = typeInto, tabClick = tabClick, tabIs = tabIs, sliderW = sliderW })
+    end
+    confirmBack("hints")
     elseif SC.special == "screen" then
     Z.picks = 0
     for n = 1, OPENS do
