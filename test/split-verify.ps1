@@ -22,6 +22,7 @@ param(
     [string] $LogDir,
     [switch] $SkipVm,
     [switch] $SkipUnit,
+    [string] $CoreRepo, # a core checkout whose build/package run.ps1 stages (the workspace core package may be older than dependsOn)
     [int] $LockWaitMin = 480,
     [int] $LockPollSec = 15 # while the VM lock is held, look again this often (the lock is free for only moments between some jobs)
 )
@@ -113,6 +114,7 @@ if ($SkipVm -or -not $Instance) {
                     if (-not (Get-VmLock $lockFile $deadline)) { Add-Line 'FAIL' "vm $s" 'the VM lock was lost and stayed held' ''; continue }
                 }
                 $extra = if ($s -in 'screen', 'screen-theme') { @('-WithModManager') } else { @() } # sp-screen-mm.png (a soft check)
+                if ($CoreRepo) { $extra += @("-CoreRepo", $CoreRepo) }
                 $kept = Join-Path $keptDir "$s.vm.log"
                 Remove-Item $kept -ErrorAction SilentlyContinue
                 [void](Invoke-Step "vm $s" { & pwsh -NoProfile -NonInteractive -File (Join-Path $repo 'run.ps1') -Instance $inst -Scenario $s -Target vm @extra })
