@@ -43,6 +43,6 @@
     'screen-tabs'       = @{ HostLimit = 180; MeasuredVmSec = 180; VmOnly = 'real clicks, a drag and typing'; Parts = @('tabs') }
     'screen-rows'       = @{ HostLimit = 290; MeasuredVmSec = 290; VmOnly = 'real clicks, a drag and typing'; Parts = @('rows') }
     'screen-enemies'    = @{ HostLimit = 330; MeasuredVmSec = 330; VmOnly = 'real clicks, a drag and typing'; Parts = @('enemies') }
-    'screen-marks'      = @{ HostLimit = 400; MeasuredVmSec = 400; VmOnly = 'real clicks, a drag and typing'; Parts = @('marks') }
+    'screen-marks'      = @{ HostLimit = 330; MeasuredVmSec = 330; VmOnly = 'real clicks, a drag and typing'; Parts = @('marks') }
     'screen-theme'      = @{ HostLimit = 280; MeasuredVmSec = 280; VmOnly = 'real clicks, a drag and typing'; Parts = @('theme') }
 }
