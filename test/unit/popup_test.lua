@@ -297,6 +297,16 @@ do -- story 23: the Damage and Insta-kill rows are marker rows (Enabled has none
     ok(hb and hb.id == "p-hints" and hb.place.screen == U.windows.enemy.handle and hb.back == nil, "the hint bar on the popup's window (core's B BACK)")
     eq(hb and (hb.items[1].key .. " " .. hb.items[1].label), "y RESET ROW", "the hint bar: Y RESET ROW")
     eq(#hb.items, 1, "the hint bar: one item (B BACK is core's)")
+    -- UI design system story 39: the Del chip and a click that resets the row that last held focus (on the next tick)
+    eq(hb.items[1].kb, "del", "the hint bar: Y shows a Del chip on the keyboard")
+    do
+        local n0 = #U.resetFocusedCalls
+        ok(U.hintClick(hb.items, "y"), "a click on RESET ROW runs its action")
+        eq(#U.resetFocusedCalls, n0, "RESET ROW: nothing runs before the next tick")
+        W.runLater()
+        eq(#U.resetFocusedCalls, n0 + 1, "RESET ROW: core.ui.row.resetFocused(the popup's window) ran")
+        ok(U.resetFocusedCalls[#U.resetFocusedCalls] == U.windows.enemy.handle, "RESET ROW: for the popup's window")
+    end
     ok(not row("p-r-dmg").dot and not row("p-r-kill").dot, "nothing custom: no dot")
     U.input("p-dmg", 150)
     ok(row("p-r-dmg").dot, "Damage 150: its dot")

@@ -99,11 +99,13 @@ end
 -- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs.
 M.HINTS = { { key = "a", label = "SELECT" }, { key = "lbrb", label = "TABS" } }
 -- Story 23: the tabs with custom values to reset (Y on a row, X on the tab) show these instead.
-M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", label = "RESET ROW" }, { key = "x", label = "RESET TAB" },
+-- UI design system story 39 (core 0.56.0): kb is the key a keyboard shows as a chip (Del, Shift+Del) in place of the pad's glyph;
+-- hintItemsFor adds the clicks.
+M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW" }, { key = "x", kb = "shiftdel", label = "RESET TAB" },
                   { key = "lbrb", label = "TABS" } }
 -- Story 19: the same bar with the two reset items disabled (core 0.50.0's hint item flag), for tabs with nothing to reset.
-M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", label = "RESET ROW", disabled = true },
-                     { key = "x", label = "RESET TAB", disabled = true }, { key = "lbrb", label = "TABS" } }
+M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW", disabled = true },
+                     { key = "x", kb = "shiftdel", label = "RESET TAB", disabled = true }, { key = "lbrb", label = "TABS" } }
 M.BACK_FN = "BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature"
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
@@ -448,10 +450,44 @@ end
 
 -- ---------------------------------------------------------------- story 23: dots, badges, hints, reset
 
+-- UI design system story 39: what a click on RESET ROW or RESET TAB does, run on the next game-thread tick (a hint's click runs in
+-- core's hook: the work waits, as Mod Manager's hints do). Never raises: a fault is one WARN.
+local function nextTick(fn)
+    if type(ExecuteInGameThreadWithDelay) == "function" and pcall(ExecuteInGameThreadWithDelay, 1, fn) then return end
+    fn()
+end
+function A:hintClick(what, fn)
+    nextTick(function()
+        local ok, err = pcall(fn)
+        if not ok then self.o.warnOnce("rows-hint-" .. what, "HINTS a click on %s failed: %s", what, tostring(err)) end
+    end)
+end
+-- UI design system story 39: the tab's hint items with their actions (a copy of hintsFor's, kept per list so an unchanged tab sets
+-- nothing): an enabled RESET ROW resets the row that last held focus (core.ui.row.resetFocused), an enabled RESET TAB asks for
+-- core's reset confirm as X does (core.ui.game.tabs.askReset); a disabled item has no action (greyed, never hidden).
+function A:hintItemsFor(tab)
+    local base = M.hintsFor(tab)
+    self.hintCache = self.hintCache or {}
+    local out = self.hintCache[base]
+    if out then return out end
+    out = {}
+    for i, it in ipairs(base) do
+        local x = { key = it.key, label = it.label, kb = it.kb, disabled = it.disabled }
+        if not it.disabled and it.key == "y" then
+            x.onClick = function() self:hintClick("RESET ROW", function() self.ui.row.resetFocused(M.HOST) end) end
+        elseif not it.disabled and it.key == "x" then
+            x.onClick = function() self:hintClick("RESET TAB", function() if self.tabsH then self.ui.game.tabs.askReset(self.tabsH) end end) end
+        end
+        out[i] = x
+    end
+    self.hintCache[base] = out
+    return out
+end
+
 -- The hint bar shows tab's items (only a change of the items is set). Never raises.
 function A:setHints(tab)
     if not self.hintsH then return end
-    local items = M.hintsFor(tab)
+    local items = self:hintItemsFor(tab)
     if items == self.hintsItems then self.hintsTab = tab return end
     local ok, err = pcall(self.ui.hints.set, self.hintsH, items)
     if ok then

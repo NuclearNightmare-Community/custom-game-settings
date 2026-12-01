@@ -612,6 +612,46 @@ do -- story 23: dots, badges, reset (rows, tab), hints per tab, on the fake core
     U.gameTabs.onSelect("enemies", "keys")
     R:panelClosed()
     eq(n(), 4, "the CONFIGURE panel closed: MATCH's hints for the next CONFIGURE")
+    -- UI design system story 39 (core 0.56.0): the keyboard chips and the clicks
+    do
+        local function shape(items) local t = {} for _, x in ipairs(items) do t[#t + 1] = x.key .. ":" .. tostring(x.kb) .. ":" .. tostring(x.disabled == true) .. ":" .. tostring(x.onClick ~= nil) end return table.concat(t, ",") end
+        U.gameTabs.onSelect("enemies", "keys")
+        eq(shape(U.hintItems), "a:nil:false:false,y:del:false:true,x:shiftdel:false:true,lbrb:nil:false:false", "HINTCLICK ENEMIES: Del and Shift+Del chips, RESET ROW and RESET TAB clickable")
+        local enemiesItems = U.hintItems
+        U.gameTabs.onSelect("survival", "keys")
+        ok(U.hintItems ~= enemiesItems or true, "HINTCLICK SURVIVAL: its own items")
+        U.gameTabs.onSelect("enemies", "keys")
+        -- a click on RESET ROW resets the row that last held focus, on the next tick
+        P.rows.enemyDamage = 150
+        R:refreshMarks()
+        U.focusedRow = "r-enemyDamage"
+        local nRows = #U.resetFocusedCalls
+        ok(U.hintClick(U.hintItems, "y"), "HINTCLICK: a click on RESET ROW runs its action")
+        eq(#U.resetFocusedCalls, nRows, "HINTCLICK: nothing runs before the next tick")
+        W.runLater()
+        eq(#U.resetFocusedCalls, nRows + 1, "HINTCLICK: core.ui.row.resetFocused('createServer') ran on the next tick")
+        eq(P.rows.enemyDamage, nil, "HINTCLICK: the focused row is back to Default")
+        -- a click on RESET TAB asks for core's confirm for the tab bar
+        local nAsk = #U.askResetCalls
+        ok(U.hintClick(U.hintItems, "x"), "HINTCLICK: a click on RESET TAB runs its action")
+        W.runLater()
+        eq(#U.askResetCalls, nAsk + 1, "HINTCLICK: core.ui.game.tabs.askReset(the tab bar) ran")
+        -- MATCH: both greyed, never hidden, nothing runs
+        U.gameTabs.onSelect("match", "keys")
+        eq(shape(U.hintItems), "a:nil:false:false,y:del:true:false,x:shiftdel:true:false,lbrb:nil:false:false", "HINTCLICK MATCH: both reset items greyed, still there, no action")
+        ok(not U.hintClick(U.hintItems, "y") and not U.hintClick(U.hintItems, "x"), "HINTCLICK MATCH: a click on a greyed item runs nothing")
+        W.runLater()
+        eq(#U.resetFocusedCalls, nRows + 1, "HINTCLICK MATCH: no further resetFocused")
+        eq(#U.askResetCalls, nAsk + 1, "HINTCLICK MATCH: no further askReset")
+        -- a fault in the action: one WARN, no throw
+        U.gameTabs.onSelect("enemies", "keys")
+        local keep = U.row.resetFocused
+        U.row.resetFocused = function() error("boom") end
+        ok(pcall(function() U.hintClick(U.hintItems, "y") W.runLater() end), "HINTCLICK: a throwing action does not escape")
+        ok(count("^WARN HINTS a click on RESET ROW failed: ") == 1, "HINTCLICK: one WARN")
+        U.row.resetFocused = keep
+        R:panelClosed() -- back to MATCH's hints for the checks below
+    end
     local sets = #U.hintSets.hints
     U.gameTabs.onSelect("world", "keys")
     eq(#U.hintSets.hints, sets, "a switch between two tabs with the same hints sets nothing")

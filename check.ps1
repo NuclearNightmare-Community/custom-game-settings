@@ -142,7 +142,7 @@ param(
     [string] $FirstLog, # signal only: launch 1's log (-Log is launch 2's)
     [ValidateSet('ready', 'old-core', 'no-core', 'host', 'hand', 'unit', 'scaled', 'flip', 'per-enemy', 'default', 'clash',
                  'cold', 'cold-zero', 'frostbite', 'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen',
-                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc', 'keys')]
+                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc', 'keys', 'hints')]
     [string] $Scenario = 'ready',
     [ValidateSet('host', 'vm')] [string] $Target = 'host'
 )
@@ -477,6 +477,12 @@ $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D
     "\[$D\] OK KEYTYPING "
     "\[$C\] ROWS reset enemyDamage how=keys\s*$"
     "#1|\[$C\] TABS reset enemies n=1\s*$"
+)
+
+# UI design system story 39: the clickable hint bars with the keyboard chips on the real screen (the driver's hints.lua).
+$expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[$D\] END result=PASS") + @(
+    "\[$D\] OK HINTMATCH ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
+    "\[$D\] OK HINTPAD ", "\[$D\] OK HINTWORLD ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
 )
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
