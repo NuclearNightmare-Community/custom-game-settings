@@ -61,36 +61,65 @@ if ($Instance) {
     $keptDir = Join-Path $root "dumps\$copy\custom-game-settings"
 }
 $ran = @{}
-if ($SkipVm -or -not $Instance) {
-    foreach ($s in $Scenarios) { Add-Line 'SKIP' "vm $s" $(if ($SkipVm) { '-SkipVm' } else { 'no -Instance' }) '' }
-} else {
-    # The VM lock (tools/vm/README.md): created atomically, who and when inside, deleted when the last VM step ends.
-    $lockFile = Join-Path $root 'dumps\vm.lock'
-    $deadline = (Get-Date).AddMinutes($LockWaitMin)
-    $held = $false
-    while (-not $held) {
+$script:lockToken = $null
+# The VM lock (tools/vm/README.md): created atomically, who and when inside (the JSON shape the other VM jobs write), deleted when
+# the last VM step ends. Some jobs of other lanes take no lock (a Nucleus run.ps1 -Target vm): wait for them too.
+function Get-OtherVmJob {
+    @(Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" | Where-Object {
+            $_.ProcessId -ne $PID -and $_.CommandLine -match '\b(run|pair|vm-author)\.ps1' -and $_.CommandLine -match '-Target\s+vm|pair\.ps1|vm-author\.ps1' })
+}
+function Test-MyLock([string] $lockFile) {
+    $script:lockToken -and (Test-Path $lockFile) -and ((Get-Content $lockFile -Raw -ErrorAction SilentlyContinue) -match [regex]::Escape($script:lockToken))
+}
+function Get-VmLock([string] $lockFile, [datetime] $deadline) {
+    while ($true) {
+        $other = Get-OtherVmJob
+        if ($other.Count) {
+            if ((Get-Date) -gt $deadline) { return $false }
+            Write-Host ("{0} another VM job runs (pid {1}); waiting" -f (Get-Date -Format s), (($other | ForEach-Object ProcessId) -join ','))
+            Start-Sleep -Seconds $LockPollSec
+            continue
+        }
         try {
+            $token = [guid]::NewGuid().ToString('N')
             $fs = [IO.File]::Open($lockFile, 'CreateNew')
-            $b = [Text.Encoding]::UTF8.GetBytes((@{ token = [guid]::NewGuid().ToString('N'); pid = $PID; started = (Get-Date).ToUniversalTime().ToString('o'); lane = 'd'; story = 'ds40'; by = 'split-verify.ps1' } | ConvertTo-Json -Compress)) # the shape the other VM jobs write
-            $fs.Write($b, 0, $b.Length); $fs.Dispose(); $held = $true
+            $b = [Text.Encoding]::UTF8.GetBytes((@{ token = $token; pid = $PID; started = (Get-Date).ToUniversalTime().ToString('o'); lane = 'd'; story = 'ds40'; by = 'split-verify.ps1' } | ConvertTo-Json -Compress))
+            $fs.Write($b, 0, $b.Length); $fs.Dispose()
+            $script:lockToken = $token
+            # a job that started in the same moment: give it a few seconds to show, then look again
+            Start-Sleep -Seconds 5
+            if ((Get-OtherVmJob).Count) { Remove-Item $lockFile -ErrorAction SilentlyContinue; $script:lockToken = $null; continue }
+            return $true
         } catch [IO.IOException] {
-            if ((Get-Date) -gt $deadline) { break }
+            if ((Get-Date) -gt $deadline) { return $false }
             Write-Host ("{0} VM lock held ({1})" -f (Get-Date -Format s), ((Get-Content $lockFile -ErrorAction SilentlyContinue) -join ' '))
             Start-Sleep -Seconds $LockPollSec
         }
     }
-    if (-not $held) {
+}
+if ($SkipVm -or -not $Instance) {
+    foreach ($s in $Scenarios) { Add-Line 'SKIP' "vm $s" $(if ($SkipVm) { '-SkipVm' } else { 'no -Instance' }) '' }
+} else {
+    $lockFile = Join-Path $root 'dumps\vm.lock'
+    $deadline = (Get-Date).AddMinutes($LockWaitMin)
+    if (-not (Get-VmLock $lockFile $deadline)) {
         foreach ($s in $Scenarios) { Add-Line 'FAIL' "vm $s" "the VM lock stayed held for $LockWaitMin minutes" '' }
     } else {
         try {
             foreach ($s in $Scenarios) {
+                # the lock is looked at before every run: when it was taken away (another job's clean-up deleted it), wait and take it again
+                if (-not (Test-MyLock $lockFile)) {
+                    Write-Host ("{0} the VM lock is no longer mine; taking it again" -f (Get-Date -Format s))
+                    if (-not (Get-VmLock $lockFile $deadline)) { Add-Line 'FAIL' "vm $s" 'the VM lock was lost and stayed held' ''; continue }
+                }
                 $extra = if ($s -in 'screen', 'screen-theme') { @('-WithModManager') } else { @() } # sp-screen-mm.png (a soft check)
                 $kept = Join-Path $keptDir "$s.vm.log"
                 Remove-Item $kept -ErrorAction SilentlyContinue
                 [void](Invoke-Step "vm $s" { & pwsh -NoProfile -NonInteractive -File (Join-Path $repo 'run.ps1') -Instance $inst -Scenario $s -Target vm @extra })
                 $ran[$s] = $true
+                if (-not (Test-MyLock $lockFile)) { Add-Line 'FAIL' "lock $s" 'the VM lock was taken away during this run: its result may be spoiled by another job' '' }
             }
-        } finally { Remove-Item $lockFile -ErrorAction SilentlyContinue }
+        } finally { if (Test-MyLock $lockFile) { Remove-Item $lockFile -ErrorAction SilentlyContinue } }
     }
 }
 
