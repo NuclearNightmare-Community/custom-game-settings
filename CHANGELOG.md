@@ -4,11 +4,11 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [0.5.5] - 2026-11-30
 
-Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.53.0 or newer (`^0.53.0`, read as a minimum).
+Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.54.0 or newer (`^0.54.0`, read as a minimum).
 
 ### Added
 
-- UI design system story 38 (one keyboard map, from Nucleus 0.53.0). On Create World and in the enemy popup the keyboard resets a row with **Delete** (the focused row, when its dot shows) and a tab with **Shift+Delete** (core's confirm), tabs are **Q / E** (they type while a slider's box types); the printable X and Y no longer reset anything (the pad's X and Y do as before). The mod's code needed no change: core's key loop and window map do this; the version and the minimum core move. The key hints' chips and clicks are story 39.
+- UI design system story 38 (one keyboard map, from Nucleus 0.54.0). On Create World and in the enemy popup the keyboard resets a row with **Delete** (the focused row, when its dot shows) and a tab with **Shift+Delete** (core's confirm), tabs are **Q / E** (they type while a slider's box types); the printable X and Y no longer reset anything (the pad's X and Y do as before). The mod's code needed no change: core's key loop and window map do this; the version and the minimum core move. The key hints' chips and clicks are story 39.
 - Tests: the driver's scenario `keys` (VM only: Q / E, Shift+Delete with nothing to reset, the printable X, Y and R doing nothing, Delete, Shift+Delete and its confirm, Q / E typed into a slider's box), and the marks scenario's keys now Delete and Shift+Delete.
 
 ## [0.5.4] - 2026-11-29

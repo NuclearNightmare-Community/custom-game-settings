@@ -15,7 +15,7 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 # pair.ps1's scope, stubbed.
 $Workspace = Join-Path $tmp 'ws'
 New-Item -ItemType Directory -Force (Join-Path $Workspace 'mods\Nucleus\build\package\Mods\Nucleus'), (Join-Path $Workspace 'mods\Nucleus\build\package\LogicMods') | Out-Null
-Set-Content (Join-Path $Workspace 'mods\Nucleus\build\package\Mods\Nucleus\mod.json') '{ "id": "nuclearnightmare-community.nucleus", "name": "Nucleus", "version": "0.53.0" }'
+Set-Content (Join-Path $Workspace 'mods\Nucleus\build\package\Mods\Nucleus\mod.json') '{ "id": "nuclearnightmare-community.nucleus", "name": "Nucleus", "version": "0.54.0" }'
 Set-Content (Join-Path $Workspace 'mods\Nucleus\build\package\LogicMods\Nucleus.pak') 'pak'
 $PairScenarios = @{}
 $outDir = $tmp; $Label = 't'
@@ -34,7 +34,7 @@ try {
         Ok ($sc.HostFiles['PairDriver\Scripts\difficulty.txt'] -eq '0') "$k runs a Nightmare lobby"
     }
     & $DpD5Prereq
-    Ok $true 'prereq: core 0.53.0 satisfies ^0.53.0'
+    Ok $true 'prereq: core 0.54.0 satisfies ^0.54.0'
 
     # Host mods: core, CustomGameSettings with the knobs, the driver as host-spawn; vanilla host: the driver only.
     $paths = @(& $PairScenarios['d5-grab-modded'].HostModPaths)
@@ -69,7 +69,7 @@ try {
     $ends = @('[DifficultyPair] END result=PASS checks=5 failures=0 role=host-spawn')
     $vEnds = @('[DifficultyPair] END result=PASS checks=1 failures=0 role=client-watch')
     function ModdedLogs([string] $skipRow, [string] $badMontage, [string] $after) {
-        $h = @(); $v = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0'); $i = 0
+        $h = @(); $v = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0'); $i = 0
         foreach ($e in $rows.Keys) {
             $r = $rows[$e]; $i++
             if ($r -ne $skipRow) {
@@ -121,7 +121,7 @@ try {
 
     # Story 11: the checker is unchanged, so the new lines must keep its contract.
     # The driver's Watcher GRAB line ends with target/attacked; CustomGameSettings' WATCHER line is its own line.
-    $hw = @(); $vw = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0'); $i = 0
+    $hw = @(); $vw = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0'); $i = 0
     foreach ($e in $rows.Keys) {
         $r0 = $rows[$e]; $i++
         $hw += "[CustomGameSettings] GRAB enemy=$r0 hp=100 E=25 game=e decision=s flip=101 victim=client spare=yes"
@@ -148,7 +148,7 @@ try {
     Ok ((($r.D5.Misses -join ';') -match 'revived 0 of 1')) 'story 11: a B death without its back line still fails' (($r.D5.Misses) -join '; ')
 
     # vanilla host
-    Logs ($ends) (@('[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0', '[CustomGameSettings] host has no CustomGameSettings, inactive (no-state)',
+    Logs ($ends) (@('[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0', '[CustomGameSettings] host has no CustomGameSettings, inactive (no-state)',
                    '[DifficultyPair] GRAB #1 Meek Attack victim=me hpSeen=100.00 hpNow=100.00 montage=AM_StabAndDump diff=0 (start 0)') + $vEnds)
     $r = Get-DpD5Report -Kind host-vanilla
     Ok ($r.Verdict -eq 'PASS') 'host-vanilla: a clean run passes' (($r.D5.Misses) -join '; ')
@@ -225,7 +225,7 @@ try {
              '[DifficultyPair] REVIVE before Mimic B dead after 6 s: radio:ReinforceSpecficPlayer(B) ok=true ; radio:Reinformant() every 5 s as the fallback',
              '[DifficultyPair] REVIVE before Mimic B back after 8 s')
     foreach ($e in @('mimic', 'psycho', 'watcher', 'stalker')) { $h14 += "[CustomGameSettings] GRAB enemy=$e hp=100 E=25 game=e decision=s flip=101 victim=client spare=yes" }
-    $v14 = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0',
+    $v14 = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0',
              '[CustomGameSettings] GRAB enemy=meek hp=100 E=25 game=e decision=e flip=none victim=local spare=yes kill=yes',
              '[DifficultyPair] GRAB #1 Meek Attack victim=me hpSeen=100.00 hpNow=100.00 montage=AM_StabAndDump diff=0 (start 0)',
              '[DifficultyPair] MYHP 0.00')
@@ -274,7 +274,7 @@ try {
     $v15End = '[DifficultyPair] END result=PASS checks=7 failures=0 role=client-watch'
     function D15Logs {
         $h = @('[CustomGameSettings] MATCH start knobs=enemyDamage=25')
-        $v = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0')
+        $v = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0')
         foreach ($b in @(@{ N = 'SlugQueen'; C = 'SlugQueen_AI_C'; R = 'slugQueen'; How = 'SeePlayerServer' }, @{ N = 'Apex'; C = 'ApexPredatorAI_C'; R = 'apex'; How = 'HeardNoise' })) {
             $h += "[DifficultyPair] BOSSTRY $($b.N) route=near t=0 teleport=true $($b.How)=true"
             $h += "[DifficultyPair] BOSSHOOK StartWatching boss=$($b.C)"
@@ -356,7 +356,7 @@ try {
     Ok ($drv17 -match '\["host-frost"\] = true, \["client-frost"\] = true' -and $drv17 -match '"fz-start", "fz-end"') 'd17-frost: the driver knows both roles and clears the stale signals'
     $h17End = '[DifficultyPair] END result=PASS checks=1 failures=0 role=host-frost'
     $v17End = '[DifficultyPair] END result=PASS checks=1 failures=0 role=client-frost'
-    $h17 = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0', '[CustomGameSettings] MATCH start knobs=frostbite=3')
+    $h17 = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0', '[CustomGameSettings] MATCH start knobs=frostbite=3')
     foreach ($i in 1..20) { $h17 += "[CustomGameSettings] HIT enemy=frostbite via=frostbite stock=1 scaled=3 rolled=3 applied=3 hp=$(100 - 3 * ($i - 1)) kind=hit" }
     $h17 += '[DifficultyPair] FROSTRUN pair end seconds=20.0 calls=20 hp 100.00 -> 40.00 loss=60.00 outside_gates=0 pawn_changed=false'
     $h17 += '[DifficultyPair] OK FROSTRUN pair B lost 60.00 HP in 20 s while frozen (want 60 +- 6; 20 ticks)'
@@ -377,7 +377,7 @@ try {
         @{ What = 'a B driver FAIL'; V = { $v17 -replace 'OK FROSTB me hp=40.00 loss=60.00', 'FAIL FROSTB me hp=100.00 loss=0.00' }; Want = "B's driver: FAIL FROSTB" }
         @{ What = 'a host END FAIL'; HEnd = '[DifficultyPair] END result=FAIL checks=1 failures=1 role=host-frost'; Want = 'host driver END: END result=FAIL' }
         @{ What = 'no B END'; VEnd = $null; Want = "B's driver END: " }
-        @{ What = 'CustomGameSettings on B'; V = { $v17 + '[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0' }; Want = 'B: 1 CustomGameSettings lines' }
+        @{ What = 'CustomGameSettings on B'; V = { $v17 + '[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0' }; Want = 'B: 1 CustomGameSettings lines' }
     )
     foreach ($c in $cases17) {
         $hh = if ($c.H) { @(& $c.H) } else { $h17 }
@@ -469,7 +469,7 @@ try {
         $v += "[DifficultyPair] WALK #$bs done dist=300 start=(x=0 y=0 z=0) end=(x=300 y=0 z=0) inputs=500 fails=0"
         @{ H = $h; V = $v }
     }
-    $vReady = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.53.0 need=0.53.0', '[CustomGameSettings] host has no CustomGameSettings, inactive (no-state)',
+    $vReady = @('[CustomGameSettings] READY version=0.5.5 Nucleus=0.54.0 need=0.54.0', '[CustomGameSettings] host has no CustomGameSettings, inactive (no-state)',
                 '[CustomGameSettings] RECOVER hp=75 montage=yes stop=true playing=true movement=true',
                 '[CustomGameSettings] RECOVER readback playing=false movement=1 montage=none hp=75')
     # The Meek frees B at 5 s and grabs again at 6 s (a window of 6 samples); the Watcher frees it at 8 s.
