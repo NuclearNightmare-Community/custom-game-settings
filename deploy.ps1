@@ -51,7 +51,7 @@ param(
     [string] $Knobs,
     [ValidateSet('', 'scaled', 'flip', 'per-enemy', 'default', 'clash', 'cold', 'cold-zero', 'frostbite', 'frostbite-zero',
                  'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen', 'spread', 'spread-grab', 'signal-a', 'signal-b',
-                 'no-core', 'old-core', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike')] [string] $Scenario = '',
+                 'no-core', 'old-core', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'keys')] [string] $Scenario = '',
     [switch] $Force,
     [switch] $Remove,
     [switch] $Staged
@@ -75,7 +75,7 @@ $ScenarioKnobs = @{ 'scaled' = 'enemyDamage=17'; 'flip' = 'enemyDamage=25'; 'per
                    'spread' = 'spread=20'; 'spread-grab' = 'enemyDamage=25;spread=50'; 'signal-a' = ''; 'signal-b' = ''
                    'no-core' = ''; 'old-core' = ''; 'boss' = 'enemyDamage=25'; 'boss-default' = ''
                    'tokens-classified' = 'revives=2;classifiedTokens=2;classifiedTokensMax=3'
-                   'insta-kill' = 'kill.meek=1'; 'insta-kill-boss' = 'enemyDamage=25;kill.slugQueen=1'; 'tabspike' = '' }
+                   'insta-kill' = 'kill.meek=1'; 'insta-kill-boss' = 'enemyDamage=25;kill.slugQueen=1'; 'tabspike' = ''; 'keys' = '' }
 # Story 8's signal takes its values only from the screen, the preset and the capture: no dev.lua at all (and no -Knobs).
 $NoDevLua = @('signal-a', 'signal-b')
 

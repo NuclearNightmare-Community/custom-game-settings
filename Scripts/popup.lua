@@ -28,7 +28,9 @@ M.ENABLED_TEXT, M.DAMAGE_TEXT = "Enabled", "Damage"
 M.REFUSED = "At least one enemy besides the Worm must stay enabled."
 M.RETRY_MS = 100    -- a window class still cold inside a callback: one more try on the next frame
 M.HINTS_ID = "p-hints"
-M.HINTS = { { key = "y", label = "RESET ROW" } } -- story 23 (B BACK is core's, at the right)
+-- Story 23 (B BACK is core's, at the right). UI design system story 32: Delete on the keyboard (kb), and a click resets the
+-- row that last held focus (core.ui.row.resetFocused on this window).
+M.HINTS = { { key = "y", kb = "del", label = "RESET ROW" } }
 
 local DMG = knobs.BY_KEY["dmg.meek"] -- every dmg.* slider has the same range and step (knobs.lua)
 M.MIN, M.MAX, M.STEP = DMG.min, DMG.max, DMG.step
@@ -105,11 +107,25 @@ function A:declare(key)
     end)
     if not ok then self:say("error", "POPUP its elements could not be declared: %s", tostring(err)) return false end
     -- story 23: the hint bar (a failure leaves the popup without hints; Y and B still work)
-    local okH, errH = pcall(function() el.hints = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, place = { screen = win } } end)
+    local okH, errH = pcall(function()
+        local items = { { key = "y", kb = "del", label = M.HINTS[1].label, onClick = function() self:resetFocused() end } }
+        el.hints = U.hints.create{ id = M.HINTS_ID, items = items, place = { screen = win } }
+    end)
     if not okH then self:say("error", "POPUP its hint bar could not be declared: %s", tostring(errH)) end
     self.bound = key
     self:say("info", "POPUP declared")
     return true
+end
+
+-- UI design system story 32: a click on RESET ROW: the row that last held focus in the popup (the Damage or the Insta-kill
+-- row) back to Default, as Delete does. Never raises.
+function A:resetFocused()
+    local f = self.ui.row and self.ui.row.resetFocused
+    if type(f) ~= "function" or not self.win then return false end
+    local ok, r = pcall(f, self.win)
+    if not ok then self.o.warnOnce("popup-reset-click", "POPUP RESET ROW's click failed: %s", tostring(r)) return false end
+    self:say("info", "POPUP reset row by click ran=%s", tostring(r))
+    return r == true
 end
 
 -- Story 27: binds the boxes and the marker rows to key (core's target): creating the same ids again replaces target and

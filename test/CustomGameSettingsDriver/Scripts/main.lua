@@ -166,6 +166,8 @@ local SCENARIOS = {
     ["screen"] = { diff = 2, special = "screen", cases = {} },
     -- Story 21: the spike for the create-world tabs (the main menu only; real input, VM only; spike.lua).
     ["tabspike"] = { diff = 2, special = "tabspike", cases = {} },
+    -- UI design system story 32: one keyboard map and clickable hints (the main menu only; real input, VM only; keys.lua).
+    ["keys"] = { diff = 2, special = "keys", cases = {} },
     -- Story 8.
     ["spread"] = { diff = 2, special = "spread", n = 200, cases = {} },
     ["spread-grab"] = { diff = 0, cases = {} }, -- 20 grab cases, below
@@ -1941,7 +1943,7 @@ end
 -- follows), then a preset: Cold cleared, Enemy Damage 17 saved as DT7-A on Hard, 40 typed, None (rows unchanged), the
 -- screen put on Easy, DT7-A (17 again, Default rows follow DT7-A's Hard), DT7-A deleted; CONFIRM, Back and one more
 -- open that starts Default on Normal. CustomGameSettings' own ROWS lines are judged by check.ps1. Never clicks Create.
-if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a" or SC.special == "signal-b" then
+if SC.special == "screen" or SC.special == "tabspike" or SC.special == "keys" or SC.special == "signal-a" or SC.special == "signal-b" then
     -- signal-b keeps the match steps (from "match world" on: the grab cases, cold and the computer's text) as its tail.
     local tail = {}
     if SC.special == "signal-b" then for i = MATCH_WORLD_IDX, #steps do tail[#tail + 1] = steps[i] end end
@@ -2575,6 +2577,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "signal-a
             START = START, H = { DIFF = H_DIFF, TEXT = H_TEXT, SAVE = H_SAVE, BACK = H_BACK },
             TB = TB, listOf = listOf, sstate = sstate, CORE = CORE_NAME })
     end
+    elseif SC.special == "keys" then
+    -- UI design system story 32 (keys.lua, next to this file): the keyboard map and the clickable hints.
+    openOnce(1)
+    configure("keys")
+    local keysFn, keysErr = loadfile(scriptDir .. "\\keys.lua")
+    if not keysFn then check(false, "KEYS keys.lua: %s", tostring(keysErr)) else
+        keysFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
+            rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, POP = POP, TB = TB, sstate = sstate,
+            typeInto = typeInto, tabClick = tabClick, tabIs = tabIs, sliderW = sliderW })
+    end
+    confirmBack("keys")
     elseif SC.special == "screen" then
     Z.picks = 0
     for n = 1, OPENS do

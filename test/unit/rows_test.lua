@@ -629,6 +629,42 @@ do -- story 23: dots, badges, reset (rows, tab), hints per tab, on the fake core
     P.rows = { cold = 50 }
     R:sync(2, 2)
     ok(dot("cold") and U.badges.survival == rows.BADGE, "MARKPRESET: a preset with Cold 50: its dot and SURVIVAL •")
+    -- UI design system story 32: the hint items carry the keyboard's chips and the clicks
+    do
+        U.gameTabs.onSelect("enemies", "keys")
+        local its = U.hintItems
+        local desc = {}
+        for _, it in ipairs(its) do desc[#desc + 1] = it.key .. ":" .. tostring(it.kb) .. ":" .. tostring(it.disabled == true) .. ":" .. tostring(it.onClick ~= nil) end
+        eq(table.concat(desc, ","), "a:nil:false:false,y:del:false:true,x:shiftdel:false:true,lbrb:nil:false:true", "32 HINTS ENEMIES: Del and Shift+Delete chips; RESET ROW, RESET TAB and TABS click")
+        U.gameTabs.onSelect("match", "keys")
+        its = U.hintItems
+        ok(its[2].disabled == true and its[3].disabled == true and its[2].onClick and its[3].onClick, "32 HINTS MATCH: the reset items greyed, never hidden, still wired")
+        U.gameTabs.onSelect("enemies", "keys")
+        U.hintItems[2].onClick()
+        eq(U.resetFocusedCalls and U.resetFocusedCalls[#U.resetFocusedCalls], "createServer", "32 RESET ROW click: core.ui.row.resetFocused('createServer')")
+        eq(count("^HINTS click RESET ROW ran=true$"), 1, "32 RESET ROW click: one log line")
+        local a0 = U.askResets or 0
+        U.hintItems[3].onClick()
+        eq(U.askResets, a0 + 1, "32 RESET TAB click: core.ui.game.tabs.askReset")
+        U.askResetResult = false
+        U.hintItems[3].onClick()
+        ok(count("^HINTS click RESET TAB opened=false$") == 1, "32 RESET TAB click: nothing to reset: opened=false, no raise")
+        U.askResetResult = nil
+        U.hintItems[4].onClick()
+        eq(U.selectedByClick, "survival", "32 TABS click: the next tab (after ENEMIES: SURVIVAL)")
+        U.gameTabs.onSelect("world", "keys")
+        U.hintItems[4].onClick()
+        eq(U.selectedByClick, "match", "32 TABS click: after WORLD the first tab again")
+        -- an older core: no resetFocused / askReset: one WARN each, no throw
+        local rf, ar = U.row.resetFocused, U.game.tabs.askReset
+        U.row.resetFocused, U.game.tabs.askReset = nil, nil
+        U.gameTabs.onSelect("enemies", "keys")
+        U.hintItems[2].onClick(); U.hintItems[2].onClick()
+        U.hintItems[3].onClick()
+        eq(count("^WARN HINTS RESET ROW's click needs core.ui.row.resetFocused"), 1, "32 an older core: one WARN for RESET ROW")
+        eq(count("^WARN HINTS RESET TAB's click needs core.ui.game.tabs.askReset"), 1, "32 an older core: one WARN for RESET TAB")
+        U.row.resetFocused, U.game.tabs.askReset = rf, ar
+    end
     -- the takeover re-creates the bar (no badges): set again
     R:setTakeover(false)
     eq(U.badges.survival, rows.BADGE, "setTakeover: the badge set again on the new bar")
