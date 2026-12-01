@@ -480,9 +480,9 @@ $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D
 )
 
 # UI design system story 39: the clickable hint bars with the keyboard chips on the real screen (the driver's hints.lua).
-$expect['hints'] = $running + @($menuWorld) + @("[$D] SCENARIO hintss*$", "[$D] END result=PASS") + @(
-    "[$D] OK HINTMATCH ", "[$D] OK HINTGREYCLICK ", "[$D] OK HINTENEMIES ", "[$D] OK HINTCLICKROW ", "[$D] OK HINTCLICKTAB "
-    "[$D] OK HINTPAD ", "[$D] OK HINTWORLD ", "[$D] OK HINTPOPKB ", "[$D] OK HINTPOPCLICK ", "[$D] OK HINTPOPPAD "
+$expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[$D\] END result=PASS") + @(
+    "\[$D\] OK HINTMATCH ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
+    "\[$D\] OK HINTPAD ", "\[$D\] OK HINTWORLD ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
 )
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
