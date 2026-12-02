@@ -50,7 +50,7 @@ param(
     [switch] $PreCore,
     [string] $Knobs,
     # '' or a name in scenarios.psd1 (the screen scenarios of story 40 among them), or signal-a / signal-b (the two launches of signal)
-    [ValidateScript({ $_ -in '', 'signal-a', 'signal-b' -or (Import-PowerShellDataFile (Join-Path $PSScriptRoot 'scenarios.psd1')).ContainsKey($_) })] [string] $Scenario = '',
+    [ValidateScript({ $_ -in '', 'signal-a', 'signal-b' -or ($_ -ne 'signal' -and (Import-PowerShellDataFile (Join-Path $PSScriptRoot 'scenarios.psd1')).ContainsKey($_)) })] [string] $Scenario = '',
     [switch] $Force,
     [switch] $Remove,
     [switch] $Staged
