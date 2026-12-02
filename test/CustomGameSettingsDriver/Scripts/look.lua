@@ -105,7 +105,10 @@ return function(X)
                     -- story 36: nothing filled may be drawn over the icon (and the brush must be readable): the card button's resting brush is none (0) or a frame (2, the
     -- game's own Border); a Box, Image or RoundedBox (1, 3, 4) is a fill (Nucleus's flat button style did that)
                     local normal = try(function() return prop(it.w, "Button_48").WidgetStyle.Normal.DrawAs end)
-                    local filled = normal == nil or normal == 1 or normal == 3 or normal == 4 -- an unreadable brush fails too
+                    -- story 41: the Bat card's own hover handler copies its Hovered brush into Normal while the pointer is on it, so a
+                    -- Normal that is the outline-only frame (a RoundedBox with a fully transparent tint) is no fill
+                    local normalA = tonumber(try(function() return prop(it.w, "Button_48").WidgetStyle.Normal.TintColor.SpecifiedColor.A end))
+                    local filled = normal == nil or normal == 1 or normal == 3 or (normal == 4 and not (normalA ~= nil and normalA == 0)) -- an unreadable brush fails too
                     local ok = img ~= nil and res(img) and vis ~= nil and vis ~= 1 and vis ~= 2 and a > 0 and ro > 0 and sz > 0 and draw ~= 0 and not filled
                     say("CARDIMG %s %s resource=%s vis=%s alpha=%.2f opacity=%.2f drawAs=%s rect=%s normalDrawAs=%s", label, it.key,
                         tostring(img and res(img)), tostring(vis), a, ro, tostring(draw), rs(r),
@@ -116,6 +119,56 @@ return function(X)
         end
         check(cards == 10 and #noImg == 0, "CARDIMG %s: every game card's image brush is set, visible and not covered by a filled button brush (%d cards)%s", label, cards,
             #noImg > 0 and (": missing on " .. table.concat(noImg, " ")) or "")
+    end
+
+    -- UI design system story 41: the enemy cards' hover look. Read from each card button's (Button_48) Hovered and Pressed
+    -- brushes. mode "nucleus": an outline-only accent frame (RoundedBox, tint alpha 0, outline the Nucleus accent, 2 units);
+    -- "nightmare": the game's own brushes (NoDrawType, story 31's stock) and, once a nightmare open has recorded them
+    -- (Z.cardStock), equal to those after a live change back (mode "nightmare" again, label live-back).
+    local function lin8(h) local c = h / 255 if c <= 0.04045 then return c / 12.92 end return ((c + 0.055) / 1.055) ^ 2.4 end
+    local ACCENT = { r = lin8(0xd0), g = lin8(0x44), b = lin8(0x3a) } -- N_ACCENT #d0443a in theme.lua (linear)
+    local function brushOf(w, state)
+        return try(function()
+            local br = prop(w, "Button_48").WidgetStyle[state]
+            local t, c = br.TintColor.SpecifiedColor, br.OutlineSettings.Color.SpecifiedColor
+            return { draw = tonumber(br.DrawAs), ta = tonumber(t.A), cr = tonumber(c.R), cg = tonumber(c.G), cb = tonumber(c.B), ca = tonumber(c.A),
+                width = tonumber(br.OutlineSettings.Width), rt = tonumber(br.OutlineSettings.RoundingType), rx = tonumber(br.OutlineSettings.CornerRadii.X) }
+        end)
+    end
+    local function near(a, b) return a ~= nil and b ~= nil and math.abs(a - b) < 0.01 end
+    local function brushStr(b) return b and string.format("draw=%s tintA=%.2f outline=%.3f,%.3f,%.3f,%.2f width=%s rounding=%s radius=%s", tostring(b.draw), b.ta, b.cr, b.cg, b.cb, b.ca, tostring(b.width), tostring(b.rt), tostring(b.rx)) or "unreadable" end
+    function L.cardHover(rows, label, mode)
+        Z.cardStock = Z.cardStock or {}
+        local cards, bad = 0, {}
+        for _, row in ipairs(rows or {}) do
+            for _, it in ipairs(row) do
+                if it.key and not it.key:find("^b%-") then
+                    cards = cards + 1
+                    local hv, pr = brushOf(it.w, "Hovered"), brushOf(it.w, "Pressed")
+                    say("CARDHOV %s %s mode=%s hovered: %s | pressed: %s", label, it.key, mode, brushStr(hv), brushStr(pr))
+                    local good = hv ~= nil and pr ~= nil
+                    if good and mode == "nucleus" then
+                        for _, b in ipairs({ hv, pr }) do
+                            good = good and b.draw == 4 and b.ta == 0 and b.width == 2 and near(b.cr, ACCENT.r) and near(b.cg, ACCENT.g) and near(b.cb, ACCENT.b) and b.ca > 0.99 and b.rt == 0 and b.rx == 3 -- FixedRadius, radius 3
+                        end
+                    elseif good then -- nightmare: the stock brushes, and the same after a restore
+                        -- the game's own hover draws a Border (2) on the card under the pointer (the Bat card, where the pointer rests)
+                        local own = it.key == "bat" and hv.draw == 2 and pr.draw == 2
+                        good = (hv.draw == 0 and pr.draw == 0) or own
+                        local was = Z.cardStock[it.key]
+                        if label:find("live%-back") then
+                            good = good and (own or (was ~= nil and brushStr(was.hv) == brushStr(hv) and brushStr(was.pr) == brushStr(pr)))
+                        elseif was == nil and not own then
+                            Z.cardStock[it.key] = { hv = hv, pr = pr }
+                        end
+                    end
+                    if not good then bad[#bad + 1] = it.key end
+                end
+            end
+        end
+        check(cards == 10 and #bad == 0, "CARDHOV %s: every card's Hovered and Pressed brush is %s (%d cards)%s", label,
+            mode == "nucleus" and "the outline-only accent frame (RoundedBox, fill alpha 0, 2 units)" or "the game's own (NoDrawType; equal to the first open's after a live change)",
+            cards, #bad > 0 and (": wrong on " .. table.concat(bad, " ")) or "")
     end
 
     -- UI design system story 36: the cards' images survive the game's garbage collection (the user's host check
@@ -147,8 +200,11 @@ return function(X)
         shot("screen-cards-" .. label .. "-hover")
     end
 
-    function L.afterGc(label)
-        sstep("gc: before " .. label, function() L.cardImages(TB.grid(), label .. " before-gc") end)
+    function L.afterGc(label, mode)
+        sstep("gc: before " .. label, function()
+            L.cardImages(TB.grid(), label .. " before-gc")
+            L.cardHover(TB.grid(), label .. " before-gc", mode)
+        end)
         shot("screen-cards-" .. label .. "-before-gc")
         L.hover(label)
         sstep("gc: collect " .. label, function()
@@ -156,7 +212,10 @@ return function(X)
             return after(L.GC_WAIT), L.GC_WAIT + 15
         end)
         sstep("gc: collect again " .. label, function() collect() return after(2), 6 end)
-        sstep("gc: after " .. label, function() L.cardImages(TB.grid(), label .. " after-gc") end)
+        sstep("gc: after " .. label, function()
+            L.cardImages(TB.grid(), label .. " after-gc")
+            L.cardHover(TB.grid(), label .. " after-gc", mode)
+        end)
         shot("screen-cards-" .. label .. "-after-gc")
     end
 
@@ -182,7 +241,7 @@ return function(X)
             setTheme(v)
             X.openOnce(1)
             toEnemies(v)
-            L.afterGc(v)
+            L.afterGc(v, v == "nightmare" and "nightmare" or "nucleus") -- auto is this mod's choice: the nucleus look
             close(v)
         end
         setTheme("nightmare")
@@ -190,7 +249,13 @@ return function(X)
         toEnemies("live")
         setTheme("nucleus")
         sstep("cardgc: live settle", function() return after(2), 5 end)
-        L.afterGc("live-nucleus")
+        L.afterGc("live-nucleus", "nucleus")
+        setTheme("nightmare")
+        sstep("cardgc: live settle back", function() return after(2), 5 end)
+        sstep("cardgc: live-back", function()
+            L.cardImages(TB.grid(), "live-back")
+            L.cardHover(TB.grid(), "live-back", "nightmare")
+        end)
         close("live")
         sstep("cardgc: put back", function() ModRef:SetSharedVariable(THEME_KEY, Z.themeWas == nil and "auto" or Z.themeWas) end)
     end
@@ -368,7 +433,7 @@ return function(X)
             sstep("theme: ENEMIES settle " .. v, function() return after(1.0), 3 end)
             shot("screen-theme-enemies-" .. v)
             -- story 36: the cards keep their images through a hover and a collection (nucleus: the theme whose restyler once drew over them)
-            if v == "nucleus" then L.afterGc("theme-nucleus") end
+            if v == "nucleus" then L.afterGc("theme-nucleus", "nucleus") end
             click("theme CONFIRM " .. v, function() return prop(screen(), "Create_3") end)
             click("theme Back " .. v, function() return prop(screen(), "Back") end)
             sstep("theme: closed " .. v, function() return function() return screen() == nil end, 10, "screen closed theme " .. v end)
