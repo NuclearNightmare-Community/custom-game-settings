@@ -191,7 +191,9 @@ try {
     Remove-Item $pkg, $newPkg -Recurse -Force
 
     # Story 7 and 8: the VM-only scenarios refuse the host before anything is deployed.
-    foreach ($s in 'screen', 'signal', 'no-core', 'old-core') {
+    # Story 40: so is every part of screen (scenarios.psd1 names them: the six screen-* scenarios).
+    $table = Import-PowerShellDataFile (Join-Path $repo 'scenarios.psd1')
+    foreach ($s in @('screen', 'signal', 'no-core', 'old-core') + @(@($table.GetEnumerator() | ForEach-Object { $_.Key }) | Where-Object { $_ -like 'screen-*' } | Sort-Object)) {
         $out = & pwsh -NoProfile -NonInteractive -File (Join-Path $repo 'run.ps1') -Instance $inst -Scenario $s 2>&1 | Out-String
         Ok ($LASTEXITCODE -eq 1 -and $out -match "refused: scenario '$s' needs .*pass -Target vm") "host: $s refused (VM only)" $out
     }
@@ -200,6 +202,13 @@ try {
     $r = Invoke-Run @('-Scenario', 'spread') -log $log
     Ok ($r.Call.TimeoutSec -eq 3600 -and $r.Call.Dev -match 'knobs = "spread=20"') 'spread: 2400 x 1.5 and its knobs' ($r.Call | ConvertTo-Json -Compress)
 
+    # Story 40: a part of screen runs like screen: its own scenario in the driver's scenario.txt, no knobs, the limit of
+    # scenarios.psd1 x 1.5 (the table's HostLimit is the measured VM time, so the VM limit is about 1.5 x the measurement).
+    foreach ($s in @(@($table.GetEnumerator() | ForEach-Object { $_.Key }) | Where-Object { $_ -like 'screen-*' } | Sort-Object)) {
+        $r = Invoke-Run @('-Scenario', $s) -log $log
+        Ok ($r.Call.TimeoutSec -eq [int][math]::Ceiling($table[$s].HostLimit * 1.5) -and $r.Call.ScenarioTxt -eq $s -and $r.Call.LogOut -eq (Join-Path $keptDir "$s.vm.log")) "${s} in the VM: its limit from scenarios.psd1, its scenario.txt and kept log" ($r.Call | ConvertTo-Json -Compress)
+        Ok ($r.Out -match "CustomGameSettings \S+ deployed \(test, with CustomGameSettingsDriver, scenario $s\)") "${s}: deployed with its own scenario" $r.Out
+    }
     # Static: the VM verdict is check.ps1 -Target vm.
     $text = Get-Content (Join-Path $repo 'run.ps1') -Raw
     Ok ($text -match "check\.ps1'\) -Log \`$kept -Scenario \`$Scenario -Target vm") 'run.ps1 judges a VM log with check.ps1 -Target vm'

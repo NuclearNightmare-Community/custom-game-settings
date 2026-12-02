@@ -108,6 +108,12 @@
                     MARKPRESET, MARKLEFT; "ROWS change enemyDamage=default", "ROWS reset enemyDamage how=click", "ROWS
                     reset cold how=keys", "POPUP reset dmg.meek how=keys", exactly one "TABS reset enemies n=2",
                     "HINTS tab enemies items=4", and no "WARN MARKS" line.
+  UI design system story 40 (the screen flow in parts; scenarios.psd1 lists each scenario's Parts): screen-opens (the ten
+                    opens: SCTEN, SCNEWROWS, SCPICKTEN, GRIDOPENS), screen-tabs (the eleventh open's tab chrome, look.lua's
+                    onScreen, the four audits), screen-rows (Enemy Damage .. the pickers, DT7-A, SCREOPEN), screen-enemies
+                    (the grid and the popup), screen-marks (marks.lua) and screen-theme (look.lua's themes and mm) each
+                    expect the lines of their own part; `screen` runs all six in one launch and expects their union. -ShowExpected
+                    prints a scenario's patterns as JSON (the unit tests compare the parts with screen).
   Story 8 (the epic's success checks):
     spread          Normal, Damage Spread 20: at least 200 Meek HIT lines (kind hit, or survivable on the real-attack route:
                     rolled is the roll either way), every one scaled=25; their rolled values have mean 25 +- 1, sample
@@ -140,11 +146,11 @@ param(
     [string] $Instance,
     [string] $Log,
     [string] $FirstLog, # signal only: launch 1's log (-Log is launch 2's)
-    [ValidateSet('ready', 'old-core', 'no-core', 'host', 'hand', 'unit', 'scaled', 'flip', 'per-enemy', 'default', 'clash',
-                 'cold', 'cold-zero', 'frostbite', 'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen',
-                 'spread', 'spread-grab', 'signal', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc', 'keys', 'hints')]
+    # a name in scenarios.psd1 (story 40: the screen scenarios among them) or one of these (they need no driver)
+    [ValidateScript({ $_ -in 'ready', 'host', 'hand', 'unit' -or (Import-PowerShellDataFile (Join-Path $PSScriptRoot 'scenarios.psd1')).ContainsKey($_) })]
     [string] $Scenario = 'ready',
-    [ValidateSet('host', 'vm')] [string] $Target = 'host'
+    [ValidateSet('host', 'vm')] [string] $Target = 'host',
+    [switch] $ShowExpected # print the patterns the scenario expects as JSON and exit (the unit tests compare the screen parts with screen)
 )
 if ($Scenario -eq 'unit') { & pwsh -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'test.ps1'); exit $LASTEXITCODE }
 . (Join-Path $PSScriptRoot 'deploy-lib.ps1')
@@ -322,154 +328,197 @@ $expect['presets'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ 
     "\[$D\] OK KILLBOX meek ticked=true after=select \(want true\)\s*$"
 ) })
 # Story 7: menu only, VM; the rows declared once, the model lines judged below.
-$screenNotShown = ($Scenario -eq 'screen') -and @($lines | Where-Object { $_ -match "\[$D\] END result=NOTSHOWN " }).Count -gt 0 -and
+# UI design system story 40: the screen flow is split into parts (opens, tabs, rows, enemies, marks, theme; scenarios.psd1 names
+# them per scenario). Each screen-<part> scenario expects the lines of its part, `screen` (one launch, all parts) the union.
+# A line is in the part of the scenario that does it; a part that needs state another part leaves sets it up without judging it
+# (the driver's main.lua), so a line a part only provokes (ROWS change dmg.meek=150 while rows sets Meek up) is not required there.
+$scenarioTable = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'scenarios.psd1')
+$screenRun = @(if ($scenarioTable.ContainsKey($Scenario) -and $scenarioTable[$Scenario].Parts) { $scenarioTable[$Scenario].Parts })
+$isScreen = $screenRun.Count -gt 0
+$screenNotShown = $isScreen -and @($lines | Where-Object { $_ -match "\[$D\] END result=NOTSHOWN " }).Count -gt 0 -and
     @($lines | Where-Object { $_ -match "\[$D\] FAIL " }).Count -eq 0
-$expect['screen'] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -notmatch 'WHITEOUT' }) + @(
-    "#1|\[$C\] ROWS declared 7\s*$"
-    "!\[$C\] MATCH start "
-    "\[$D\] OK SCTEN "
-    "\[$D\] OK SCNEWROWS "
-    "\[$D\] OK SCPICKTEN "
-) + $(if ($screenNotShown) { @() } else { @(
-    "\[$C\] ROWS change frostbite=2\.5 rows=\S*frostbite=2\.5\S*\s*$"
-    "\[$D\] OK SCSTEP "
-    "\[$C\] ROWS follow difficulty=\d classified=1 enemyDamage=\d+ cold=\d+ revives=4\s*$"
-    "\[$D\] OK SCCLASS a real click"
-    "\[$D\] OK SCCLASS the Default Reinforcement Tokens row follows"
-    "\[$C\] ROWS follow difficulty=3 classified=1 enemyDamage=17 cold=50 revives=4\s*$"
-    "\[$D\] OK SCPRESETDIFF "
-    "\[$D\] OK SCREOPEN "
-    "\[$C\] ROWS change enemyDamage=57 rows=enemyDamage=57\s*$"
-    "\[$C\] ROWS change enemyDamage=200 rows=enemyDamage=200\s*$"
-    "\[$C\] ROWS change enemyDamage=default rows=\s*$"
-    "\[$C\] ROWS change cold=150 rows=cold=150\s*$"
-    "\[$C\] ROWS follow difficulty=0 classified=\d enemyDamage=100 cold=200 revives=\d+\s*$"
-    "\[$C\] ROWS follow difficulty=1 classified=\d enemyDamage=50 cold=133 revives=\d+\s*$"
-    "\[$C\] PRESETS save index=\d+ name=DT7-A knobs=enemyDamage=17( \S+)*\s*$"
-    "\[$C\] PRESETS select none \(rows unchanged\)\s*$"
-    "\[$C\] PRESETS select index=\d+ name=DT7-A knobs=enemyDamage=17( \S+)*\s*$"
-    "\[$D\] OK SCPRESET "
-    # Story 14: Meek's box clicked for real (in the popup since story 16), DT7-A saved and selected with it.
-    "#1|\[$C\] ROWS change kill\.meek=1 rows=\S*kill\.meek=1\S*\s*$"
-    "\[$C\] PRESETS save index=\d+ name=DT7-A knobs=enemyDamage=17 (\S+ )*kill\.meek=1\s*$"
-    "\[$C\] PRESETS select index=\d+ name=DT7-A knobs=enemyDamage=17 (\S+ )*kill\.meek=1\s*$"
-    # Story 17 (DW-120): the box's own ticked state (its Icon brush) at the first open, after the click, DT7-A's select
-    # and the reopen.
-    "\[$D\] OK KILLBOX meek ticked=false after=open \(want false\)\s*$"
-    "\[$D\] OK KILLBOX meek ticked=true after=click \(want true\)\s*$"
-    "\[$D\] OK KILLBOX meek ticked=true after=select \(want true\)\s*$"
-    "\[$D\] OK KILLBOX meek ticked=false after=reopen \(want false\)\s*$"
-    # Story 16: the enemy cards and the popup.
-    "\[$C\] CARDS opened cards=10 tips=10 "
-    "!\[$C\] CARDS opened (?!cards=10 tips=10 )"
-    "\[$D\] OK POPHOVER "
-    "\[$D\] OK POPCLICK "
-    "\[$D\] OK POPFOCUS "
-    "\[$D\] OK POPFILL "
-    "\[$D\] OK POPENABLE "
-    "\[$D\] OK POPDMG a real drag"
-    "\[$D\] OK POPDMG 150 typed"
-    "\[$C\] ROWS change dmg\.meek=150 rows=\S*dmg\.meek=150\S*\s*$"
-    "\[$D\] OK POPKILL "
-    "\[$D\] OK POPCLOSE Escape"
-    "\[$D\] OK POPCLOSE Enter"
-    "\[$D\] OK POPCLOSE BACK"
-    "\[$D\] OK POPREFUSE Stalker, the last"
-    "\[$C\] POPUP enabled stalker want=false result=refused now=true\s*$"
-    "\[$D\] OK POPREFUSE every card"
-    "\[$D\] OK POPOTHERROW "
-    "\[$D\] OK POPOTHER Leech's popup"
-    "\[$D\] OK POPOTHER Leech's Enabled"
-    "\[$D\] OK POPBAT "
-    "\[$D\] OK POPPRESET "
-    "\[$D\] OK POPLEFT "
-    "\[$D\] OK POPPARENT "
-    "\[$C\] POPUP closed meek \(closed parent\)\s*$"
-    # Story 21: the tabs, the key hints, the hidden duplicates, the rename, the popup's light dismiss, the tooltip.
+# Required even when the driver ends NOTSHOWN.
+$screenAlways = @{
+    opens = @("\[$D\] OK SCTEN ", "\[$D\] OK SCNEWROWS ", "\[$D\] OK SCPICKTEN ")
+}
+# Required by every screen scenario (the declarations come at load; the negatives watch every open).
+$screenCommon = @(
     "#1|\[$C\] TABS declared 4 tabs takeover=true hints=true\s*$"
     "!\[$C\] TABS takeover=false"
-    "\[$D\] OK SCTABS open 1: "
-    "\[$D\] OK TABOPEN "
-    "\[$D\] OK TABKEY "
-    "\[$C\] TABS select enemies how=keys\s*$"
-    "\[$C\] TABS select world how=click\s*$"
-    "\[$D\] OK TABWRAP "
-    "\[$D\] OK TABTYPE "
-    "\[$D\] OK TABPOPUP "
-    "\[$D\] OK TABNIGHTMARE "
-    "\[$D\] OK TABPRESET "
-    "\[$D\] OK HIDDEN "
-    "\[$D\] OK RENAME "
-    "\[$D\] OK DISMISS "
-    "\[$D\] OK TIP "
-    "\[$D\] OK TABBACK "
-    "#2|\[$C\] HINTS back\s*$"   # TABBACK's click and (UI design system story 3) CWESC's Escape
-    "\[$D\] OK TABCLOSED "
-    "\[$D\] OK TABREOPEN "
-    "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
-    "\[$D\] OK TABSLOT "
-    # Story 22: the cards and the four enemy tiles as core's grid (2 rows of 7), no Other enemies row.
     "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=false\s*$"
     "!\[$C\] (ERROR )?GRID could not be declared"
-    "\[$D\] OK GRIDOPENS "
-    "\[$D\] OK GRIDOPEN "
-    "\[$D\] OK GRIDREOPEN "
-    "\[$D\] OK NOOTHERROW "
-    "\[$D\] OK GRIDTIP "
-    "\[$D\] OK GRIDCLICK "
-    "\[$D\] OK GRIDNAV "
-    # The rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story 22:
-    # ENEMIES too, with the grid).
-    # UI design system story 5 (CW note 4): fits = the body's visible bottom clear of SAVE WORLD PRESET (clear=true) and
-    # the rows either inside the body or scrolling; ENEMIES (with the grid) scrolls.
-    "\[$D\] TABFIT ENEMIES rows=\d+ box=\d+ fits=true clear=true scrolls=true\s*$"
-    "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
-    "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
-    "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
-    "!\[$D\] TABFIT \S+ rows=\d+ box=\d+ fits=false"
-    # UI design system story 5: Create World in the nucleus look (the driver's look.lua)
-    "\[$D\] OK TABCENTRE "
-    "\[$D\] OK TABRULE "
-    "\[$D\] OK FOOTRULE "
-    "#5|\[$D\] OK ROWLOOK "
-    "\[$D\] OK GRIDCENTRE "
-    "\[$D\] OK TILEFRAME "
-    "\[$D\] OK CARDIMG ENEMIES: "   # UI design system story 31: every game card keeps its image, on ENEMIES and in each theme
-    "\[$D\] OK CARDIMG nightmare: "
-    "\[$D\] OK CARDIMG nucleus: "
-    "\[$D\] OK CARDIMG auto: "
-    "\[$D\] OK CARDIMG theme-nucleus before-gc: "   # UI design system story 36: after a hover and a forced collection
-    "\[$D\] OK CARDGC theme-nucleus: the forced collection ran "
-    "\[$D\] OK CARDIMG theme-nucleus after-gc: "
-    "\[$D\] OK FOCUSLAST "
-    "\[$D\] OK CWTHEME nightmare: "
-    "\[$D\] OK CWTHEME nucleus: "
-    "\[$D\] OK CWTHEME auto: "
-    "?\[$D\] (MMSHOT sp-screen-mm\.png taken|SKIP MMSHOT)"   # UI design system story 6: Mod Manager's window shot (or its SKIP), soft
+    "!\[$C\] CARDS opened (?!cards=10 tips=10 )"
     "!\[$C\] WARN game look "
+)
+$screenPart = [ordered]@{
+    # ten opens of the screen by real clicks: the rows in order, the grid, the Difficulty picker
+    opens = @(
+        "\[$D\] OK SCTABS open 1: "
+        "\[$D\] OK GRIDOPENS "
+    )
+    # the eleventh open's tab chrome: the four tabs, their shots and audits, look.lua's onScreen, the tab keys and the panel's back
+    tabs = @(
+        "\[$D\] OK TABOPEN "
+        "\[$D\] OK TABKEY "
+        "\[$C\] TABS select enemies how=keys\s*$"
+        "\[$C\] TABS select world how=click\s*$"
+        "\[$D\] OK TABWRAP "
+        "\[$D\] OK TABTYPE "
+        "\[$D\] OK HIDDEN "
+        "\[$D\] OK TABSLOT "
+        "\[$D\] OK TABBACK "
+        "#2|\[$C\] HINTS back\s*$"   # TABBACK's click and (UI design system story 3) CWESC's Escape
+        "\[$D\] OK TABCLOSED "
+        "\[$D\] OK TABREOPEN "
+        "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
+        # The rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story 22:
+        # ENEMIES too, with the grid).
+        # UI design system story 5 (CW note 4): fits = the body's visible bottom clear of SAVE WORLD PRESET (clear=true) and
+        # the rows either inside the body or scrolling; ENEMIES (with the grid) scrolls.
+        "\[$D\] TABFIT ENEMIES rows=\d+ box=\d+ fits=true clear=true scrolls=true\s*$"
+        "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        "!\[$D\] TABFIT \S+ rows=\d+ box=\d+ fits=false"
+        # UI design system story 5: Create World in the nucleus look (the driver's look.lua, onScreen)
+        "\[$D\] OK TABCENTRE "
+        "\[$D\] OK TABRULE "
+        "\[$D\] OK FOOTRULE "
+        "#5|\[$D\] OK ROWLOOK "
+        "\[$D\] OK GRIDCENTRE "
+        "\[$D\] OK TILEFRAME "
+        "\[$D\] OK CARDIMG ENEMIES: "   # UI design system story 31: every game card keeps its image, on ENEMIES and in each theme
+        "\[$D\] OK FOCUSLAST "
+    )
+    # the settings rows: Enemy Damage, Cold, Frostbite, Nightmare, the two pickers, the preset DT7-A saved, selected and deleted, a new open
+    rows = @(
+        "\[$C\] ROWS change frostbite=2\.5 rows=\S*frostbite=2\.5\S*\s*$"
+        "\[$D\] OK SCSTEP "
+        "\[$C\] ROWS follow difficulty=\d classified=1 enemyDamage=\d+ cold=\d+ revives=4\s*$"
+        "\[$D\] OK SCCLASS a real click"
+        "\[$D\] OK SCCLASS the Default Reinforcement Tokens row follows"
+        "\[$C\] ROWS follow difficulty=3 classified=1 enemyDamage=17 cold=50 revives=4\s*$"
+        "\[$D\] OK SCPRESETDIFF "
+        "\[$D\] OK SCREOPEN "
+        "\[$C\] ROWS change enemyDamage=57 rows=enemyDamage=57\s*$"
+        "\[$C\] ROWS change enemyDamage=200 rows=enemyDamage=200\s*$"
+        "\[$C\] ROWS change enemyDamage=default rows=\s*$"
+        "\[$C\] ROWS change cold=150 rows=cold=150\s*$"
+        "\[$C\] ROWS follow difficulty=0 classified=\d enemyDamage=100 cold=200 revives=\d+\s*$"
+        "\[$C\] ROWS follow difficulty=1 classified=\d enemyDamage=50 cold=133 revives=\d+\s*$"
+        "\[$C\] PRESETS save index=\d+ name=DT7-A knobs=enemyDamage=17( \S+)*\s*$"
+        "\[$C\] PRESETS select none \(rows unchanged\)\s*$"
+        "\[$C\] PRESETS select index=\d+ name=DT7-A knobs=enemyDamage=17( \S+)*\s*$"
+        "\[$D\] OK SCPRESET "
+        # Story 14: Meek's box clicked (in the popup since story 16; rows sets it up itself, unjudged), DT7-A saved and selected with it.
+        "#1|\[$C\] ROWS change kill\.meek=1 rows=\S*kill\.meek=1\S*\s*$"
+        "\[$C\] PRESETS save index=\d+ name=DT7-A knobs=enemyDamage=17 (\S+ )*kill\.meek=1\s*$"
+        "\[$C\] PRESETS select index=\d+ name=DT7-A knobs=enemyDamage=17 (\S+ )*kill\.meek=1\s*$"
+        # Story 17 (DW-120): the box's own ticked state (its Icon brush) after DT7-A's select.
+        "\[$D\] OK KILLBOX meek ticked=true after=select \(want true\)\s*$"
+        # Story 21 and 16: Nightmare on ENEMIES, the preset selected on WORLD, DT7-A's popup state, the cards left as found.
+        "\[$D\] OK TABNIGHTMARE "
+        "\[$D\] OK TABPRESET "
+        "\[$D\] OK POPPRESET "
+        "\[$D\] OK POPLEFT "
+    )
+    # the enemy cards, the grid and the popup
+    enemies = @(
+        # Story 14 and 17 (DW-120): Meek's box (in the popup since story 16): at the first open, after the click and after the reopen.
+        "#1|\[$C\] ROWS change kill\.meek=1 rows=\S*kill\.meek=1\S*\s*$"
+        "\[$D\] OK KILLBOX meek ticked=false after=open \(want false\)\s*$"
+        "\[$D\] OK KILLBOX meek ticked=true after=click \(want true\)\s*$"
+        "\[$D\] OK KILLBOX meek ticked=false after=reopen \(want false\)\s*$"
+        # Story 16: the enemy cards and the popup.
+        "\[$C\] CARDS opened cards=10 tips=10 "
+        "\[$D\] OK POPHOVER "
+        "\[$D\] OK POPCLICK "
+        "\[$D\] OK POPFOCUS "
+        "\[$D\] OK POPFILL "
+        "\[$D\] OK POPENABLE "
+        "\[$D\] OK POPDMG a real drag"
+        "\[$D\] OK POPDMG 150 typed"
+        "\[$C\] ROWS change dmg\.meek=150 rows=\S*dmg\.meek=150\S*\s*$"
+        "\[$D\] OK POPKILL "
+        "\[$D\] OK POPCLOSE Escape"
+        "\[$D\] OK POPCLOSE Enter"
+        "\[$D\] OK POPCLOSE BACK"
+        "\[$D\] OK POPREFUSE Stalker, the last"
+        "\[$C\] POPUP enabled stalker want=false result=refused now=true\s*$"
+        "\[$D\] OK POPREFUSE every card"
+        "\[$D\] OK POPOTHERROW "
+        "\[$D\] OK POPOTHER Leech's popup"
+        "\[$D\] OK POPOTHER Leech's Enabled"
+        "\[$D\] OK POPBAT "
+        "\[$D\] OK POPPARENT "
+        "\[$C\] POPUP closed meek \(closed parent\)\s*$"
+        # Story 21: the popup beside the tab keys, the rename, the light dismiss, the tooltip.
+        "\[$D\] OK TABPOPUP "
+        "\[$D\] OK RENAME "
+        "\[$D\] OK DISMISS "
+        "\[$D\] OK TIP "
+        # Story 22: the cards and the four enemy tiles as core's grid (2 rows of 7), no Other enemies row.
+        "\[$D\] OK GRIDOPEN "
+        "\[$D\] OK GRIDREOPEN "
+        "\[$D\] OK NOOTHERROW "
+        "\[$D\] OK GRIDTIP "
+        "\[$D\] OK GRIDCLICK "
+        "\[$D\] OK GRIDNAV "
+    )
     # Story 23: the custom-value dots, the badges, Y and X, the hints per tab (the driver's marks.lua).
-    "\[$D\] OK MARKROW "
-    "\[$D\] OK MARKCLICK "
-    "\[$D\] OK MARKY "
-    "\[$D\] OK MARKCARD "
-    "\[$D\] OK MARKTILE "
-    "\[$D\] OK MARKBADGE "
-    "\[$D\] OK TABRESET "
-    "\[$D\] OK TABCOUNT "
-    "\[$D\] OK TABCANCEL "
-    "\[$D\] OK TABRESET0 "
-    "\[$D\] OK HINTTAB "
-    "\[$D\] OK POPMARK "
-    "\[$D\] OK MARKPRESET "
-    "\[$D\] OK MARKLEFT "
-    "\[$C\] ROWS change enemyDamage=default rows=\S*\s*$"
-    "\[$C\] ROWS reset enemyDamage how=click\s*$"
-    "\[$C\] ROWS reset cold how=keys\s*$"
-    "\[$C\] POPUP reset dmg\.meek how=keys\s*$"
-    "#1|\[$C\] TABS reset enemies n=2\s*$"
-    "\[$C\] HINTS tab enemies items=4\s*$"
-    "!\[$C\] WARN MARKS "
-) })
+    marks = @(
+        "\[$D\] OK MARKROW "
+        "\[$D\] OK MARKCLICK "
+        "\[$D\] OK MARKY "
+        "\[$D\] OK MARKCARD "
+        "\[$D\] OK MARKTILE "
+        "\[$D\] OK MARKBADGE "
+        "\[$D\] OK TABRESET "
+        "\[$D\] OK TABCOUNT "
+        "\[$D\] OK TABCANCEL "
+        "\[$D\] OK TABRESET0 "
+        "\[$D\] OK HINTTAB "
+        "\[$D\] OK POPMARK "
+        "\[$D\] OK MARKPRESET "
+        "\[$D\] OK MARKLEFT "
+        "\[$C\] ROWS change enemyDamage=default rows=\S*\s*$"
+        "\[$C\] ROWS reset enemyDamage how=click\s*$"
+        "\[$C\] ROWS reset cold how=keys\s*$"
+        "\[$C\] POPUP reset dmg\.meek how=keys\s*$"
+        "#1|\[$C\] TABS reset enemies n=2\s*$"
+        "\[$C\] HINTS tab enemies items=4\s*$"
+        "!\[$C\] WARN MARKS "
+    )
+    # the Theme setting: Create World in each theme, the cards' images through a collection, Mod Manager's window once
+    theme = @(
+        "\[$D\] OK CARDIMG nightmare: "
+        "\[$D\] OK CARDIMG nucleus: "
+        "\[$D\] OK CARDIMG auto: "
+        "\[$D\] OK CARDIMG theme-nucleus before-gc: "   # UI design system story 36: after a hover and a forced collection
+        "\[$D\] OK CARDGC theme-nucleus: the forced collection ran "
+        "\[$D\] OK CARDIMG theme-nucleus after-gc: "
+        "\[$D\] OK CWTHEME nightmare: "
+        "\[$D\] OK CWTHEME nucleus: "
+        "\[$D\] OK CWTHEME auto: "
+        "?\[$D\] (MMSHOT sp-screen-mm\.png taken|SKIP MMSHOT)"   # UI design system story 6: Mod Manager's window shot (or its SKIP), soft
+    )
+}
+# What a part run alone needs that `screen` doesn't repeat: its first open is the eleventh (the ten opens are the opens part's).
+$screenSolo = @{}
+foreach ($p in 'tabs', 'rows', 'enemies', 'marks') { $screenSolo[$p] = @("\[$D\] OK SCTABS open 11: ") }
+function Get-ScreenPatterns([string[]] $parts, [bool] $alone) {
+    $always = @($parts | ForEach-Object { $screenAlways[$_] } | Where-Object { $_ })
+    $rest = @($screenCommon) + @($parts | ForEach-Object { $screenPart[$_] } | ForEach-Object { $_ }) + $(if ($alone) { @($parts | ForEach-Object { $screenSolo[$_] } | ForEach-Object { $_ }) })
+    [pscustomobject]@{ Always = $always; Rest = @($rest | Where-Object { $_ } | Select-Object -Unique) }
+}
+if ($isScreen) {
+    $sp = Get-ScreenPatterns $screenRun ($screenRun.Count -eq 1)
+    $expect[$Scenario] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -notmatch 'WHITEOUT' }) + @(
+        "#1|\[$C\] ROWS declared 7\s*$"
+        "!\[$C\] MATCH start "
+    ) + @($sp.Always) + $(if ($screenNotShown) { @() } else { @($sp.Rest) })
+}
+if ($ShowExpected) { ConvertTo-Json -InputObject @($expect[$Scenario]) -Compress; exit 0 }
 
 # UI design system story 38: the keyboard map on the real screen (the driver's keys.lua).
 $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D\] END result=PASS") + @(
@@ -593,11 +642,11 @@ function Test-Audits($ls, [string[]] $want) {
         }
     }
 }
-if ($Scenario -eq 'screen' -and -not $screenNotShown -and -not $launch2Missing) { Test-Audits $lines @('cw-match', 'cw-enemies', 'cw-survival', 'cw-world') }
+if ('tabs' -in $screenRun -and -not $screenNotShown -and -not $launch2Missing) { Test-Audits $lines @('cw-match', 'cw-enemies', 'cw-survival', 'cw-world') }
 
 function IndexOf([string] $p) { for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $p) { return $i } } return -1 }
 
-if ($Scenario -in @('ready', 'host', 'hand', 'presets', 'screen', 'signal') + @($story3.Keys) -and -not $launch2Missing) {
+if ($Scenario -in @('ready', 'host', 'hand', 'presets', 'signal') + @(if ($isScreen) { $Scenario }) + @($story3.Keys) -and -not $launch2Missing) {
     $ic, $ir = (IndexOf "\[$C\] CONNECT ok "), (IndexOf "\[$C\] READY ")
     if ($ic -ge 0 -and $ir -gt $ic) { Pass 'READY comes after CONNECT ok' } else { Fail "READY comes after CONNECT ok (CONNECT at line $ic, READY at line $ir)" }
     # Dev core mode: connected to a core dependsOn doesn't accept -> exactly one pre-core WARN; otherwise none.
@@ -660,7 +709,7 @@ if ($Scenario -eq 'presets' -and -not $presetsNotShown) {
 
 # Story 7: Enemy Damage's model lines in order: the dragged value (the driver's SCDRAG), 57, 200 (999 clamped), Default,
 # then 17 and 40 (the preset part). Story 23's marks part (after the reopen) adds its own lines after these six.
-if ($Scenario -eq 'screen' -and -not $screenNotShown) {
+if ('rows' -in $screenRun -and -not $screenNotShown) {
     $drag = @($lines | Where-Object { $_ -match "\[$D\] OK SCDRAG value=(\d+) " } | ForEach-Object { $null = $_ -match "\[$D\] OK SCDRAG value=(\d+) "; $Matches[1] })
     $seq = @($lines | Where-Object { $_ -match "\[$C\] ROWS change enemyDamage=(\S+) " } | ForEach-Object { $null = $_ -match "\[$C\] ROWS change enemyDamage=(\S+) "; $Matches[1] })
     if (-not $drag.Count) { Fail 'the driver''s OK SCDRAG line (the dragged value)' }

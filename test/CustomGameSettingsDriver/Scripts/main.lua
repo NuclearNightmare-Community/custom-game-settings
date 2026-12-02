@@ -163,7 +163,17 @@ local SCENARIOS = {
     -- Story 6: the main menu only (no match, no WHITEOUT line).
     ["presets"] = { diff = 2, special = "presets", cases = {} },
     -- Story 7: the rows on the create-world screen (the main menu only; real input, VM only).
-    ["screen"] = { diff = 2, special = "screen", cases = {} },
+    ["screen"] = { diff = 2, special = "screen", cases = {} }, -- every part, in one launch
+    -- UI design system story 40: the same flow in parts (scenarios.psd1 and check.ps1 carry the same lists): opens (ten
+    -- opens), tabs (the eleventh open's tab chrome), rows (the settings rows and the preset), enemies (the cards, the
+    -- grid and the popup), marks (marks.lua), theme (look.lua's themes and mm). A part that needs state another part
+    -- leaves sets it up itself and judges nothing of it.
+    ["screen-opens"] = { diff = 2, special = "screen", parts = { "opens" }, cases = {} },
+    ["screen-tabs"] = { diff = 2, special = "screen", parts = { "tabs" }, cases = {} },
+    ["screen-rows"] = { diff = 2, special = "screen", parts = { "rows" }, cases = {} },
+    ["screen-enemies"] = { diff = 2, special = "screen", parts = { "enemies" }, cases = {} },
+    ["screen-marks"] = { diff = 2, special = "screen", parts = { "marks" }, cases = {} },
+    ["screen-theme"] = { diff = 2, special = "screen", parts = { "theme" }, cases = {} },
     -- Story 21: the spike for the create-world tabs (the main menu only; real input, VM only; spike.lua).
     ["tabspike"] = { diff = 2, special = "tabspike", cases = {} },
     -- UI design system story 36: the enemy cards' images across a garbage collection (look.lua cardgc; VM only).
@@ -1968,7 +1978,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     -- Story 16: the per-enemy rows moved into the popup. Story 22: the four enemies are tiles in ENEMYSLOTBOX (no row).
     local NROWS = #KNOBS -- the knob rows (7)
     local OTHER = { "leech", "infectedDog", "infectedPlayer", "monster" }
-    local Z = { snap = nil, snaps = 0, snapOurs = nil, paths = {}, abort = false, allOk = true }
+    local Z = { snap = nil, snaps = 0, snapOurs = nil, paths = {}, abort = false, allOk = true, opened = 0 }
+    -- UI design system story 40: whether this scenario runs a part of the flow (SC.parts; none: every part, as `screen`).
+    -- A part that needs what another part leaves (DT7-A with Meek's Insta-kill and Mimic off, Z.init, Z.row2, Z.g1 and
+    -- Z.g3, the tab it starts on) sets it up itself when that part isn't in the run, and never judges it.
+    function Z.has(p)
+        if not SC.parts then return true end
+        for _, q in ipairs(SC.parts) do if q == p then return true end end
+        return false
+    end
     -- Story 21: the tabs' helpers (filled below; a table, so the block adds one local).
     local TB = {}
     local function try(f) local ok, r = pcall(f) if ok then return r end return nil end
@@ -2497,6 +2515,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end)
         sstep("sc: settle attach " .. n, function() return after(1), 4 end) -- the insert pass runs on the opened tick
         sstep("sc: order " .. n, function()
+            Z.opened = Z.opened + 1 -- the opens done (story 40: GRIDREOPEN counts them)
             local vb = vbOf()
             if not check(vb ~= nil, "SCLIST open %d: %s found", n, VB) then Z.allOk = false return end
             -- Story 21: the box holds the tab bar and MATCH's rows; every game row and every row of ours is once in the box
@@ -2569,6 +2588,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         click("Back " .. label, function() return prop(screen(), "Back") end)
         sstep("sc: closed " .. label, function() return function() return screen() == nil end, 10, "screen closed " .. label end)
     end
+    -- look.lua (UI design system story 5): Z.LK, once (a function in Z: main.lua's screen block is near Lua's 200-locals limit).
+    function Z.loadLook()
+        if Z.LK then return end
+        local lookFn, lookErr = loadfile(scriptDir .. "\\look.lua")
+        if not lookFn then check(false, "LOOK look.lua: %s", tostring(lookErr)) return end
+        Z.LK = lookFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
+            rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
+            classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
+            tabClick = tabClick, tabIs = tabIs, configure = configure, pointOf = pointOf, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
+            H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request })
+    end
     if SC.special == "tabspike" then
     -- Story 21's spike (spike.lua, next to this file): S1..S5, one SPIKE line each.
     local spikeFn, spikeErr = loadfile(scriptDir .. "\\spike.lua")
@@ -2616,6 +2646,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     confirmBack("hints")
     elseif SC.special == "screen" then
     Z.picks = 0
+    if Z.has("opens") then -- part opens: ten opens by real clicks (SCTEN, SCNEWROWS, SCPICKTEN, GRIDOPENS)
     for n = 1, OPENS do
         openOnce(n)
         -- The game's Difficulty picker works on every open: next (Normal -> Hard), then back (Hard -> Normal).
@@ -2641,8 +2672,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         check(Z.allOk and k == OPENS and Z.snaps >= OPENS, "SCTEN %d opens by real clicks: every row once, in order, the game rows in stock order; %d distinct row widgets, %d Construct snapshots", OPENS, k, Z.snaps)
         check(Z.picks == OPENS, "SCPICKTEN the Difficulty picker changed its value by real clicks (and back) on %d of %d opens", Z.picks, OPENS)
     end)
+    end -- part opens
 
-    -- The eleventh open: the settings shown, then the real input.
+    -- The eleventh open: the settings shown, then the real input (the first open of the parts that need the screen).
+    if Z.has("tabs") or Z.has("rows") or Z.has("enemies") or Z.has("marks") then
     openOnce(OPENS + 1)
     sstep("sc: delete leftovers", function()
         local n = 0
@@ -2657,9 +2690,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         say("CLEANUP deleted %d leftover %s preset(s)", n, PREFIX)
         return after(1), 3
     end)
-    configure(tostring(OPENS + 1))
-    shot("screen-rows")
+    if Z.has("tabs") or Z.has("rows") or Z.has("enemies") then configure(tostring(OPENS + 1)) end -- marks does its own CONFIGURE
+    if Z.has("tabs") then shot("screen-rows") end
+    end -- the eleventh open
 
+    if Z.has("tabs") then -- part tabs: the eleventh open's tab chrome
     -- Story 21: TABOPEN (MATCH, the bar, the hints), the four tabs by E, E, Q and a click (TABKEY, shots and TABFIT
     -- per tab), the wrap (TABWRAP), typing in the preset name (TABTYPE), the duplicate rows on no tab (HIDDEN).
     sstep("tab: open", function()
@@ -2695,17 +2730,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     auditReq("cw-world")
     -- UI design system story 5: Create World in the nucleus look (look.lua, next to this file): TABCENTRE, TABRULE,
     -- FOOTRULE, GRIDCENTRE, TILEFRAME, ROWLOOK, FOCUSLAST on the open screen; CWTHEME (the Theme setting) at the end.
-    do -- (a block: main.lua's screen block is near Lua's 200-locals limit)
-    local lookFn, lookErr = loadfile(scriptDir .. "\\look.lua")
-    if not lookFn then check(false, "LOOK look.lua: %s", tostring(lookErr)) else
-        Z.LK = lookFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
-            rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
-            classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
-            tabClick = tabClick, tabIs = tabIs, configure = configure, pointOf = pointOf, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
-            H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request })
-        Z.LK.onScreen()
-    end
-    end
+    Z.loadLook()
+    if Z.LK then Z.LK.onScreen() end
     tabKey("wrap", "E")
     tabIs("E on WORLD: MATCH", "MATCH", function(okT)
         check(okT and TB.cur() == "MATCH", "TABWRAP E on WORLD selects MATCH (%s)", tostring(TB.cur()))
@@ -2742,7 +2768,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         say("NOTE TABTYPE after: the name box focused %s (then %s), text '%s'", tostring(still), tostring(et and try(function() return et:HasKeyboardFocus() end)),
             tostring(et and str(try(function() return et:GetText() end))))
     end)
-    tabKey("to ENEMIES for the rows", "E")
+    end -- part tabs
+
+    if Z.has("rows") then -- part rows (its first half): the settings rows
+    tabKey("to ENEMIES for the rows", "E") -- (CONFIGURE or the tab part leaves MATCH selected)
     tabIs("E: ENEMIES (rows)", "ENEMIES")
 
     -- Enemy Damage: a drag, then 57, 999 and empty typed into its box. CustomGameSettings' ROWS change lines are check.ps1's.
@@ -2844,6 +2873,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         check(box == "" and hint == "4" and near(val, 4), "SCCLASS the Default Reinforcement Tokens row follows: hint %s, slider at %s, box '%s' (want 4)", tostring(hint), fmtv(val), tostring(box))
     end)
 
+    end -- part rows (first half)
+
     -- Story 16: the enemy cards and the popup (POP* lines; check.ps1). Real input on the Meek card (hover, click, Enter),
     -- the popup's Enabled box, slider and Insta-kill box, Escape and BACK; Lua clicks through the popup for the refusal
     -- and the preset; the Leech's button; the Bat card. Cards, the game instance, checkboxes and presets are left as found.
@@ -2905,8 +2936,16 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return { run = function() done = request("key ESCAPE") end, wait = function() return done() and not POP.isOpen() end }
     end
 
+    if Z.has("enemies") then -- part enemies: the cards, the grid, the popup
     tabClick("to ENEMIES (cards)", "ENEMIES")
-    tabIs("click: ENEMIES (cards)", "ENEMIES")
+    tabIs("click: ENEMIES (cards)", "ENEMIES", function() if not Z.has("tabs") then Z.g1 = TB.gridSig() end end)
+    if not Z.has("tabs") then
+        -- GRIDREOPEN compares the grid before and after a tab move to SURVIVAL and back (the tabs part makes it: E, E, Q)
+        tabKey("to SURVIVAL (grid)", "E")
+        tabIs("E: SURVIVAL (grid)", "SURVIVAL")
+        tabKey("back to ENEMIES (grid)", "Q")
+        tabIs("Q: ENEMIES (grid)", "ENEMIES", function() Z.g3 = TB.gridSig() end)
+    end
     -- Story 22: the grid (GRIDOPEN, GRIDREOPEN, NOOTHERROW, the shot), a moved card's tooltip and click and the Leech
     -- tile's click (GRIDTIP, GRIDCLICK), real arrow keys over the grid (GRIDNAV).
     sstep("grid: open", function()
@@ -2921,9 +2960,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local sameSize = rc and rt and math.abs((rc.r - rc.l) - (rt.r - rt.l)) <= 2 and math.abs((rc.b - rc.t) - (rt.b - rt.t)) <= 2
         check(okG and sameSize == true, "GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7: %s; a tile %s px, a card %s px",
             gs, rt and string.format("%.0fx%.0f", rt.r - rt.l, rt.b - rt.t) or "?", rc and string.format("%.0fx%.0f", rc.r - rc.l, rc.b - rc.t) or "?")
-        check(Z.g1 ~= nil and Z.g1 == Z.g3 and Z.g1:sub(1, 5) ~= "none:" and (Z.gridGood or 0) >= OPENS,
+        -- story 40: counts the opens this scenario did (ten and the eleventh in `screen`)
+        check(Z.g1 ~= nil and Z.g1 == Z.g3 and Z.g1:sub(1, 5) ~= "none:" and (Z.gridGood or 0) >= Z.opened - (Z.opened > 1 and 1 or 0),
             "GRIDREOPEN the same 2 x 7 on each of %d opens and this one (%d good), and the grid unchanged by a tab move to SURVIVAL and back (%s)",
-            OPENS, Z.gridGood or 0, tostring(Z.g1 == Z.g3))
+            Z.opened - 1, Z.gridGood or 0, tostring(Z.g1 == Z.g3))
         check(rowW("other") == nil and TB.rows() == TB.ROWS.ENEMIES,
             "NOOTHERROW no Other enemies row in the box or core's stash; ENEMIES holds %s", (TB.rows()))
         Z.row2 = nil
@@ -3234,8 +3274,32 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end)
     keyReq("Escape Bat", "ESCAPE", 1)
     -- For the preset (POPPRESET): Mimic switched off through its popup, so DT7-A is saved with it off.
+    if Z.has("rows") then
     sstep("pop: scroll to the cards", function() scrollToW(meek, true) return after(1), 3 end)
     plan("Mimic off", function() return { openFor("mimic"), setOn("mimic", false), escape() } end, 30)
+    end
+    end -- part enemies
+
+    if Z.has("rows") then -- part rows (its second half): the preset DT7-A
+    if not Z.has("enemies") then
+        -- Rows alone: what the enemies part leaves for DT7-A, set up the same way and judged by nothing here: the cards as
+        -- found (Z.init, Z.dl: POPLEFT compares with them), Meek at 150 with Insta-kill ticked, Mimic off.
+        tabClick("to ENEMIES (DT7-A setup)", "ENEMIES")
+        tabIs("click: ENEMIES (DT7-A setup)", "ENEMIES")
+        sstep("pop: setup scroll to the cards", function() scrollToW(meek, true) return after(1), 3 end)
+        sstep("pop: setup taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
+        sstep("pop: setup as found", function()
+            Z.init = {}
+            for _, k in ipairs(POP.CARDS) do Z.init[k] = POP.available(k) end
+            local cs = screen()
+            Z.dl = cs and try(function() return cs.DisableLeeches end)
+            say("SETUP DT7-A: the cards as found %s, DisableLeeches %s", tostring(Z.init.meek), tostring(Z.dl))
+        end)
+        plan("setup Meek's popup", function() return { openFor("meek") } end, 30)
+        typeInto("setup meek 150", "dmg.meek", "150")
+        click("setup Meek Insta-kill", function() return POP.get("p-kill") end)
+        plan("setup Mimic off", function() return { escape(), openFor("mimic"), setOn("mimic", false), escape() } end, 30)
+    end
     sstep("sc: scroll back", function()
         local s = screen()
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
@@ -3374,6 +3438,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local dl = cs and try(function() return cs.DisableLeeches end)
         check(#bad == 0 and dl == Z.dl, "POPLEFT the cards, the game instance and DisableLeeches as found%s", #bad > 0 and (": " .. table.concat(bad, ",")) or "")
     end)
+    end -- part rows (second half)
+
+    if Z.has("tabs") then -- part tabs (its second half): the panel's back
     -- One more real Back and START GAME: the rows start Default on Normal again (story 6's rule).
     -- Story 21 (review): B BACK on WORLD closes the panel with the values kept (TABBACK); E while it is closed switches
     -- nothing (TABCLOSED: core drops it, the bar isn't drawn); CONFIGURE again opens on MATCH (TABREOPEN).
@@ -3411,16 +3478,31 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         check(s ~= nil and (v == 1 or v == 2), "CWESC a real Escape on CONFIGURE: the panel closed through the hint bar's back (Overlay_0 %s), the screen open", tostring(v))
     end)
     configure("after escape")
-    confirmBack("final")
-    openOnce(OPENS + 2)
+    end -- part tabs (second half)
+
+    -- The screen is closed by CONFIRM and Back, then opened once more (rows: SCREOPEN; marks and the enemies' tail follow it).
+    if Z.has("tabs") or Z.has("rows") or Z.has("enemies") then
+        if not Z.has("tabs") and not Z.has("rows") then
+            sstep("sc: scroll back (final)", function()
+                local s = screen()
+                local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
+                if sb then pcall(function() sb:ScrollToStart() end) end
+                return after(1), 3
+            end)
+        end
+        confirmBack("final")
+    end
+    if Z.has("rows") or Z.has("enemies") then openOnce(OPENS + 2) end
+    if Z.has("rows") then
     sstep("sc: reopen check", function()
         local _, eb, eh = sstate("enemyDamage")
         local _, cb, ch = sstate("cold")
         check(eb == "" and eh == "25" and cb == "" and ch == "100", "SCREOPEN a new open starts Default on Normal: Enemy Damage box '%s' hint %s, Cold box '%s' hint %s (want empty 25, empty 100)",
             tostring(eb), tostring(eh), tostring(cb), tostring(ch))
     end)
+    end
     -- Story 23: the custom-value dots, the badges, Y and X, the hints per tab (marks.lua, next to this file).
-    do
+    if Z.has("marks") then
         local marksFn, marksErr = loadfile(scriptDir .. "\\marks.lua")
         if not marksFn then check(false, "MARKS marks.lua: %s", tostring(marksErr)) else
             marksFn()({ say = say, check = check, sstep = sstep, after = after, request = request, req = req, click = click, shot = shot,
@@ -3429,6 +3511,13 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 configure = configure, rowW = rowW, otherW = otherW, sliderW = sliderW, drive = drive, presetNames = presetNames,
                 selectAt = selectAt, deletePreset = deletePreset, PREFIX = PREFIX, H = { TEXT = H_TEXT, SAVE = H_SAVE } })
         end
+    end
+    if Z.has("enemies") then -- part enemies (its tail): the popup after a reopen, and the screen's Back with it open
+    if not Z.has("marks") then
+        -- (marks leaves CONFIGURE open on ENEMIES; without it the reopened screen's panel is still closed)
+        configure("popup after the reopen")
+        tabClick("to ENEMIES (after the reopen)", "ENEMIES")
+        tabIs("click: ENEMIES (after the reopen)", "ENEMIES")
     end
     plan("Meek's popup after the reopen", function()
         return { { run = function() end, wait = function() return POP.taken("meek") end }, openFor("meek") }
@@ -3442,8 +3531,12 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     sstep("pop: parent check", function()
         check(not POP.isOpen() and screen() == nil, "POPPARENT Back with the popup open: the screen and the popup closed")
     end)
-    if Z.LK then Z.LK.themes() end -- UI design system story 5: CWTHEME (three more opens, the Theme setting each time)
-    if Z.LK then Z.LK.mm() end -- UI design system story 6: Mod Manager's window once, for a shot beside Create World's (or a SKIP)
+    end -- part enemies (its tail)
+    if Z.has("theme") then -- part theme (look.lua): the screen is closed here
+        Z.loadLook()
+        if Z.LK then Z.LK.themes() end -- UI design system story 5: CWTHEME (three more opens, the Theme setting each time)
+        if Z.LK then Z.LK.mm() end -- UI design system story 6: Mod Manager's window once, for a shot beside Create World's (or a SKIP)
+    end
     step("sc: close", function()
         local cs = screen()
         if cs then pcall(function() cs:RemoveFromParent() end) say("CLOSE the screen removed") end

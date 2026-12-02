@@ -55,10 +55,8 @@
 #>
 param(
     [Parameter(Mandatory)] [string] $Instance,
-    [Parameter(Mandatory)] [ValidateSet('scaled', 'flip', 'per-enemy', 'default', 'clash', 'cold', 'cold-zero', 'frostbite',
-                 'frostbite-zero', 'tokens-more', 'tokens-fewer', 'cold-whiteout', 'presets', 'screen', 'spread', 'spread-grab',
-                 'signal', 'no-core', 'old-core', 'boss', 'boss-default', 'tokens-classified', 'insta-kill', 'insta-kill-boss', 'tabspike', 'cardgc', 'keys', 'hints')] [string] $Scenario,
-    [int] $TimeoutSec = 0, # 0: the scenario's host limit (900; spread and spread-grab 2400; screen 1200; no-core and old-core 300), x1.5 in the VM
+    [Parameter(Mandatory)] [ValidateScript({ (Import-PowerShellDataFile (Join-Path $PSScriptRoot 'scenarios.psd1')).ContainsKey($_) })] [string] $Scenario, # a name in scenarios.psd1
+    [int] $TimeoutSec = 0, # 0: the scenario's HostLimit in scenarios.psd1 (900 by default), x1.5 in the VM
     [ValidateSet('host', 'vm')] [string] $Target = 'host',
     [string] $OldCorePackage, # old-core: a core package folder (Mods\Nucleus, LogicMods\Nucleus.pak) older than dependsOn; default: the first under mods\Nucleus\build\package-*
     [switch] $AllowOtherDrivers, # run even when another runner's test mod is enabled in the copy (tools/run-guard)
@@ -70,14 +68,14 @@ $ErrorActionPreference = 'Stop'
 if ($WithModManager -and $Target -ne 'vm') { Write-Host 'refused: -WithModManager needs -Target vm'; exit 1 }
 # Story 7's screen and story 8's signal need real mouse input (click, drag, type), which only the VM runner serves;
 # story 8's no-core and old-core change which core the copy has, which only the VM run puts back by itself.
-$vmOnly = @{ 'screen' = 'real clicks, a drag and typing'; 'tabspike' = 'real clicks and keys (story 21''s spike)'; 'cardgc' = 'real clicks (story 36''s card images across a collection)'; 'keys' = 'real keys with Ctrl and Shift held (UI design system story 38)'; 'hints' = 'real clicks on the hint bars (UI design system story 39)'; 'signal' = 'real clicks, drags and typing over two launches'
-             'no-core' = 'a copy without core'; 'old-core' = 'a copy with an older core' }
-if ($vmOnly.ContainsKey($Scenario) -and $Target -ne 'vm') {
-    Write-Host "refused: scenario '$Scenario' needs $($vmOnly[$Scenario]), which only the VM runner serves; pass -Target vm."
+# UI design system story 40: scenarios.psd1 is the one table (name, VM-only reason, host limit; the VM's limit is x1.5).
+$scenarioTable = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'scenarios.psd1')
+$vmOnlyWhy = $scenarioTable[$Scenario].VmOnly
+if ($vmOnlyWhy -and $Target -ne 'vm') {
+    Write-Host "refused: scenario '$Scenario' needs $vmOnlyWhy, which only the VM runner serves; pass -Target vm."
     exit 1
 }
-$hostTimeouts = @{ 'spread' = 2400; 'spread-grab' = 2400; 'no-core' = 300; 'old-core' = 300; 'screen' = 1200 } # screen: 1800 s in the VM (runs took ~1500 s, 2026-11-30)
-$hostTimeout = if ($hostTimeouts.ContainsKey($Scenario)) { $hostTimeouts[$Scenario] } else { 900 }
+$hostTimeout = [int]$scenarioTable[$Scenario].HostLimit
 if ($TimeoutSec -le 0 -and $Target -eq 'host') { $TimeoutSec = $hostTimeout }
 $CoreName = 'Nucleus'
 $here    = $PSScriptRoot

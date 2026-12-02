@@ -213,6 +213,15 @@ try {
         Ok ($d.Code -eq 0 -and $dev -match '(?m)^return \{ debug = true \}$') "deploy -Force -Test -Scenario ${s8}: no knobs" "$($d.Out) $dev"
         Eq ((Get-Content (Join-Path $mods 'CustomGameSettingsDriver\Scripts\scenario.txt') -Raw)) $s8 "deploy -Scenario ${s8}: scenario.txt"
     }
+    # Story 40: every scenario of scenarios.psd1 is accepted by -Scenario (the screen parts among them), with no knobs for the parts.
+    foreach ($s40 in @((Import-PowerShellDataFile (Join-Path $repo 'scenarios.psd1')).GetEnumerator() | ForEach-Object { $_.Key } | Where-Object { $_ -like 'screen*' } | Sort-Object)) {
+        $d = Deploy @('-Test', '-PreCore', '-Scenario', $s40)
+        $dev = Get-Content (Join-Path $dest 'Scripts\dev.lua') -Raw
+        Ok ($d.Code -eq 0 -and $dev -match '(?m)^return \{ debug = true \}$') "deploy -Scenario ${s40}: accepted, no knobs" "$($d.Out) $dev"
+        Eq ((Get-Content (Join-Path $mods 'CustomGameSettingsDriver\Scripts\scenario.txt') -Raw)) $s40 "deploy -Scenario ${s40}: scenario.txt"
+    }
+    $d = Deploy @('-Test', '-Scenario', 'screen-nonsense')
+    Ok ($d.Out -match 'Cannot validate argument on parameter .Scenario.') 'deploy -Scenario with a name not in scenarios.psd1: refused' $d.Out
     foreach ($s8 in 'signal-a', 'signal-b') {
         $d = Deploy @('-Test', '-PreCore', '-Scenario', $s8)
         Ok ($d.Code -eq 0 -and -not (Test-Path (Join-Path $dest 'Scripts\dev.lua'))) "deploy -Test -Scenario ${s8}: no dev.lua at all (the screen is the only source)" $d.Out
