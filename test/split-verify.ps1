@@ -143,7 +143,8 @@ foreach ($s in $Scenarios) {
     $e = $table[$s]
     $limit = [int][math]::Ceiling($e.HostLimit * 1.5)
     $ratio = $limit / [double]$sec
-    $ok = $ratio -ge 1.4 -and $ratio -le 1.8 -and ($s -eq 'screen' -or $sec -le 480)
+    # screen is the combined run (its limit is the long-standing 1800 s, not a measured part): it only has to fit its limit
+    $ok = if ($s -eq 'screen') { $sec -le $limit } else { $ratio -ge 1.4 -and $ratio -le 1.8 -and $sec -le 480 }
     Add-Line $(if ($ok) { 'PASS' } else { 'FAIL' }) "time $s" ("game time {0} s, VM limit {1} s (x{2:N2}); table: HostLimit {3}, MeasuredVmSec {4}; set both to about {5}" -f $sec, $limit, $ratio, $e.HostLimit, $e.MeasuredVmSec, ([int][math]::Ceiling($sec / 10.0) * 10)) ''
 }
 
