@@ -41,6 +41,7 @@ local NEED = (needFile.need:gsub("^[%^>=]+", ""))
 local ok, client = pcall(require, CORE:lower() .. ".client")
 if not ok then print(("[%s] %s is not installed. %s will not run.\n"):format(ME, CORE, ME)) return end
 
+local NEED = require("need").need -- generated from mod.json dependsOn (tools/release/need.ps1); never edit by hand
 local world = require("world")
 local hits = require("hits")
 local net = require("net")

@@ -9,6 +9,10 @@ local H = F.harness("main_test")
 local ok, eq = H.ok, H.eq
 local MAIN = ROOT .. "/Scripts/main.lua"
 local realLoadfile, realLoad, realOpen = loadfile, load, io.open
+-- The core version main.lua connects with comes from mod.json's dependsOn through the generated Scripts/need.lua.
+local NEEDV = assert(assert(realOpen(ROOT .. "/mod.json", "r")):read("a"):match('"dependsOn"%s*:%s*%[[^%]]-"version"%s*:%s*"([^"]+)"'))
+local NEEDBARE = NEEDV:gsub("^>=", ""):gsub("^%^", "")
+local function lpat(t) return (t:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")) end
 local W, S -- the fake world; S.dev is the text of dev.lua (nil: no file)
 
 local function newLog(tag)

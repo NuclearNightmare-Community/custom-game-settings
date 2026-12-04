@@ -11,6 +11,42 @@
 # The Lua files the mod ships, in Scripts/: deploy.ps1 installs them and build.ps1 packages them.
 $ModScripts = 'main.lua', 'world.lua', 'knobs.lua', 'damage.lua', 'hits.lua', 'env.lua', 'tokens.lua', 'net.lua', 'presets.lua', 'sidecar.lua', 'rows.lua', 'cards.lua', 'popup.lua', 'need.lua'
 
+# Find-NeedTool <repo> -> the workspace's tools/release/need.ps1 for a mod repo or worktree of it, or $null (CI, a clone at a
+# release tag, a repo outside <workspace>/mods/). git's common dir is <main checkout>/.git from the main checkout and from any
+# worktree; the main checkout sits in <workspace>/mods/.
+function Find-NeedTool {
+    param([Parameter(Mandatory)] [string] $Repo)
+    $common = $null
+    try { $common = @(& git -C $Repo rev-parse --path-format=absolute --git-common-dir 2>$null)[0] } catch { return $null }
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($common)) { return $null }
+    $main = Split-Path -Parent ([string]$common).TrimEnd('/', '\')
+    $modsDir = Split-Path -Parent $main
+    if (-not $modsDir -or (Split-Path -Leaf $modsDir) -ne 'mods') { return $null }
+    $tool = Join-Path (Join-Path (Split-Path -Parent $modsDir) 'tools') 'release\need.ps1'
+    if (Test-Path -LiteralPath $tool -PathType Leaf) { return $tool }
+    return $null
+}
+
+# Update-NeedLua <repo>: regenerates Scripts/need.lua from mod.json dependsOn with the workspace's tools/release/need.ps1 when that
+# is found (a dev checkout); does nothing to the files otherwise, so a release build in a clone never writes into it. Either way it
+# throws when mod.json depends on core and Scripts/need.lua is missing (main.lua requires it).
+function Update-NeedLua {
+    param([Parameter(Mandatory)] [string] $Repo)
+    $coreId = 'nuclearnightmare-community.nucleus'
+    $tool = Find-NeedTool $Repo
+    if ($tool) {
+        $out = & pwsh -NoProfile -NonInteractive -File $tool -Repo $Repo 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "need.ps1 failed: $($out -join ' ')" }
+    }
+    $mj = Join-Path $Repo 'mod.json'
+    if (-not (Test-Path -LiteralPath $mj -PathType Leaf)) { return }
+    $mod = Get-Content -LiteralPath $mj -Raw | ConvertFrom-Json
+    $dep = @($mod.dependsOn | Where-Object { $_.id -is [string] -and $_.id.ToLowerInvariant() -eq $coreId })
+    if ($dep.Count -gt 0 -and -not (Test-Path -LiteralPath (Join-Path $Repo 'Scripts\need.lua') -PathType Leaf)) {
+        throw "Scripts/need.lua is missing: mod.json depends on $coreId and main.lua requires it. Run tools/release/need.ps1 -Repo <repo> in the workspace and commit the file."
+    }
+}
+
 # ConvertTo-Semver '0.2.0' -> @{ Major = 0; Minor = 2; Patch = 0 }, or $null when the text isn't plain semver.
 function ConvertTo-Semver {
     param([AllowNull()] [AllowEmptyString()] [object] $Text)
