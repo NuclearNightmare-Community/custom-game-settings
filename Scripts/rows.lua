@@ -74,6 +74,7 @@ M.ROWS_DECLARED = #M.ORDER -- the knob rows
 -- have to name the game's group boxes, which have no stable names).
 M.WORLD_TABS = { "expedition", "crew", "enemies", "supplies" }
 M.BAR, M.FOLLOW_MS, M.HINTS_ID, M.HINT_BOX, M.FIRST = "NNWorldSettingsTabs", 100, "hints", "VerticalBox_1", "expedition"
+M.WALK_SKIP = 20 -- passes (2 s) before another tree walk after one that found no bar
 -- Which tab each of the seven knob rows is shown on (the research's grouping, mapped onto the game's: cold and frostbite with the
 -- Expedition's weather and clock, the tokens with the Crew's reinforcements, the damage rows with the Enemies).
 M.ROW_TAB = { cold = "expedition", frostbite = "expedition", revives = "crew", classifiedTokens = "crew", classifiedTokensMax = "crew",
@@ -190,12 +191,13 @@ function M.hintsFor(tab) return M.TAB_KEYS[tab] and M.HINTS_RESET or M.HINTS_NO_
 -- the widget walked for by name once and then held by core's weak handle (st.h, with st.ref and st.deref, kept by the caller;
 -- never an object across ticks).
 local function findBar(screen, st)
-    local bar = screen[M.BAR]
-    if bar ~= nil and bar:IsValid() then return bar end
+    local okP, bar = pcall(function() return screen[M.BAR] end)
+    if okP and bar ~= nil and bar:IsValid() then return bar end
     if st and st.h and st.deref then
         local o = st.deref(st.h)
         if o ~= nil and o:IsValid() then return o end
     end
+    if st and (st.skip or 0) > 0 then st.skip = st.skip - 1 return nil end -- a walk that missed waits M.WALK_SKIP passes
     local tree = screen.WidgetTree
     local root = tree and tree.RootWidget
     if root == nil then return nil end
@@ -215,6 +217,7 @@ local function findBar(screen, st)
             end
         end
     end
+    if st then st.skip = M.WALK_SKIP end
     return nil
 end
 
@@ -378,14 +381,14 @@ function A:refreshOther()
 end
 
 -- V8.3.3 story 7: the key-hint bar (at the end of VerticalBox_1) and the follower that shows each knob row only on its game tab,
--- declared once per Lua state after the rows. Returns true when the hint bar was declared; a failure is one ERROR line, and the
--- rows then show on every tab.
+-- declared once per Lua state after the rows. Returns true when the hint bar was declared; a failure is one ERROR line (the rows
+-- still follow the tabs).
 function A:declareWorld()
     if self.worldDeclared then return self.hintsH ~= nil end
     self.worldDeclared = true
     local U = self.ui
     if type(U.hints) ~= "table" then
-        self.o.warnOnce("rows-tabs-core", "TABS this core has no hint bars; the rows show on every tab")
+        self.o.warnOnce("rows-tabs-core", "TABS this core has no hint bars; no key hints")
         return false
     end
     local okH, errH = pcall(function()
@@ -422,10 +425,12 @@ function A:followTab()
     self.barSt = self.barSt or { ref = self.o.ref, deref = self.o.deref }
     local tab, why = M.readTab(s, self.barSt)
     if tab == nil and why then self.o.warnOnce("rows-readtab", "TABS the game's tab could not be read: %s; the rows keep their last tab", why) end
-    if tab ~= nil and tab ~= self.tab then
-        self.tab = tab
-        self:say("info", "TABS select %s", tab)
-        self:showTab(tab)
+    if tab ~= nil then
+        if tab ~= self.tab then
+            self.tab = tab
+            self:say("info", "TABS select %s", tab)
+        end
+        self:showTab(tab) -- only a row whose state differs is called, so a failed setVisible is tried again on the next pass
     end
     return true
 end
@@ -445,6 +450,9 @@ function A:startFollow()
     if type(LoopInGameThreadWithDelay) == "function" then
         local ok, err = pcall(LoopInGameThreadWithDelay, M.FOLLOW_MS, tick)
         if not ok then self.following = false self.o.warnOnce("rows-follow-start", "TABS the follower could not start: %s", tostring(err)) end
+    else
+        self.following = false
+        self.o.warnOnce("rows-follow-start", "TABS the follower could not start: no LoopInGameThreadWithDelay")
     end
 end
 
@@ -625,7 +633,8 @@ function A:opened(screen)
     self:follow(diff, cm)
     -- V8.3.3 story 7: an open shows the game's first tab: its rows and hints now, then the follower tracks the game's tabs
     self.hintsItems, self.shown, self.tab = nil, {}, nil
-    self:showTab(M.FIRST)
+    self.barSt = { ref = self.o.ref, deref = self.o.deref } -- the bar is a new widget at every open
+    self:showTab(M.readTab(screen, self.barSt) or M.FIRST)
     self:startFollow()
     self:refreshMarks()
 end

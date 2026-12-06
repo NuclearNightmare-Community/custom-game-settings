@@ -424,6 +424,26 @@ do -- V8.3.3 story 7: the game's tabs: each knob row on its tab, the key hints
         eq(tab, nil, "readTab: no bar anywhere: nil")
         eq(why, "no tab bar NNWorldSettingsTabs", "readTab: and says why")
     end
+    -- a walk that found no bar is not repeated on every pass; a screen whose property read throws still gets the walk
+    do
+        local walks = 0
+        local function node(name, kids)
+            return { GetFName = function() walks = walks + 1 return { ToString = function() return name end } end,
+                     GetChildrenCount = function() return #kids end, GetChildAt = function(_, i) return kids[i + 1] end }
+        end
+        local scr = { WidgetTree = { RootWidget = node("Root", { node("Box", {}) }) } }
+        local st = {}
+        rows.readTab(scr, st)
+        local w1 = walks
+        ok(w1 > 0, "readTab: a miss walks the tree")
+        for _ = 1, rows.WALK_SKIP do rows.readTab(scr, st) end
+        eq(walks, w1, "readTab: no second walk within " .. rows.WALK_SKIP .. " passes of a miss")
+        rows.readTab(scr, st)
+        ok(walks > w1, "readTab: the walk is tried again after that")
+        local bar = barScreen(2).NNWorldSettingsTabs
+        local thrower = setmetatable({}, { __index = function(_, k) if k == rows.BAR then error("no such property") end end })
+        eq(rows.readTab(thrower), nil, "readTab: a property read that throws gives nil, no throw")
+    end
     -- declareWorld: the hint bar at the end of VerticalBox_1, no game tab bar of core's
     setup()
     R:declare()
@@ -481,6 +501,33 @@ do -- V8.3.3 story 7: the game's tabs: each knob row on its tab, the key hints
     R.o.screen = function() return nil end
     eq(R.tickFn(), true, "the loop callback ends when the screen is gone")
     ok(not R.following, "the follower is stopped")
+    -- an open reads the game's tab at once (the screen may not open on the first); a failed setVisible is tried again next pass
+    do
+        setup()
+        R:declare()
+        R:declareWorld()
+        local function vis2() local t = {} for _, k in ipairs(rows.ORDER) do t[#t + 1] = U.rows["r-" .. k].visible and "1" or "0" end return table.concat(t) end
+        local s2 = barScreen(2)
+        R.o.screen = function() return s2 end
+        U.fails["row.setVisible"] = true
+        R:opened(s2)
+        U.fails["row.setVisible"] = nil
+        R:followTab()
+        eq(vis2(), "0011100", "open on Crew: its rows after a failed first attempt and one follower pass")
+        R2 = nil
+    end
+    -- startFollow without the game's loop function: one WARN, not running
+    do
+        setup()
+        local keepLoop = LoopInGameThreadWithDelay
+        LoopInGameThreadWithDelay = nil
+        R:declare()
+        R:declareWorld()
+        R:startFollow()
+        ok(not R.following, "startFollow without LoopInGameThreadWithDelay: not running")
+        eq(count("^WARN TABS the follower could not start: no LoopInGameThreadWithDelay$"), 1, "startFollow without the loop function: one WARN")
+        LoopInGameThreadWithDelay = keepLoop
+    end
     -- BACK runs CONFIRM's handler on the live screen
     local ran = 0
     R.o.screen = function() return { [rows.BACK_FN] = function() ran = ran + 1 end } end
@@ -495,7 +542,7 @@ do -- V8.3.3 story 7: the game's tabs: each knob row on its tab, the key hints
     R:declare()
     U.hints = nil
     eq(R:declareWorld(), false, "no hint bars: false")
-    eq(count("^WARN TABS this core has no hint bars; the rows show on every tab$"), 1, "no hint bars: one WARN")
+    eq(count("^WARN TABS this core has no hint bars; no key hints$"), 1, "no hint bars: one WARN")
     -- a failing hint create: one ERROR
     setup()
     R:declare()

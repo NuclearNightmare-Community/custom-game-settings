@@ -537,7 +537,8 @@ step("grounded", function()
             if zRef == nil or math.abs(z - zRef) > 30 then zRef, zAt = z, now end
             if mode == 1 and now - zAt >= 5 then say("GROUNDED still z=%.0f after %.0f s", z, now - t0) return true end
         end
-        return now - t0 > 170
+        if now - t0 > 170 then say("GROUNDED gave up: still moving after %.0f s (z=%s)", now - t0, z and string.format("%.0f", z) or "?") return true end
+        return false
     end, 180, "the pawn on the ground"
 end)
 for i, c in ipairs(SC.cases) do
@@ -2679,13 +2680,18 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             for i = 0, nchild(w) - 1 do local c = child(w, i) if c then walk(c, d + 1, f) end end
         end
         local root = rootOf(screen())
+        local shownGroup = 0
         for _, b in ipairs(FindAllOf("NNWorldSettingsBar") or {}) do
             if notDefault(b) then
                 for gi = 1, 4 do
-                    local g = b.Groups[gi]
-                    local labels = {}
-                    walk(g, 0, function(w) if classOf(w) == "TextBlock" then labels[#labels + 1] = txt(w) end end)
-                    say("SNAP %s group %d %s vis=%s labels=%s", label, gi, nameOf(g), vis(g), table.concat(labels, " | "))
+                    local g = try(function() return b.Groups[gi] end)
+                    if valid(g) then
+                        local labels = {}
+                        walk(g, 0, function(w) if classOf(w) == "TextBlock" then labels[#labels + 1] = txt(w) end end)
+                        say("SNAP %s group %d %s vis=%s labels=%s", label, gi, nameOf(g), vis(g), table.concat(labels, " | "))
+                        local v = try(function() return g:GetVisibility() end)
+                        if v ~= nil and v ~= 1 and v ~= 2 then shownGroup = gi end
+                    end
                 end
             end
         end
@@ -2698,6 +2704,13 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             ours[#ours + 1] = k .. "=" .. tostring(v)
         end
         say("SNAP %s rows %s", label, table.concat(ours, ","))
+        local shownRows = {}
+        for _, k in ipairs(KNOBS) do
+            local rw = rowW(k)
+            local v = rw and try(function() return rw:GetVisibility() end)
+            if v ~= nil and v ~= 1 and v ~= 2 then shownRows[#shownRows + 1] = k end
+        end
+        Z.treeGroup, Z.treeRows = shownGroup, table.concat(shownRows, ",")
         local o = findIn(root, "Overlay_738")
         if o then say("SNAP %s Overlay_738 vis=%s", label, vis(o)) end
         local sb = findIn(root, "ScrollBox_54")
@@ -2707,9 +2720,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
     sstep("sc: snap start", function() snap("start") return after(0.5), 3 end)
     shot("tree-start")
+    -- Each game tab shows its group and exactly its rows of ours (the follower's 100 ms poll has had the 1.2 s of the click's settle).
+    local TREE_WANT = { [0] = "cold,frostbite", [1] = "revives,classifiedTokens,classifiedTokensMax", [2] = "enemyDamage,spread", [3] = "" }
     for k = 0, 3 do
         click("World tab " .. k, function() return findIn(rootOf(screen()), "NNWorldTab" .. k) end)
-        sstep("sc: snap " .. k, function() snap("tab" .. k) return after(0.5), 3 end)
+        sstep("sc: snap " .. k, function()
+            snap("tab" .. k)
+            check(Z.treeGroup == k + 1 and Z.treeRows == TREE_WANT[k], "TREEROWS tab%d: group %s shown, rows of ours shown [%s] (want group %d, [%s])", k, tostring(Z.treeGroup), tostring(Z.treeRows), k + 1, TREE_WANT[k])
+            return after(0.5), 3
+        end)
         shot("tree-tab" .. k)
     end
     -- Does the game's bar take the tab keys (Q / E) that core's own bar took?

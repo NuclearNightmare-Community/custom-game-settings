@@ -535,7 +535,14 @@ $expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[
 )
 
 # Game update V8.3.3 story 7: the World Settings tabs, measured (logs only).
-$expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D\] END result=(PASS|NOTSHOWN|FAIL) ")
+$expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D\] END result=PASS", "!\[$D\] FAIL ") + @(
+    0..3 | ForEach-Object { "\[$D\] OK TREEROWS tab$_ " }
+    "\[$C\] TABS select expedition\s*$"
+    "\[$C\] TABS select crew\s*$"
+    "\[$C\] TABS select enemies\s*$"
+    "\[$C\] TABS select supplies\s*$"
+    "!\[$C\] WARN TABS "
+)
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
 $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$", "\[$D\] END result=(PASS|FAIL|NOTSHOWN) ") + @(
