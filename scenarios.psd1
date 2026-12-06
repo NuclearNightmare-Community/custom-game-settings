@@ -35,6 +35,7 @@
     'tabspike'          = @{ HostLimit = 900; VmOnly = "real clicks and keys (story 21's spike)" }
     'cardgc'            = @{ HostLimit = 900; VmOnly = "real clicks (story 36's card images across a collection)" }
     'keys'              = @{ HostLimit = 900; VmOnly = 'real keys with Ctrl and Shift held (UI design system story 38)' }
+    'tree'              = @{ HostLimit = 300; VmOnly = 'real clicks on the World Settings tabs (game update V8.3.3 story 7)' }
     'hints'             = @{ HostLimit = 900; VmOnly = 'real clicks on the hint bars (UI design system story 39)' }
     # screen: 1800 s in the VM (runs took ~1500 s, 2026-11-30)
     'screen'            = @{ HostLimit = 1200; VmOnly = 'real clicks, a drag and typing'; Parts = @('opens', 'tabs', 'rows', 'enemies', 'marks', 'theme') }

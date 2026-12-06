@@ -287,7 +287,7 @@ end
 
 do -- story 23: the Damage and Insta-kill rows are marker rows (Enabled has none), a hint bar Y RESET ROW, Y resets
     setup()
-    R:declareTabs(true)
+    R:declareWorld()
     R:declareGrid()
     click(2) -- Meek (EnemyType 2)
     ok(row("p-r-dmg").marker == true and type(row("p-r-dmg").onReset) == "function", "Damage: a marker row with onReset")

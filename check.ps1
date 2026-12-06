@@ -343,8 +343,7 @@ $screenAlways = @{
 }
 # Required by every screen scenario (the declarations come at load; the negatives watch every open).
 $screenCommon = @(
-    "#1|\[$C\] TABS declared 4 tabs takeover=true hints=true\s*$"
-    "!\[$C\] TABS takeover=false"
+    "#1|\[$C\] TABS declared 4 game tabs hints=true\s*$"
     "#1|\[$C\] GRID declared rows=2 container=ENEMYSLOTBOX align=center frame=false\s*$"
     "!\[$C\] (ERROR )?GRID could not be declared"
     "!\[$C\] CARDS opened (?!cards=10 tips=10 )"
@@ -354,6 +353,7 @@ $screenPart = [ordered]@{
     # ten opens of the screen by real clicks: the rows in order, the grid, the Difficulty picker
     opens = @(
         "\[$D\] OK SCTABS open 1: "
+        "\[$D\] OK SCSHOWN open 1: "
         "\[$D\] OK GRIDOPENS "
     )
     # the eleventh open's tab chrome: the four tabs, their shots and audits, look.lua's onScreen, the tab keys and the panel's back
@@ -533,6 +533,9 @@ $expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[
     "\[$D\] OK HINTMATCH ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
     "\[$D\] OK HINTPAD ", "\[$D\] OK HINTWORLD ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
 )
+
+# Game update V8.3.3 story 7: the World Settings tabs, measured (logs only).
+$expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D\] END result=(PASS|NOTSHOWN|FAIL) ")
 
 # Story 21: the spike only logs (it gates nothing): one SPIKE line per question and the driver's END.
 $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$", "\[$D\] END result=(PASS|FAIL|NOTSHOWN) ") + @(

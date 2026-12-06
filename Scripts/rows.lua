@@ -10,18 +10,16 @@
 --     Playable Enemy) are text tiles at the end of the game's card row (ENEMYSLOTBOX), each opening the popup, its
 --     tooltip that enemy's summary; core.ui.game.grid lays the cards and the tiles out as 2 rows of 7. Core rebuilds
 --     the rows on every open of the screen.
---   * story 21 (core 0.38.0): the CONFIGURE panel in four tabs, MATCH / ENEMIES / SURVIVAL / WORLD (core.ui.game.tabs
---     over VerticalBox_202; the research's groups, layout(takeover) below), with "Disable Leeches?" and "Disable
---     Playable Enemy?" kept out of every tab while the card takeover is installed (the popup's Enabled box does their
---     job), and a key-hint bar (A SELECT, LB/RB TABS, B BACK) at the end of VerticalBox_1; BACK runs CONFIRM WORLD
---     SETTINGS' own handler (the panel's way out: the game's B and Escape do nothing on this screen, story 21's spike).
+--   * V8.3.3 story 7 (was story 21's own four tabs over core's game.tabs): the CONFIGURE panel's tabs are the game's own
+--     (Expedition, Crew, Enemies, Supplies, UNNWorldSettingsBar); each knob row is shown on its game tab only (M.ROW_TAB,
+--     followed by A:followTab), and a key-hint bar (A SELECT, Y RESET ROW, B BACK) sits at the end of VerticalBox_1; BACK runs
+--     CONFIRM WORLD SETTINGS' own handler (the panel's way out: the game's B and Escape do nothing on this screen, story 21's spike).
 --   * story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker; core 0.37.0's row markers): a dot
 --     marks what differs from Default: a knob row's (left of its label), an enemy card's or tile's (top-right; the
---     grid's position i is cards.CARDS[i], then cards.OTHER), and "•" after ENEMIES and SURVIVAL (refreshMarks, after
---     every model change). Y on a focused knob row or a click on its dot resets that row (resetRow); X on ENEMIES or
---     SURVIVAL opens core's confirm and RESET TAB resets that tab's keys (resetTab, TAB_KEYS). The game's own values
---     (MATCH, WORLD, Enabled, Difficulty) are never reset. The hint bar follows the tab: ENEMIES and SURVIVAL show
---     A SELECT, Y RESET ROW, X RESET TAB, LB/RB TABS; MATCH and WORLD A SELECT, LB/RB TABS (B BACK always).
+--     grid's position i is cards.CARDS[i], then cards.OTHER (refreshMarks, after every model change). Y on a focused knob row
+--     or a click on its dot resets that row (resetRow). The game's own values (Enabled, Difficulty) are never reset. The hint
+--     bar follows the tab: a tab with knob rows shows RESET ROW enabled, Supplies disabled (B BACK always). V8.3.3: the badges on
+--     the tab labels and X RESET TAB were core's own tab bar's and are gone (a Nucleus story is proposed).
 -- The presets model (presets.lua, model.rows) is the only truth: a slider's onChange writes it (and the popup's, a
 -- ticked box being "kill.<row>" = 1, an unticked one Default), refresh() pushes it back into the sliders (after an
 -- open or a preset select), follow(diff, cm) moves every Default slider (and its hint)
@@ -34,7 +32,6 @@ local cards = require("cards")
 
 local M = {}
 M.HOST, M.BOX, M.LIKE = "createServer", "VerticalBox_202", "Overlay_28"
-M.KNOB_AFTER = "Overlay_28"   -- the Difficulty row: the seven knob rows go right after it
 M.ENEMY_BOX = "ENEMYSLOTBOX"  -- story 22: the game's card row; the four tiles at its end, the grid over it
 M.NORMAL = 2                  -- an unknown difficulty index uses Normal
 M.MAX_HELP_LINES, M.MAX_HELP_BYTES, M.MAX_LABEL = 8, 512, 64
@@ -69,43 +66,26 @@ M.GRID_ALIGN, M.GRID_FRAME = "center", false -- UI design system story 17: the t
 M.THEME = "nucleus"
 M.ROWS_DECLARED = #M.ORDER -- the knob rows
 
--- Story 21: the tabs (research "ui-organization-research-2026-11-23.md" section 3: most consequential first). Each group
--- lists the game's rows by widget name (CreateServer.json V8.2.3) and this mod's rows by "r-<key>" (their handles at
--- create). layout(takeover) -> { [tab id] = { entries }, none = { entries } }.
-M.TABS = { { id = "match", label = "MATCH" }, { id = "enemies", label = "ENEMIES" }, { id = "survival", label = "SURVIVAL" },
-           { id = "world", label = "WORLD" } }
-M.TAB_ID, M.HINTS_ID, M.HINT_BOX, M.FALLBACK, M.FIRST = "tabs", "hints", "VerticalBox_1", "match", "match"
--- "Disable Leeches?" and "Disable Playable Enemy?": the popup's Enabled box does their job while the takeover holds.
-M.HIDDEN = { "Overlay_22", "Overlay_17" }
--- The 29 children of VerticalBox_202 on V8.2.3 (the header, 27 rows and the enemy cards), in the game's order.
-M.GAME_CHILDREN = { "Overlay_10", "Overlay_28", "Overlay_27", "Overlay_29", "Overlay_30", "Overlay_32", "Overlay_9", "Overlay_11",
-    "Overlay_12", "Overlay_13", "Overlay_738", "Overlay_33", "Overlay", "Overlay_14", "Overlay_21", "Overlay_25", "Overlay_17",
-    "Overlay_15", "Overlay_22", "Overlay_16", "Overlay_18", "Overlay_19", "Overlay_20", "Overlay_23", "Overlay_24", "Overlay_31",
-    "Overlay_34", "Overlay_35", "Overlay_36" }
-function M.layout(takeover)
-    local L = {
-        match = { "Overlay_28", "Overlay_29", "Overlay_27", "Overlay_32", "Overlay_30", "Overlay_9", "Overlay_11", "Overlay_23", "Overlay_19" },
-        enemies = { "Overlay_738", "r-enemyDamage", "r-spread", "Overlay_33", "Overlay", "Overlay_12", "Overlay_14" },
-        survival = { "Overlay_18", "r-revives", "r-classifiedTokens", "r-classifiedTokensMax", "r-cold", "r-frostbite", "Overlay_21",
-                     "Overlay_25", "Overlay_13", "Overlay_15" },
-        world = { "Overlay_31", "Overlay_36", "Overlay_35", "Overlay_34", "Overlay_16", "Overlay_24", "Overlay_20" },
-        none = { "Overlay_10" },
-    }
-    -- The takeover failed: the two game rows stay, in ENEMIES after Overlay_14 (no other way to switch those enemies).
-    local into = takeover and L.none or L.enemies
-    for _, n in ipairs(M.HIDDEN) do into[#into + 1] = n end
-    return L
-end
--- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs.
-M.HINTS = { { key = "a", label = "SELECT" }, { key = "lbrb", label = "TABS" } }
--- Story 23: the tabs with custom values to reset (Y on a row, X on the tab) show these instead.
--- UI design system story 39 (core 0.56.0): kb is the key a keyboard shows as a chip (Del, Shift+Del) in place of the pad's glyph;
--- hintItemsFor adds the clicks.
-M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW" }, { key = "x", kb = "shiftdel", label = "RESET TAB" },
-                  { key = "lbrb", label = "TABS" } }
--- Story 19: the same bar with the two reset items disabled (core 0.50.0's hint item flag), for tabs with nothing to reset.
-M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW", disabled = true },
-                     { key = "x", kb = "shiftdel", label = "RESET TAB", disabled = true }, { key = "lbrb", label = "TABS" } }
+-- Game update V8.3.3 story 7: the game's own World Settings tabs (UNNWorldSettingsBar "NNWorldSettingsTabs", outside the
+-- scrolling body): Expedition, Crew, Enemies, Supplies are NNWorldTab0..3, and the bar's Groups 1..4 (VerticalBoxes inside
+-- VerticalBox_202; their names change at every open) are shown one at a time (the others Collapsed). The rows of this mod sit at
+-- the end of VerticalBox_202 after the groups and are shown only on their tab, so they appear under that tab's game rows;
+-- nothing of the game's is moved, hidden or changed (core's own tab bar over the box is no longer used: its groups would
+-- have to name the game's group boxes, which have no stable names).
+M.WORLD_TABS = { "expedition", "crew", "enemies", "supplies" }
+M.BAR, M.FOLLOW_MS, M.HINTS_ID, M.HINT_BOX, M.FIRST = "NNWorldSettingsTabs", 100, "hints", "VerticalBox_1", "expedition"
+-- Which tab each of the seven knob rows is shown on (the research's grouping, mapped onto the game's: cold and frostbite with the
+-- Expedition's weather and clock, the tokens with the Crew's reinforcements, the damage rows with the Enemies).
+M.ROW_TAB = { cold = "expedition", frostbite = "expedition", revives = "crew", classifiedTokens = "crew", classifiedTokensMax = "crew",
+              enemyDamage = "enemies", spread = "enemies" }
+-- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs. The game's tabs
+-- take no LB/RB item here: core's tab keys were core's own (V8.3.3 story 7: not verified on the game's bar).
+M.HINTS = { { key = "a", label = "SELECT" } }
+-- Story 23: the tabs with custom values to reset (Y on a row) show this instead.
+-- UI design system story 39 (core 0.56.0): kb is the key a keyboard shows as a chip (Del) in place of the pad's glyph.
+M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW" } }
+-- Story 19: the same bar with RESET ROW disabled (core 0.50.0's hint item flag), for tabs with nothing to reset.
+M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW", disabled = true } }
 M.BACK_FN = "BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature"
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
@@ -181,15 +161,14 @@ for _, r in ipairs(knobs.KILL_ROWS) do
 end
 
 -- ---------------------------------------------------------------- story 23: custom values, dots, tab reset
--- The keys each tab's X resets (and its badge rolls up). MATCH and WORLD hold only the game's own rows: none.
+-- The keys each game tab's rows hold (hints: RESET ROW is enabled only where a tab has keys). Supplies holds only the game's own rows.
 M.TAB_KEYS = {
+    expedition = { "cold", "frostbite" },
+    crew = { "revives", "classifiedTokens", "classifiedTokensMax" },
     enemies = { "enemyDamage", "spread" },
-    survival = { "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" },
 }
 for _, r in ipairs(knobs.ROWS) do table.insert(M.TAB_KEYS.enemies, "dmg." .. r) end
 for _, r in ipairs(knobs.KILL_ROWS) do table.insert(M.TAB_KEYS.enemies, "kill." .. r) end
-M.BADGE = "\u{2022}" -- "•" after the tab's label (the game font draws it, core story 59)
-M.BADGE_TABS = { "enemies", "survival" }
 -- The enemy grid's positions (core.ui.game.grid: the game's cards in their order, then the four tiles in creation
 -- order): position i -> the enemy key.
 M.GRID_KEYS = {}
@@ -202,15 +181,62 @@ function M.isCustom(rowsM, key)
     if key:sub(1, 5) == "kill." then return v == 1 end
     return type(v) == "number" and v == v
 end
--- Whether a tab shows the badge: any of its keys custom.
-function M.tabCustom(rowsM, tab)
-    for _, k in ipairs(M.TAB_KEYS[tab] or {}) do if M.isCustom(rowsM, k) then return true end end
-    return false
-end
 -- The hint items for a tab.
--- UI design system stories 17 and 19: the same bar on every tab. MATCH and WORLD have nothing to reset: RESET ROW and
--- RESET TAB show disabled there (dimmed, not clickable) and Y and X do nothing (resetRow / resetTab skip them).
+-- UI design system stories 17 and 19: the same bar on every tab; a tab with nothing of ours to reset shows RESET ROW disabled
+-- (dimmed, not clickable) and Y does nothing there (resetRow skips the game's own rows).
 function M.hintsFor(tab) return M.TAB_KEYS[tab] and M.HINTS_RESET or M.HINTS_NO_RESET end
+
+-- The game's tab bar on a screen: its property when the screen has one, else (the bar is a plain widget of the screen's tree)
+-- the widget walked for by name once and then held by core's weak handle (st.h, with st.ref and st.deref, kept by the caller;
+-- never an object across ticks).
+local function findBar(screen, st)
+    local bar = screen[M.BAR]
+    if bar ~= nil and bar:IsValid() then return bar end
+    if st and st.h and st.deref then
+        local o = st.deref(st.h)
+        if o ~= nil and o:IsValid() then return o end
+    end
+    local tree = screen.WidgetTree
+    local root = tree and tree.RootWidget
+    if root == nil then return nil end
+    local stack, seen = { root }, 0
+    while #stack > 0 and seen < 4096 do
+        local w = table.remove(stack)
+        seen = seen + 1
+        if w:GetFName():ToString() == M.BAR then
+            if st and st.ref then st.h = st.ref(w) end
+            return w
+        end
+        local okN, n = pcall(function() return w:GetChildrenCount() end)
+        if okN and type(n) == "number" then
+            for i = n - 1, 0, -1 do
+                local okC, c = pcall(function() return w:GetChildAt(i) end)
+                if okC and c ~= nil then stack[#stack + 1] = c end
+            end
+        end
+    end
+    return nil
+end
+
+-- The game tab shown now, or nil: the first of the bar's four groups that isn't Collapsed or Hidden (ESlateVisibility 1 and 2).
+-- Reads the bar on the screen it is handed, under pcall; the screen is valid only during the call. A second result says why not.
+function M.readTab(screen, st)
+    local ok, tab, why = pcall(function()
+        local bar = findBar(screen, st)
+        if bar == nil then return nil, "no tab bar " .. M.BAR end
+        local groups = bar.Groups
+        for i, id in ipairs(M.WORLD_TABS) do
+            local g = groups[i]
+            if g ~= nil then
+                local v = g:GetVisibility()
+                if v ~= 1 and v ~= 2 then return id end
+            end
+        end
+        return nil, "no group shown"
+    end)
+    if not ok then return nil, tostring(tab) end
+    return tab, why
+end
 
 -- An index 0..3, or nil.
 local function index(v)
@@ -268,12 +294,13 @@ function M.new(opts)
     return setmetatable({ o = opts, ui = opts.ui, model = opts.model, rowH = {}, sliderH = {}, otherH = {}, otherTip = {},
                           declared = false, diff = nil, cm = nil,
                           -- story 23: what each dot, card dot and badge shows now (nil: not set yet), the hint bar's tab
-                          markRow = {}, markCard = {}, badge = {}, hintsTab = nil }, A)
+                          markRow = {}, markCard = {}, hintsTab = nil }, A)
 end
 
 function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
 
-local function intent(after) return { host = M.HOST, container = M.BOX, after = after } end
+-- The knob rows go at the end of VerticalBox_202, after the game's four groups (V8.3.3 story 7).
+local function intent() return { host = M.HOST, container = M.BOX, at = "end" } end
 
 -- The slider's onChange: the model's value for key (nil = Default). Logged so the driver (another Lua state) can read
 -- the model and the text a capture would encode.
@@ -300,7 +327,7 @@ function A:declare()
         local ok, err = pcall(function()
             -- story 23: a marker row; Y on it or a click on its dot resets it
             local rh = U.row.create{ id = "r-" .. key, like = M.LIKE, label = M.LABELS[key], labelAlign = "left", help = M.HELP[key],
-                                     place = intent(M.KNOB_AFTER), marker = true,
+                                     place = intent(), marker = true,
                                      onReset = function(_, how) self:resetRow(key, how) end }
             self.rowH[key] = rh
             self.sliderH[key] = U.slider.create{ id = "s-" .. key, min = k.min, max = k.max, step = k.step,
@@ -350,69 +377,75 @@ function A:refreshOther()
     end
 end
 
--- Story 21: the groups for core.ui.game.tabs: layout(takeover) with this mod's rows as their handles (a row that could
--- not be declared is left out).
-function A:groups(takeover)
-    local out = {}
-    for k, list in pairs(M.layout(takeover)) do
-        local g = {}
-        for _, e in ipairs(list) do
-            if e:sub(1, 2) == "r-" then
-                local h = self.rowH[e:sub(3)]
-                if h then g[#g + 1] = h end
-            else
-                g[#g + 1] = e
-            end
-        end
-        out[k] = g
-    end
-    return out
-end
-
-local function tabsCreate(self, takeover)
-    self.tabsH = self.ui.game.tabs.create{ id = M.TAB_ID, host = M.HOST, container = M.BOX, tabs = M.TABS,
-        groups = self:groups(takeover), fallback = M.FALLBACK, selected = M.FIRST, theme = M.THEME,
-        onSelect = function(id, how)
-            self:say("info", "TABS select %s how=%s", tostring(id), tostring(how))
-            self:setHints(id) -- story 23: the hints follow the tab
-        end,
-        onReset = function(_, tab) self:resetTab(tab) end } -- story 23: X on the tab, then RESET TAB
-    self.takeover = takeover
-    self.badge = {} -- story 23: a create again starts the tabs without badges; refreshMarks sets them again
-end
-
--- Story 21: the tab bar over the CONFIGURE rows and the key-hint bar, declared once per Lua state after the rows.
--- takeover: whether the card takeover is installed (the two duplicate rows go out of every tab). Returns true when
--- both were declared; a failure is one ERROR line, and the rows stay one list (the anchors above).
-function A:declareTabs(takeover)
-    if self.tabsDeclared then return true end
-    self.tabsDeclared = true
+-- V8.3.3 story 7: the key-hint bar (at the end of VerticalBox_1) and the follower that shows each knob row only on its game tab,
+-- declared once per Lua state after the rows. Returns true when the hint bar was declared; a failure is one ERROR line, and the
+-- rows then show on every tab.
+function A:declareWorld()
+    if self.worldDeclared then return self.hintsH ~= nil end
+    self.worldDeclared = true
     local U = self.ui
-    if not (type(U.game) == "table" and type(U.game.tabs) == "table" and type(U.hints) == "table") then
-        self.o.warnOnce("rows-tabs-core", "TABS this core has no game tabs or hint bars; the rows stay one list")
+    if type(U.hints) ~= "table" then
+        self.o.warnOnce("rows-tabs-core", "TABS this core has no hint bars; the rows show on every tab")
         return false
     end
-    local ok, err = pcall(tabsCreate, self, takeover == true)
-    if not ok then self:say("error", "TABS could not be declared: %s; the rows stay one list", tostring(err)) return false end
     local okH, errH = pcall(function()
         self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = function() self:back() end,
                                       place = { host = M.HOST, container = M.HINT_BOX, at = "end" } }
     end)
     if not okH then self:say("error", "HINTS could not be declared: %s", tostring(errH)) end
     if okH then self.hintsTab, self.hintsItems = M.FIRST, M.HINTS end
-    self:say("info", "TABS declared %d tabs takeover=%s hints=%s", #M.TABS, tostring(self.takeover), tostring(okH))
+    self:say("info", "TABS declared %d game tabs hints=%s", #M.WORLD_TABS, tostring(okH))
     self:refreshMarks()
     return okH
 end
 
--- Story 21: the card takeover's state at an open (cards.lua's install result): a change puts the two duplicate rows
--- in or out of ENEMIES (the tab bar declared again with the other groups; core keeps its id).
-function A:setTakeover(on)
-    on = on == true
-    if not self.tabsH or on == self.takeover then return end
-    local ok, err = pcall(tabsCreate, self, on)
-    if ok then self:say("info", "TABS takeover=%s", tostring(on)) self:refreshMarks()
-    else self.o.warnOnce("rows-tabs-takeover", "TABS the tabs could not follow the card takeover: %s", tostring(err)) end
+-- Each knob row is shown on its game tab only (a change of a row's state is the only call). Never raises.
+function A:showTab(tab)
+    self.shown = self.shown or {}
+    for _, key in ipairs(M.ORDER) do
+        local rh = self.rowH[key]
+        local on = M.ROW_TAB[key] == tab
+        if rh and self.shown[key] ~= on then
+            local ok, err = pcall(self.ui.row.setVisible, rh, on)
+            if ok then self.shown[key] = on
+            else self.o.warnOnce("rows-show-" .. key, "TABS %s could not be %s: %s", key, on and "shown" or "hidden", tostring(err)) end
+        end
+    end
+    self:setHints(tab)
+end
+
+-- One follower pass: the game's selected tab (M.readTab) shows its rows and hints. Returns false once the screen is gone (the
+-- loop then ends), true otherwise. Never raises.
+function A:followTab()
+    local s = self.o.screen and self.o.screen()
+    if s == nil then return false end
+    self.barSt = self.barSt or { ref = self.o.ref, deref = self.o.deref }
+    local tab, why = M.readTab(s, self.barSt)
+    if tab == nil and why then self.o.warnOnce("rows-readtab", "TABS the game's tab could not be read: %s; the rows keep their last tab", why) end
+    if tab ~= nil and tab ~= self.tab then
+        self.tab = tab
+        self:say("info", "TABS select %s", tab)
+        self:showTab(tab)
+    end
+    return true
+end
+
+-- Starts the follower while the screen is open: M.FOLLOW_MS apart on the game thread, ended by the first pass that finds no screen.
+function A:startFollow()
+    if self.following then return end
+    self.following = true
+    local function tick()
+        local ok, alive = pcall(self.followTab, self)
+        if not ok then self.o.warnOnce("rows-follow", "TABS the follower failed: %s", tostring(alive)) end
+        if ok and alive then return false end
+        self.following = false
+        return true
+    end
+    self.tickFn = tick
+    if type(LoopInGameThreadWithDelay) == "function" then
+        local ok, err = pcall(LoopInGameThreadWithDelay, M.FOLLOW_MS, tick)
+        if not ok then self.following = false self.o.warnOnce("rows-follow-start", "TABS the follower could not start: %s", tostring(err)) end
+    end
 end
 
 -- Story 22: the cards and the four tiles in ENEMYSLOTBOX as 2 rows of 7 (core.ui.game.grid), declared once per Lua
@@ -463,8 +496,7 @@ function A:hintClick(what, fn)
     end)
 end
 -- UI design system story 39: the tab's hint items with their actions (a copy of hintsFor's, kept per list so an unchanged tab sets
--- nothing): an enabled RESET ROW resets the row that last held focus (core.ui.row.resetFocused), an enabled RESET TAB asks for
--- core's reset confirm as X does (core.ui.game.tabs.askReset); a disabled item has no action (greyed, never hidden).
+-- nothing): an enabled RESET ROW resets the row that last held focus (core.ui.row.resetFocused), a disabled item has no action (greyed, never hidden).
 function A:hintItemsFor(tab)
     local base = M.hintsFor(tab)
     self.hintCache = self.hintCache or {}
@@ -475,8 +507,6 @@ function A:hintItemsFor(tab)
         local x = { key = it.key, label = it.label, kb = it.kb, disabled = it.disabled }
         if not it.disabled and it.key == "y" then
             x.onClick = function() self:hintClick("RESET ROW", function() self.ui.row.resetFocused(M.HOST) end) end
-        elseif not it.disabled and it.key == "x" then
-            x.onClick = function() self:hintClick("RESET TAB", function() if self.tabsH then self.ui.game.tabs.askReset(self.tabsH) end end) end
         end
         out[i] = x
     end
@@ -497,8 +527,8 @@ function A:setHints(tab)
 end
 
 -- CONFIRM WORLD SETTINGS closed the panel (its handler ran, from the game's button or BACK): the next CONFIGURE shows
--- MATCH (core 60), so the hints are MATCH's already.
-function A:panelClosed() self:setHints(M.FIRST) end
+-- the first tab (the follower reads it again), so the hints are its.
+function A:panelClosed() self.tab = nil self:setHints(M.FIRST) end
 
 -- Every dot, card dot and badge shows the model's state (only a change is set; one MARKS line per change).
 function A:refreshMarks()
@@ -523,22 +553,11 @@ function A:refreshMarks()
             end
         end
     end
-    if self.tabsH then
-        for _, tab in ipairs(M.BADGE_TABS) do
-            local on = M.tabCustom(rowsM, tab)
-            if self.badge[tab] ~= on then
-                local ok, err = pcall(U.game.tabs.setBadge, self.tabsH, tab, on and M.BADGE or nil)
-                if ok then self.badge[tab] = on changed = true
-                else self.o.warnOnce("rows-badge-" .. tab, "MARKS the %s badge could not be set: %s", tab, tostring(err)) end
-            end
-        end
-    end
     if changed then
         local r, c = {}, {}
         for _, key in ipairs(M.ORDER) do if self.markRow[key] then r[#r + 1] = key end end
         for pos, ek in ipairs(M.GRID_KEYS) do if self.markCard[pos] then c[#c + 1] = ek end end
-        self:say("info", "MARKS rows=%s cards=%s enemies=%s survival=%s", #r > 0 and table.concat(r, ",") or "-",
-            #c > 0 and table.concat(c, ",") or "-", self.badge.enemies and "1" or "0", self.badge.survival and "1" or "0")
+        self:say("info", "MARKS rows=%s cards=%s", #r > 0 and table.concat(r, ",") or "-", #c > 0 and table.concat(c, ",") or "-")
     end
 end
 
@@ -558,21 +577,6 @@ function A:resetRow(key, how)
     if not M.IS_KNOB[key] then return end
     self:say("info", "ROWS reset %s how=%s", key, tostring(how))
     if self.model.rows[key] ~= nil then self:onChange(key, nil) end
-    self:afterReset()
-end
-
--- RESET TAB in core's confirm: every key of the tab back to Default (MATCH, WORLD: nothing).
-function A:resetTab(tab)
-    local keys = M.TAB_KEYS[tab]
-    if not keys then self:say("info", "TABS reset %s n=0 (no keys)", tostring(tab)) return end
-    local n = 0
-    for _, key in ipairs(keys) do
-        if self.model.rows[key] ~= nil then
-            self:onChange(key, nil)
-            n = n + 1
-        end
-    end
-    self:say("info", "TABS reset %s n=%d", tab, n)
     self:afterReset()
 end
 
@@ -619,9 +623,10 @@ end
 function A:opened(screen)
     local diff, cm = self.o.levels(screen)
     self:follow(diff, cm)
-    -- story 23: an open shows MATCH (core 60): its hints; the dots as the model says
-    self.hintsItems = nil
-    self:setHints(M.FIRST)
+    -- V8.3.3 story 7: an open shows the game's first tab: its rows and hints now, then the follower tracks the game's tabs
+    self.hintsItems, self.shown, self.tab = nil, {}, nil
+    self:showTab(M.FIRST)
+    self:startFollow()
     self:refreshMarks()
 end
 
