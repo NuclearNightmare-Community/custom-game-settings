@@ -196,7 +196,9 @@ $running = @(
     "#1|\[$C\] READY version=$([regex]::Escape($manifest.version)) $K=\d+\.\d+\.\d+ need=\d+\.\d+\.\d+\s*$"
     "!\[$C\] ERROR"
     # The only WARNs allowed: the dev core mode's own line (judged below) and core's HUD timing under our tag (soft).
-    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' }))"
+    # tree only: core's own one-time WARN when the reset confirm opens over World Settings (screen.lua, warnOnce): focus ends on the
+    # createServer screen, which is where it belongs (a core observation, not a defect of ours)
+    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' })$(if ($Scenario -eq 'tree') { "|window '#reset': returnTo did not take focus; focus went to the createServer screen" }))"
     "?!\[$C\] WARN hud slow tick "
     "\[$C\] WORLD host=(true|false) standalone=(true|false|\?) map=\S+\s*$"
 )
@@ -548,7 +550,7 @@ $expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D
     "\[$D\] OK TREERESET "
     "#1|\[$C\] MARKS rows=cold cards=- badges=expedition\s*$"
     "#1|\[$C\] TABS reset expedition n=1\s*$"
-    "#1|\[$C\] MARKS rows=- cards=- badges=-\s*$"
+    "#3|\[$C\] MARKS rows=- cards=- badges=-\s*$"   # three: the first mark pass of declareWorld and of declareGrid at load (every dot and badge set to off), and the clear after RESET TAB
     "!\[$C\] WARN TABS "
 )
 

@@ -349,13 +349,17 @@ $tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'READY
     (DR 'OK TREEHOME tab2: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab3: every row of ours is in its own tab''s group'),
     (D 'TABS select expedition how=open'), (D 'TABS select crew how=click'), (D 'TABS select enemies how=click'), (D 'TABS select supplies how=click'),
     (DR 'OK TREECOLD Cold Exposure 50 typed on Expedition (box ''50'')'), (D 'MARKS rows=cold cards=- badges=expedition'),
-    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=- badges=-'),
+    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'),
     (DR 'OK TREERESET Shift+Delete opened core''s reset confirm (true); RESET TAB: Cold Exposure box empty'),
     (DR 'END result=PASS checks=11 failures=0 notshown=0 dead=false'))
 Expect $tree 'tree' 0 'tree: the badge, the confirm and RESET TAB on Expedition -> passes' 'All checks passed' 'vm'
 Expect (Without $tree 'MARKS rows=cold') 'tree' 1 'tree: no badge line for Cold -> fails' 'badges=expedition' 'vm'
 Expect (Without $tree 'TABS reset expedition') 'tree' 1 'tree: no RESET TAB line -> fails' 'TABS reset expedition n=1' 'vm'
 Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no badge cleared line -> fails' 'badges=-' 'vm'
+$resetWarn = D 'WARN window ''#reset'': returnTo did not take focus; focus went to the createServer screen'
+Expect ($tree + @($resetWarn)) 'tree' 0 'tree: core''s one-time reset-confirm focus WARN is allowed' 'All checks passed' 'vm'
+Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: any other WARN still fails' 'WARN' 'vm'
+Expect (@($screen) + @($resetWarn)) 'screen' 1 'screen: the reset-confirm focus WARN is allowed for tree only' 'WARN' 'vm'
 Expect (Without $tree 'OK TREERESET') 'tree' 1 'tree: the confirm not driven -> fails' 'TREERESET' 'vm'
 
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
