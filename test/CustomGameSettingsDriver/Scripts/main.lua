@@ -519,10 +519,10 @@ step("set-up", function()
     return after(3), 5
 end)
 
--- Game update V8.3.3 story 7: a match starts with an airborne insertion (freefall, then the parachute, movement mode 1 all the
--- way down: story 7's default run, z 39457 -> 38855 in 3 s while "walking"). The cases spawn the enemy in front of the player, so
--- they wait until the pawn's height has held (within 30 units) for 5 s, logging its height and mode every 10 s; a pawn that is
--- still moving after 170 s goes on (the cases then say NOTSHOWN as before).
+-- Game update V8.3.3: a match starts on the cargo plane (about 40 s cruise at z about 38000, about 20 s descent, movement mode 1
+-- throughout, so a steady height alone is also true in the cruise). The cases spawn the enemy in front of the player, so they wait
+-- for the real landing: z under 10000 (story 11's landing read z 169), then the height held (within 30 units) for 5 s, logging
+-- its height and mode every 10 s; a pawn still on the plane or moving after 170 s goes on (the cases then say NOTSHOWN as before).
 step("grounded", function()
     local t0, zRef, zAt, lastLog = os.clock(), nil, nil, 0
     return function()
@@ -535,7 +535,7 @@ step("grounded", function()
         if now - lastLog >= 10 then lastLog = now say("GROUNDED mode=%s z=%s after %.0f s", tostring(mode), z and string.format("%.0f", z) or "?", now - t0) end
         if z then
             if zRef == nil or math.abs(z - zRef) > 30 then zRef, zAt = z, now end
-            if mode == 1 and now - zAt >= 5 then say("GROUNDED still z=%.0f after %.0f s", z, now - t0) return true end
+            if mode == 1 and z < 10000 and now - zAt >= 5 then say("GROUNDED still z=%.0f after %.0f s", z, now - t0) return true end
         end
         if now - t0 > 170 then say("GROUNDED gave up: still moving after %.0f s (z=%s)", now - t0, z and string.format("%.0f", z) or "?") return true end
         return false
