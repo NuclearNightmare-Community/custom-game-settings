@@ -359,7 +359,6 @@ Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no badge cleared line -> 
 $resetWarn = D 'WARN window ''#reset'': returnTo did not take focus; focus went to the createServer screen'
 Expect ($tree + @($resetWarn)) 'tree' 0 'tree: core''s one-time reset-confirm focus WARN is allowed' 'All checks passed' 'vm'
 Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: any other WARN still fails' 'WARN' 'vm'
- 'vm'
 Expect (Without $tree 'OK TREERESET') 'tree' 1 'tree: the confirm not driven -> fails' 'TREERESET' 'vm'
 
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
@@ -494,6 +493,10 @@ foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDI
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
 Expect ($screen + @($resetWarn)) 'screen' 0 'screen: core''s one-time reset-confirm focus WARN is allowed (its marks part opens the confirm)' 'All checks passed' 'vm'
+# the reset-confirm WARN is allowed only where the confirm is driven; the other screen parts still fail on it
+foreach ($sc in 'screen-tabs', 'screen-rows', 'screen-enemies', 'screen-theme', 'screen-opens') {
+    Expect ($screen + @($resetWarn)) $sc 1 "${sc}: core's reset-confirm focus WARN is refused (no confirm is driven there)" 'WARN' 'vm'
+}
 Expect (Without $screen 'OK ROWLOOK the pointer moved on') 'screen' 1 'screen: four ROWLOOK lines of five -> fails' 'ROWLOOK'
 Expect ($screen + @(D 'WARN game look createServer: ''TextBlock_74'' is not on the open screen (after a game patch?); that piece is not styled')) 'screen' 1 'screen: a game look WARN -> fails' 'WARN game look'
 Expect ($screen -replace 'AUDIT cw-enemies done elements=18 faults=0', 'AUDIT cw-enemies done elements=18 faults=1') 'screen' 1 'screen: an audit fault -> fails' 'AUDIT cw-enemies'
