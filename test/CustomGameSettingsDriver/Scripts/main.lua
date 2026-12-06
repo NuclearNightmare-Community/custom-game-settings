@@ -2654,22 +2654,24 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     -- the first widget that stops it ("Name vis"). A state check that read only the widget's own flag passed with a collapsed parent
     -- (story 46: CONFIGURE read visible and enabled under a collapsed START GAME page, and drew nothing).
     local function chainShown(s, w)
-        local sName = s and try(function() return s:GetFullName() end)
+        -- (every step checks the widget is live first: a call on a freed or null widget can crash the game)
         for _ = 1, 40 do
-            if w == nil then return false, "no widget" end
+            if not valid(w) then return false, "no widget" end
             local v = try(function() return w:GetVisibility() end)
             local n = try(function() return w:GetFName():ToString() end) or "?"
             if v ~= 0 and v ~= 4 then return false, string.format("%s %s", n, tostring(v)) end
-            if sName and try(function() return w:GetFullName() end) == sName then return true end
-            w = try(function() return w:GetParent() end)
-            if w == nil then return true end
+            local up = try(function() return w:GetParent() end)
+            if not valid(up) then return true end -- the tree's root: nothing above it
+            w = up
         end
         return false, "chain too long"
     end
     local function ancestorNamed(w, name)
         for _ = 1, 40 do
-            w = w and try(function() return w:GetParent() end)
-            if w == nil then return nil end
+            if not valid(w) then return nil end
+            local up = try(function() return w:GetParent() end)
+            if not valid(up) then return nil end
+            w = up
             if try(function() return w:GetFName():ToString() end) == name then return w end
         end
     end
