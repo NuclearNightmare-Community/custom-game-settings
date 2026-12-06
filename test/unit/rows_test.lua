@@ -461,18 +461,29 @@ do -- game update V8.3.3 story 31: the game's tabs through core's worldTabs: eac
     U.game.worldTabs = nil
     ok(R:declareWorld(), "no game.worldTabs: the hint bar is still declared")
     eq(count("^ERROR TABS could not be declared: this core has no game.worldTabs$"), 1, "no game.worldTabs: one ERROR naming it")
-    -- BACK runs CONFIRM's handler on the live screen
+    -- BACK presses CONFIRM WORLD SETTINGS' own button (Create_3.OnClicked:Broadcast) on the live screen (story 47)
     setup()
     R:declare()
     R:declareWorld()
     local ran = 0
-    R.o.screen = function() return { [rows.BACK_FN] = function() ran = ran + 1 end } end
+    local handlerRan = 0
+    R.o.screen = function() return { [rows.BACK_FN] = function() handlerRan = handlerRan + 1 end,
+        Create_3 = { OnClicked = { Broadcast = function() ran = ran + 1 end } } } end
     U.hintBar.back()
-    eq(ran, 1, "BACK: CONFIRM WORLD SETTINGS' handler ran once")
+    eq(ran, 1, "BACK: CONFIRM WORLD SETTINGS' button click (OnClicked broadcast) ran once")
+    eq(handlerRan, 0, "BACK: the Blueprint handler is not called directly (it leaves the START GAME page collapsed)")
     eq(count("^HINTS back$"), 1, "BACK: one HINTS back line")
     R.o.screen = function() return nil end
     U.hintBar.back()
     eq(count("^WARN HINTS BACK failed: the screen is not open$"), 1, "BACK without the screen: one WARN, no throw")
+    setup()
+    R:declare()
+    R:declareWorld()
+    R.o.screen = function() return {} end
+    U.hintBar.back()
+    eq(count("^WARN HINTS BACK failed: CONFIRM WORLD SETTINGS %(Create_3%) not found$"), 1, "BACK without the button: one WARN (warn-once), no throw")
+    R.o.screen = function() return { Create_3 = { OnClicked = { Broadcast = function() error("boom") end } } } end
+    ok(pcall(U.hintBar.back), "BACK with a failing broadcast: no throw")
     -- a core without hint bars: one WARN, false
     setup()
     R:declare()

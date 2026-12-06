@@ -402,13 +402,18 @@ function A:declareGrid()
     return true
 end
 
--- Story 21: B BACK on the hint bar: CONFIRM WORLD SETTINGS' own handler on the live screen (the panel closes, the
--- values stay). Never raises.
+-- Story 21, changed by game update V8.3.3 story 47: B BACK on the hint bar presses CONFIRM WORLD SETTINGS' own button
+-- (Create_3's OnClicked broadcast), as a click on it does: the panel closes, the values stay, and the game's click path
+-- shows the START GAME page (Overlay_2, CONFIGURE's parent) again. Calling the Blueprint handler (M.BACK_FN) alone
+-- closes the panel and leaves that page collapsed, so Create World draws nothing and CONFIGURE takes no click (story 46).
+-- The handler is what the button's OnClicked runs (Overlay_0 hidden) and what presets.lua hooks (onPanelClosed). Never raises.
 function A:back()
     local ok, err = pcall(function()
         local s = self.o.screen and self.o.screen()
         if s == nil then error("the screen is not open", 0) end
-        s[M.BACK_FN](s)
+        local btn = s.Create_3
+        if btn == nil then error("CONFIRM WORLD SETTINGS (Create_3) not found", 0) end
+        btn.OnClicked:Broadcast()
     end)
     if ok then self:say("info", "HINTS back") else self.o.warnOnce("rows-back", "HINTS BACK failed: %s", tostring(err)) end
 end

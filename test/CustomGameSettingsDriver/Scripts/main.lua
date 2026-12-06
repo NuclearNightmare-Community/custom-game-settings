@@ -2649,6 +2649,30 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             if okG then Z.gridGood = (Z.gridGood or 0) + 1 else say("GRIDROWS open %d: %s", n, gs) end
         end)
     end
+    -- Story 47 (fix 3): a widget draws and takes a click only if it and every ancestor up to the screen is Visible (0) or
+    -- SelfHitTestInvisible (4); Collapsed (1), Hidden (2) and HitTestInvisible (3) above it stop it. Returns true, or false and
+    -- the first widget that stops it ("Name vis"). A state check that read only the widget's own flag passed with a collapsed parent
+    -- (story 46: CONFIGURE read visible and enabled under a collapsed START GAME page, and drew nothing).
+    local function chainShown(s, w)
+        local sName = s and try(function() return s:GetFullName() end)
+        for _ = 1, 40 do
+            if w == nil then return false, "no widget" end
+            local v = try(function() return w:GetVisibility() end)
+            local n = try(function() return w:GetFName():ToString() end) or "?"
+            if v ~= 0 and v ~= 4 then return false, string.format("%s %s", n, tostring(v)) end
+            if sName and try(function() return w:GetFullName() end) == sName then return true end
+            w = try(function() return w:GetParent() end)
+            if w == nil then return true end
+        end
+        return false, "chain too long"
+    end
+    local function ancestorNamed(w, name)
+        for _ = 1, 40 do
+            w = w and try(function() return w:GetParent() end)
+            if w == nil then return nil end
+            if try(function() return w:GetFName():ToString() end) == name then return w end
+        end
+    end
     -- CONFIGURE shows the settings list (hidden until then), scrolled to its start.
     local function configure(label)
         click("CONFIGURE " .. label, function() return prop(screen(), "Button_216") end)
@@ -2657,8 +2681,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
             if sb then pcall(function() sb:ScrollToStart() end) end
             local vis = try(function() return prop(s, "Overlay_0"):GetVisibility() end)
-            local okC = check(vis ~= nil and vis ~= 1 and vis ~= 2, "SCCONFIG %s: CONFIGURE shows the world settings (Overlay_0 visibility %s)", label, tostring(vis))
+            local shownO, badO = chainShown(s, prop(s, "Overlay_0"))
+            local okC = check(vis ~= nil and vis ~= 1 and vis ~= 2 and shownO, "SCCONFIG %s: CONFIGURE shows the world settings (Overlay_0 visibility %s, its parents shown %s)", label, tostring(vis), shownO and "yes" or tostring(badO))
             if not okC and s then
+                Z.deadClick = label -- the fallback below keeps the run going; TABREOPEN reads this so a dead click can't pass
                 -- story 32 (diagnosis): the click didn't open the panel; CONFIGURE's own handler, so the run goes on (the FAIL stands)
                 local b = prop(s, "Button_216")
                 say("NOTE SCCONFIG %s: CONFIGURE hovered %s pressed %s focused %s", label, tostring(b and try(function() return b:IsHovered() end)),
@@ -3701,8 +3727,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 tostring(try(function() return s:GetVisibility() end)), tostring(vis("Overlay_0")), tostring(vis("Overlay_2")), tostring(vis("Back")),
                 tostring(vis("Create_3")), tostring(surf and try(function() return surf:GetVisibility() end)), #(FindAllOf("CreateServer_C") or {}))
         end
-        check(s ~= nil and (v == 1 or v == 2) and box == Z.backBox, "TABBACK a real click on B BACK: the panel closed (Overlay_0 %s), the screen open, the values kept (Enemy Damage '%s', was '%s')",
-            tostring(v), tostring(box), tostring(Z.backBox))
+        -- Story 47: B BACK presses the game's own CONFIRM, so the START GAME page (Overlay_2, CONFIGURE's parent) is shown again
+        -- and CONFIGURE and everything above it is shown. Story 46: the Blueprint handler alone left Overlay_2 Collapsed.
+        local cfg = s and prop(s, "Button_216")
+        local shownC, badC = chainShown(s, cfg)
+        local ov2 = ancestorNamed(cfg, "Overlay_2")
+        local v2 = ov2 and try(function() return ov2:GetVisibility() end)
+        check(s ~= nil and (v == 1 or v == 2) and box == Z.backBox and shownC and (v2 == 0 or v2 == 4),
+            "TABBACK a real click on B BACK: the panel closed (Overlay_0 %s), the screen open, the values kept (Enemy Damage '%s', was '%s'), the START GAME page shown (Overlay_2 %s), CONFIGURE and its parents shown %s",
+            tostring(v), tostring(box), tostring(Z.backBox), tostring(v2), shownC and "yes" or tostring(badC))
     end)
     shot("screen-back0") -- (diagnosis, story 32) the screen after the click on B BACK, before E
     tabKey("while closed", "E")
@@ -3735,20 +3768,25 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local cur = TB.cur()
             local x = TB.hintW("3:1")
             local grey = x and try(function() return x:GetVisibility() end) == 3
-            check(cur ~= nil and TB.ours(cur) == TB.OURS[cur] and grey == (cur == "supplies") and TB.scroll() == 0,
-                "TABREOPEN CONFIGURE again on the same screen: %s shown with its rows of ours [%s], RESET TAB greyed %s, the scroll %s (want the tab's hints, at the top)",
-                tostring(cur), TB.ours(cur), tostring(grey), tostring(TB.scroll()))
+            check(cur ~= nil and TB.ours(cur) == TB.OURS[cur] and grey == (cur == "supplies") and TB.scroll() == 0 and Z.deadClick == nil,
+                "TABREOPEN CONFIGURE again on the same screen: %s shown with its rows of ours [%s], RESET TAB greyed %s, the scroll %s (want the tab's hints, at the top), the click itself opened it (dead click: %s)",
+                tostring(cur), TB.ours(cur), tostring(grey), tostring(TB.scroll()), tostring(Z.deadClick))
             return true
         end, 5, "tab: reopen"
     end)
-    -- UI design system story 3 (CW 1): a real Escape on the open CONFIGURE panel runs the hint bar's back (core's native
-    -- preprocessor counts Escape; the rows' back is CONFIRM): the panel closes, the screen stays (CWESC); then CONFIGURE
-    -- again for the final CONFIRM and Back.
+    -- UI design system story 3 (CW 1), corrected by game update V8.3.3 stories 46 and 47: a real Escape on the open CONFIGURE
+    -- panel closes it through the game's own handling (the hint bar's back does not run on V8.3.3, so no HINTS back line); the
+    -- screen stays (CWESC); then CONFIGURE again for the final CONFIRM and Back.
     req("CW escape", function() return "key ESCAPE" end, 1.5)
     sstep("tab: escape check", function()
         local s = screen()
         local v = s and try(function() return prop(s, "Overlay_0"):GetVisibility() end)
-        check(s ~= nil and (v == 1 or v == 2), "CWESC a real Escape on CONFIGURE: the panel closed through the hint bar's back (Overlay_0 %s), the screen open", tostring(v))
+        -- Story 46: a real Escape closes the panel through the game's own handling; the hint bar's back does not run (no HINTS back
+        -- line), so this checks what Escape does, not the mod's back. The START GAME page must be shown after it as well.
+        local cfg = s and prop(s, "Button_216")
+        local shownC, badC = chainShown(s, cfg)
+        check(s ~= nil and (v == 1 or v == 2) and shownC,
+            "CWESC a real Escape on CONFIGURE: the game closed the panel (Overlay_0 %s), the screen open, CONFIGURE and its parents shown %s", tostring(v), shownC and "yes" or tostring(badC))
     end)
     shot("screen-esc") -- (story 32) the screen after Escape closed the panel, against screen-back after the click on B BACK
     configure("after escape")

@@ -374,10 +374,10 @@ $screenPart = [ordered]@{
         "\[$D\] OK TABWRAP "
         "\[$D\] OK TABTYPE "
         "\[$D\] OK TABBACK "
-        "#2|\[$C\] HINTS back\s*$"   # TABBACK's click and (UI design system story 3) CWESC's Escape
+        "#1|\[$C\] HINTS back\s*$"   # TABBACK's click only: a real Escape closes the panel through the game's own handling (story 46), no back runs
         "\[$D\] OK TABCLOSED "
         "\[$D\] OK TABREOPEN "
-        "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
+        "\[$D\] OK CWESC "   # a real Escape on CONFIGURE closes the panel (the game's own handling; story 47 reworded it)
         # The shown tab's rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story
         # 22: Enemies too, with the grid).
         # UI design system story 5 (CW note 4): fits = the body's visible bottom clear of SAVE WORLD PRESET (clear=true) and
