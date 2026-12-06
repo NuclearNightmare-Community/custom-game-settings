@@ -2793,6 +2793,25 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end
         return nil
     end
+    -- a core element (tag POP.TAG .. id) inside core's confirm window, as keys.lua finds RESET TAB (main.lua's findIn matches widget
+    -- names, and core's buttons are found by their tag)
+    local function coreEl(s, id)
+        local t = s and prop(s, "WidgetTree")
+        local root = t and prop(t, "RootWidget")
+        if not root then return nil end
+        local want = POP.TAG .. id
+        local stack, seen = { root }, 0
+        while #stack > 0 and seen < 2048 do
+            local w = table.remove(stack)
+            seen = seen + 1
+            if POP.ctag(w) == want then return w end
+            local n = try(function() return w:GetChildrenCount() end) or 0
+            for i = n - 1, 0, -1 do local c = try(function() return w:GetChildAt(i) end) if valid(c) then stack[#stack + 1] = c end end
+            local hb = n == 0 and prop(w, "HBox") or nil
+            if hb then stack[#stack + 1] = hb end
+        end
+        return nil
+    end
     local TR = {}
     -- Cold Exposure is the last row of Expedition's group, below the fold of the 217 px scroll box: scroll to the end first
     sstep("sc: tree scroll to Cold", function()
@@ -2813,7 +2832,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return function() TR.confirm = resetConfirmW() ~= nil return TR.confirm end, 8, "core's reset confirm over the screen"
     end)
     sstep("sc: tree confirm settle", function() return after(1.5), 5 end)
-    click("tree RESET TAB", function() local c = resetConfirmW() return c and findIn(c, "#reset:ok") end)
+    click("tree RESET TAB", function() local c = resetConfirmW() return c and coreEl(c, "#reset:ok") end)
     sstep("sc: tree tab reset", function()
         local _, bx = sstate("cold")
         check(TR.confirm == true and resetConfirmW() == nil and bx == "",
