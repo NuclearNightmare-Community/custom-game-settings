@@ -482,8 +482,13 @@ do -- game update V8.3.3 story 31: the game's tabs through core's worldTabs: eac
     R.o.screen = function() return {} end
     U.hintBar.back()
     eq(count("^WARN HINTS BACK failed: CONFIRM WORLD SETTINGS %(Create_3%) not found$"), 1, "BACK without the button: one WARN (warn-once), no throw")
-    R.o.screen = function() return { Create_3 = { OnClicked = { Broadcast = function() error("boom") end } } } end
+    setup()
+    R:declare()
+    R:declareWorld()
+    R.o.screen = function() return { Create_3 = { OnClicked = { Broadcast = function() error("boom", 0) end } } } end
     ok(pcall(U.hintBar.back), "BACK with a failing broadcast: no throw")
+    eq(count("^WARN HINTS BACK failed: boom$"), 1, "BACK with a failing broadcast: one WARN naming the error")
+    eq(count("^HINTS back$"), 0, "BACK with a failing broadcast: no HINTS back line")
     -- a core without hint bars: one WARN, false
     setup()
     R:declare()
