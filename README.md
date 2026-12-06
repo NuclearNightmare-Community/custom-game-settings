@@ -511,40 +511,49 @@ startup screen (core windows open over the title menu only) and opens Meek's pop
 
 ### Story 7 scenario (`run.ps1 -Scenario screen -Target vm`, the main menu only)
 
-Story 21 (tabs): on every open the box holds the tab bar and MATCH's rows (`SCTABS`), and every game row and row of
-ours is once in the box or core's stash (`SCSTOCK`, `SCONE`). On the eleventh open: `TABOPEN` (MATCH, the hint bar),
-`TABKEY` (real E, E, Q and a click on WORLD: ENEMIES, SURVIVAL, ENEMIES, WORLD, scrolled to the top each time),
-`TABWRAP` (E on WORLD: MATCH), `HIDDEN` (the two duplicate rows on no tab), `TABTYPE` (Q typed into the preset name: no
-switch), `TABNIGHTMARE` (Nightmare on ENEMIES: `Overlay_12` collapsed by the game), `TABPOPUP` (E with the popup open:
-no switch), `DISMISS` (a real click outside the popup), `TIP` (Meek at 150 %, Stalker at Default, no STATUS line),
-`RENAME` (the Playable Enemy button), `TABPRESET` (DT7-A selected on WORLD, then MATCH shows its Difficulty) and, near
-the end, `TABBACK` (a real click on B BACK on WORLD: the panel closed, values kept, `HINTS back`), `TABCLOSED` (E while
-closed: no switch) and `TABREOPEN` (CONFIGURE again: MATCH, scroll at the top), `TABSLOT` (Overlay_28 and Overlay_738 keep the slot
-values read at Construct after tab moves); one
-`TABFIT <tab> rows=<px> box=<px>` line per visited tab (required: every tab fits at 720p, ENEMIES too since story 22;
-`rows` is the span from the first row's top to the last row's bottom, paddings included, and every row must lie inside
-`ScrollBox_54`'s rectangle; `TABSPAN` logs the numbers);
-shots `sp-screen-tab-{match,enemies,survival,world}.png`. Story 22 (the grid): every open has the cards and the tiles as
-2 rows of 7 (`GRIDOPENS`); on the eleventh, `GRIDOPEN` (one VerticalBox in `ENEMYSLOTBOX`, the cards in
-`EnemySlotButtons`' order then the Bat then the tiles, a tile as big as a card), `GRIDREOPEN` (the same on every open,
-and unchanged by a tab move to SURVIVAL and back), `NOOTHERROW`, shot `sp-screen-grid.png`, `GRIDTIP` (a real hover on
-the first card of row 2: the game's tooltip panel), `GRIDCLICK` (real clicks on that card and on the Leech tile open
-their popups) and `GRIDNAV` (real arrow keys from row 1's first card: Right x7 stops at its end, Down reaches row 2,
-Left x7 stops at its start, Up goes back to row 1, Up again reaches the tab bar, and Down from row 2's last item
-reaches an ENEMIES row below the grid). Rows on another tab are switched to before a real drag or typing.
-Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, ENEMIES •),
+Story 21 (tabs), re-baselined by game update V8.3.3 story 32 on the game's own World Settings tabs (Expedition, Crew,
+Enemies, Supplies; see the section below): on every open the box holds the game's four groups and each row of ours once in
+its tab's group (`SCTABS`, `SCSTOCK`, `SCONE`, `SCSHOWN`). On the eleventh open: `TABOPEN` (Expedition, its rows of ours, the
+hint bar), `TABKEY` (real E, E, E, Q and a click on Crew: Crew, Enemies, Supplies, Enemies, Crew, scrolled to the top each
+time), `TABWRAP` (E on Supplies: Expedition), `TABTYPE` (Q typed into the preset name: no switch), `TABNIGHTMARE` (Nightmare
+on Enemies: `Overlay_12` collapsed by the game, our rows still drawn), `TABPOPUP` (E with the popup open: no switch),
+`DISMISS` (a real click outside the popup), `TIP` (Meek at 150 %, Stalker at Default, no STATUS line), `RENAME` (the
+Playable Enemy button), `TABPRESET` (DT7-A selected on Supplies, then Expedition shows its Difficulty) and, near the end,
+`TABBACK` (a real click on B BACK on Supplies: the panel closed, values kept, `HINTS back`), `TABCLOSED` (E while closed: no
+switch) and `TABREOPEN` (CONFIGURE again: the tab the game shows, with that tab's hints, the scroll at the top); one
+`TABFIT <tab> rows=<px> box=<px>` line per tab (required: every tab fits at 720p, Enemies too; `rows` is the span from the
+shown group's first drawn row's top to its last one's bottom, paddings included, and every row must lie inside
+`ScrollBox_54`'s rectangle or the list scrolls; `TABSPAN` logs the numbers); shots
+`sp-screen-tab-{expedition,crew,enemies,supplies}.png`. Story 21's `HIDDEN` and `TABSLOT` are gone with core's stash: core's
+worldTabs moves and hides no game row, so the game's own Disable Leeches? and Disable Playable Enemy? rows stay on Enemies.
+Story 22 (the grid): every open has the cards and the tiles as 2 rows of 7 (`GRIDOPENS`); on the eleventh, `GRIDOPEN` (one
+VerticalBox in `ENEMYSLOTBOX`, the cards in `EnemySlotButtons`' order then the Bat then the tiles, a tile as big as a card),
+`GRIDREOPEN` (the same on every open, and unchanged by a tab move and back), `NOOTHERROW`, shot `sp-screen-grid.png`,
+`GRIDTIP` (a real hover on the first card of row 2: the game's tooltip panel), `GRIDCLICK` (real clicks on that card and on
+the Leech tile open their popups) and `GRIDNAV` (real arrow keys from row 1's first card, on the game's own grid navigation as measured on V8.3.3: Right x6
+walks row 1, the 7th Right wraps to row 2's first card, Down from there leaves the grid for the row below it, Up comes
+back to row 2's last card and Up again to row 1's last; Down from row 2's last card reaches an Enemies row below the
+Forms grid). Rows on another tab are switched to, and scrolled into view (the
+list is 217 px tall at 720p), before a real drag or typing.
+Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, Enemies •),
 `MARKCLICK` (a real click on that dot: Default), `MARKCARD` (Meek 150 % in its popup: Meek's card dot), `POPMARK` (a
-real Y on the popup's focused Damage row: Default, its dot and the card's dot gone), `MARKTILE` (Leech 50 %: the
-Leech tile's dot), `MARKBADGE`, shot `sp-screen-marks.png` (ENEMIES with a row dot, a card dot and `ENEMIES •`),
-`TABRESET` (a real X with Enemy Damage 40 and Meek 150 %: "2 CUSTOM VALUES IN THIS TAB GO BACK TO DEFAULT.", a real
-click on RESET TAB), `TABCOUNT` (Cold 50 on SURVIVAL and Enemy Damage 40 on ENEMIES: X on SURVIVAL says 1),
-`TABCANCEL` (a click outside: closed, Cold kept), `MARKY` (a real Y on Cold's focused slider), `TABRESET0` (X on WORLD
-and MATCH: no confirm), `MARKPRESET` (a preset DT7-M saved with Cold 50, selected after Cold was reset: the dot and
-SURVIVAL •), `HINTTAB` (2, 4, 4, 2 items, and MATCH's 2 after CONFIRM WORLD SETTINGS and CONFIGURE again) and
-`MARKLEFT` (every value Default again). Before a Y or X the driver puts keyboard focus on the slider's bar from Lua
+real Delete on the popup's focused Damage row: Default, its dot and the card's dot gone), `MARKTILE` (Leech 50 %: the
+Leech tile's dot), `MARKBADGE` (the badge is the ` •` core's worldTabs puts after the game's tab label), shot
+`sp-screen-marks.png` (Enemies with a row dot, a card dot and `ENEMIES •`), `TABRESET` (a real Shift+Delete with Enemy Damage
+40 and Meek 150 %: "2 custom values in this tab go back to default.", a real click on RESET TAB), `TABCOUNT` (Cold 50 on
+Expedition and Enemy Damage 40 on Enemies: Shift+Delete on Expedition says 1), `TABCANCEL` (a click outside: closed, Cold
+kept), `MARKY` (a real Delete on Cold's focused slider), `TABRESET0` (Shift+Delete on Supplies and on Crew with nothing
+custom: no confirm), `MARKPRESET` (a preset DT7-M saved with Cold 50, selected after Cold was reset: the dot and
+Expedition •), `HINTTAB` (4 items on every tab, and again after CONFIRM WORLD SETTINGS and CONFIGURE) and `MARKLEFT`
+(every value Default again). Before a Delete or Shift+Delete the driver puts keyboard focus on the slider's bar from Lua
 (a focused number box types the key instead). Since story 23 the popup closes with the B BACK of its hint bar.
-The `cardgc` scenario (VM only; UI design system story 36) opens Create World in each Theme setting (auto, nucleus, nightmare) and once more with a live change from nightmare to nucleus, goes to ENEMIES and, per case, runs CARDIMG, hovers each of the ten cards, forces a garbage collection (`KismetSystemLibrary:CollectGarbage`), waits 75 s, collects again and runs CARDIMG again, with a shot at each point (`sp-screen-cards-<case>-before-gc`, `-hover`, `-after-gc`). CARDIMG fails on a missing or hidden icon and on a filled resting brush over it. `run.ps1 -CoreRepo <path>` stages another Nucleus checkout.
-The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
+The `keys` scenario (VM only; `keys.lua`) drives the keyboard map on the game's tabs: `KEYTABS` (E: Crew, Q: Expedition),
+`KEYNOCONFIRM` (Shift+Delete on Expedition with nothing custom), `KEYPRINT`, `KEYDELETE`, `KEYSHIFTDEL` and `KEYTYPING` on
+Enemies. The `hints` scenario (VM only; `hints.lua`) clicks the hint bars: `HINTSUPPLIES` (Supplies, nothing to reset: both
+reset items greyed), `HINTGREYCLICK`, `HINTENEMIES`, `HINTCLICKROW`, `HINTCLICKTAB`, `HINTPAD`, `HINTREGREY` (Supplies again),
+`HINTPOPKB`, `HINTPOPCLICK`, `HINTPOPPAD`.
+The `cardgc` scenario (VM only; UI design system story 36) opens Create World in each Theme setting (auto, nucleus, nightmare) and once more with a live change from nightmare to nucleus, goes to Enemies and, per case, runs CARDIMG, hovers each of the ten cards, forces a garbage collection (`KismetSystemLibrary:CollectGarbage`), waits 75 s, collects again and runs CARDIMG again, with a shot at each point (`sp-screen-cards-<case>-before-gc`, `-hover`, `-after-gc`). CARDIMG fails on a missing or hidden icon and on a filled resting brush over it. `run.ps1 -CoreRepo <path>` stages another Nucleus checkout.
+The `tabspike` scenario (VM only) is story 21's spike, re-baselined on the game's tabs (story 32): it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 
 #### Game update V8.3.3 (story 7): the game's own World Settings tabs
@@ -559,8 +568,8 @@ driver's `tree` scenario (VM only, 300 s) clicks each tab and presses E, logging
 labels), `SNAP ... rows` (the visibility of this mod's seven rows), `TREEHOME` (each row in its tab's group), `TREEROWS` (the rows shown with their group), the Forms grid and a shot per tab (`sp-tree-*.png`).
 `screen-opens` checks `SCTABS` (four groups, the seven rows each in its tab's group after the game's rows), `SCSTOCK` (the groups hold the game's 28 rows and the
 two Forms widgets once each), `SCONE` and `SCSHOWN` (only Cold Exposure and Frostbite Damage shown on the first tab).
-**Not re-baselined for V8.3.3:** the parts `tabs`, `rows`, `enemies`, `marks` and `theme` (and `screen`, `keys`, `hints`,
-`tabspike`) drive core's old tab bar (`TB`) and fail on V8.3.3 until a story rewrites them for the game's bar.
+**Re-baselined for V8.3.3 by story 32:** the parts `tabs`, `rows`, `enemies`, `marks` and `theme`, and `screen`, `keys`, `hints`,
+`tabspike` and `cardgc`, drive the game's bar (the driver's `TB`: `TB.TABS`, `TB.cur`, `TB.tabW`, `TB.OURS`, `TB.badge`) instead of core's old one.
 
 #### The screen flow in parts (UI design system story 40)
 
@@ -574,16 +583,16 @@ requires, and a unit test compares the parts with `screen`.
 | Scenario | VM time | Checks (`check.ps1` requires each one in exactly this scenario; `screen` all of them) | Shots and audits |
 |---|---|---|---|
 | `screen-opens` | 380 s | the ten opens by real clicks: `SCTEN`, `SCNEWROWS`, `SCPICKTEN`, `GRIDOPENS`, `SCTABS open 1`, `SCSHOWN open 1` | none |
-| `screen-tabs` | 180 s | the eleventh open's tab chrome: `TABOPEN`, `TABKEY`, `TABWRAP`, `TABSLOT`, `HIDDEN`, `TABTYPE`, `TABBACK`, `TABCLOSED`, `TABREOPEN`, `CWESC`, `TABFIT` of all four tabs, look.lua's `onScreen` (`TABCENTRE`, `TABRULE`, `FOOTRULE`, five `ROWLOOK`, `GRIDCENTRE`, `TILEFRAME`, `CARDIMG ENEMIES`, `FOCUSLAST`), `SCTABS open 11` | shots `screen-rows`, `screen-tab-match`, `screen-tab-enemies`, `screen-tab-survival`, `screen-tab-world`, `screen-grid-focus`; audits `cw-match`, `cw-enemies`, `cw-survival`, `cw-world` |
-| `screen-rows` | 290 s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
+| `screen-tabs` | 210 s | the eleventh open's tab chrome on the game's tabs: `TABOPEN`, `TABKEY`, `TABWRAP`, `TABTYPE`, `TABBACK`, `TABCLOSED`, `TABREOPEN`, `CWESC`, `TABFIT` of all four tabs, look.lua's `onScreen` (`FOOTRULE`, five `ROWLOOK`, `GRIDCENTRE`, `TILEFRAME`, `CARDIMG enemies`, `FOCUSLAST`), `SCTABS open 11` | shots `screen-rows`, `screen-tab-expedition`, `screen-tab-enemies`, `screen-tab-supplies`, `screen-tab-crew`, `screen-grid-focus`, `screen-back0`, `screen-back`, `screen-esc`; audits `cw-expedition`, `cw-crew`, `cw-enemies`, `cw-supplies` |
+| `screen-rows` | 320 s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
 | `screen-enemies` | 330 s | the grid (`GRIDOPEN`, `GRIDREOPEN`, `NOOTHERROW`, `GRIDTIP`, `GRIDCLICK`, `GRIDNAV`) and the popup (`POPHOVER`, `POPCLICK`, `POPFOCUS`, `POPFILL`, `POPENABLE`, `POPDMG`, `POPKILL`, three `POPCLOSE`, `POPREFUSE`, `POPOTHERROW`, `POPOTHER`, `POPBAT`, `POPPARENT`), `RENAME`, `DISMISS`, `TIP`, `TABPOPUP`, `KILLBOX` open, click and reopen | shots `screen-grid`, `screen-tip`, `screen-popup`, `screen-refused` |
 | `screen-marks` | 330 s | `marks.lua` (story 23): `MARKROW`, `MARKCLICK`, `MARKY`, `MARKCARD`, `MARKTILE`, `MARKBADGE`, `TABRESET`, `TABCOUNT`, `TABCANCEL`, `TABRESET0`, `HINTTAB`, `POPMARK`, `MARKPRESET`, `MARKLEFT` and their `ROWS reset`, `POPUP reset`, `TABS reset`, `HINTS tab` lines | shot `screen-marks` |
-| `screen-theme` | 280 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, nucleus and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,nucleus,auto}`, `screen-theme-enemies-<theme>`, `screen-cards-theme-nucleus-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
+| `screen-theme` | 290 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, nucleus and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,nucleus,auto}`, `screen-theme-enemies-<theme>`, `screen-cards-theme-nucleus-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
 
 Each limit in `scenarios.psd1` is the measured VM time (its `HostLimit`), so the VM's limit is `Get-NNBSpTimeout` x 1.5, about
 1.5 times the measurement; re-measure and change both (`MeasuredVmSec`) when a part gets longer. A part that needs
 state another part leaves sets it up itself and judges nothing of it: `screen-rows` makes DT7-A's Meek 150 with
-Insta-kill ticked and Mimic off through the popups; `screen-enemies` moves to SURVIVAL and back for `GRIDREOPEN` and
+Insta-kill ticked and Mimic off through the popups; `screen-enemies` moves to Supplies and back for `GRIDREOPEN` and
 reopens the screen for `KILLBOX ... after=reopen` and `POPPARENT`; `GRIDREOPEN` and `SCTABS` count the opens that
 scenario did (a part run alone has the eleventh open as its first: `SCTABS open 11`). `ROWS declared`, `TABS declared`, `GRID declared`
 and the negative checks (`CARDS opened` with fewer cards or tips, `WARN game look`) hold in every part.
@@ -625,11 +634,11 @@ now=true` and `POPUP closed meek (closed parent)`; screenshots `screen-tip`, `sc
 the screen costs 15-28 ms in one poll tick, core's row attach plus the card takeover); `presets` PASS (57 checks) and
 `ready` (judged on the presets log) passed the same day.
 UI design system story 5 (Nucleus 0.41.0, the driver's `look.lua`): `TABFIT <tab> ... fits=<b> clear=<b> scrolls=<b>`
-(fits: the list's visible bottom clear of SAVE WORLD PRESET's row, and its rows inside the list or scrolling; ENEMIES
-must scroll), `TABCENTRE` (the tabs centred in the bar within 2 units), `TABRULE` and `FOOTRULE` (core's rules under the
-tabs and above the key hints), five `ROWLOOK` (Item Spawn Probability in the nucleus look; keyboard focus on a game row's box draws the band, focus on the tabs clears it; the pointer on a picker arrow draws it in the accent, off it idle), `GRIDCENTRE` (the grid's margins within the rows'
+(fits: the list's visible bottom clear of SAVE WORLD PRESET's row, and its rows inside the list or scrolling; Enemies
+must scroll), `FOOTRULE` (core's rule above the key hints; story 32 dropped `TABCENTRE` and `TABRULE`, which judged core's own bar), five
+`ROWLOOK` (Item Spawn Probability in the nucleus look; keyboard focus on a game row's box draws the band, focus on the tabs clears it; the pointer on a picker arrow draws it in the accent, off it idle), `GRIDCENTRE` (the grid's margins within the rows'
 width equal within 2 units), `TILEFRAME` (each tile in the first card's frame brush at the card's size), `FOCUSLAST`
-(focus on ENEMIES' last row scrolls it wholly into the list), `CWTHEME nightmare / nucleus / auto` (the Theme setting
+(focus on Enemies' last row, ours since V8.3.3, scrolls it wholly into the list), `CWTHEME nightmare / nucleus / auto` (the Theme setting
 written to core's shared variable, Create World opened for real each time: the game's look, the flat look, this mod's
 choice; screenshots `screen-theme-<v>`), no `WARN game look`, and each `AUDIT cw-<tab> done` with `faults=0`, at least 12
 elements, the game's title and a game row's title among them (the audit now sees the game's texts). CWRESTORE (this mod

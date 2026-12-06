@@ -96,18 +96,18 @@
                     lines, POPBAT, POPPRESET, POPLEFT, POPPARENT and "POPUP closed meek (closed parent)".
                     Story 22 (the enemy grid): exactly one "GRID declared rows=2 container=ENEMYSLOTBOX" and no GRID
                     ERROR; GRIDOPENS (2 rows of 7 on every open), GRIDOPEN, GRIDREOPEN, NOOTHERROW, GRIDTIP, GRIDCLICK,
-                    GRIDNAV; TABFIT ENEMIES fits=true (required, as MATCH, SURVIVAL and WORLD).
+                    GRIDNAV; TABFIT enemies fits=true (required, as expedition, crew and supplies: the game's tabs since V8.3.3).
                     UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
                     declared rows=2 container=ENEMYSLOTBOX align=center frame=false"; TABFIT per tab with clear=true (the
-                    body above SAVE WORLD PRESET) and ENEMIES scrolls=true, no TABFIT fits=false; TABCENTRE, TABRULE,
-                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (ENEMIES, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
-                    "WARN game look" line; each AUDIT cw-match / cw-enemies / cw-survival / cw-world done with faults=0,
-                    at least 12 elements, the game's title (TextBlock_74, windowTitle) and a game row title (rowTitle).
+                    body above SAVE WORLD PRESET) and enemies scrolls=true, no TABFIT fits=false (game update V8.3.3 story 32: no TABCENTRE, TABRULE),
+                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (enemies, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
+                    "WARN game look" line; each AUDIT cw-expedition / cw-crew / cw-enemies / cw-supplies done with faults=0,
+                    at least 12 elements and a game row title (rowTitle; story 32: not the game's title, see Test-Audits).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
                     MARKCARD, MARKTILE, MARKBADGE, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
                     MARKPRESET, MARKLEFT; "ROWS change enemyDamage=default", "ROWS reset enemyDamage how=click", "ROWS
                     reset cold how=keys", "POPUP reset dmg.meek how=keys", exactly one "TABS reset enemies n=2",
-                    "HINTS tab enemies items=4", and no "WARN MARKS" line.
+                    "HINTS tab supplies items=4" (logged on a change of the items; the other three tabs share one set), and no "WARN MARKS" line.
   UI design system story 40 (the screen flow in parts; scenarios.psd1 lists each scenario's Parts): screen-opens (the ten
                     opens: SCTEN, SCNEWROWS, SCPICKTEN, GRIDOPENS), screen-tabs (the eleventh open's tab chrome, look.lua's
                     onScreen, the four audits), screen-rows (Enemy Damage .. the pickers, DT7-A, SCREOPEN), screen-enemies
@@ -196,9 +196,9 @@ $running = @(
     "#1|\[$C\] READY version=$([regex]::Escape($manifest.version)) $K=\d+\.\d+\.\d+ need=\d+\.\d+\.\d+\s*$"
     "!\[$C\] ERROR"
     # The only WARNs allowed: the dev core mode's own line (judged below) and core's HUD timing under our tag (soft).
-    # tree only: core's own one-time WARN when the reset confirm opens over World Settings (screen.lua, warnOnce): focus ends on the
+    # tree, keys, hints and the marks part (screen, screen-marks): core's own one-time WARN when the reset confirm opens over World Settings (screen.lua, warnOnce): focus ends on the
     # createServer screen, which is where it belongs (a core observation, not a defect of ours)
-    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' })$(if ($Scenario -eq 'tree') { "|window '#reset': returnTo did not take focus; focus went to the createServer screen" }))"
+    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' })$(if ($Scenario -in 'tree', 'keys', 'hints', 'screen', 'screen-marks') { "|window '#reset': returnTo did not take focus; focus went to the createServer screen" }))"
     "?!\[$C\] WARN hud slow tick "
     "\[$C\] WORLD host=(true|false) standalone=(true|false|\?) map=\S+\s*$"
 )
@@ -359,37 +359,40 @@ $screenPart = [ordered]@{
         "\[$D\] OK GRIDOPENS "
     )
     # the eleventh open's tab chrome: the four tabs, their shots and audits, look.lua's onScreen, the tab keys and the panel's back
+    # Game update V8.3.3 story 32: the game's tabs (Expedition, Crew, Enemies, Supplies); story 21's HIDDEN and TABSLOT judged
+    # core's stash, which core's worldTabs doesn't have (it moves and hides no game row), and story 5's TABCENTRE and TABRULE
+    # judged core's own bar, which the game's replaced.
     tabs = @(
         "\[$D\] OK TABOPEN "
         "\[$D\] OK TABKEY "
+        "\[$C\] TABS select crew how=keys\s*$"
         "\[$C\] TABS select enemies how=keys\s*$"
-        "\[$C\] TABS select world how=click\s*$"
+        "\[$C\] TABS select supplies how=keys\s*$"
+        "\[$C\] TABS select crew how=click\s*$"
+        "\[$C\] TABS select supplies how=click\s*$"
+        "\[$C\] TABS select expedition how=keys\s*$"   # TABWRAP: E on Supplies
         "\[$D\] OK TABWRAP "
         "\[$D\] OK TABTYPE "
-        "\[$D\] OK HIDDEN "
-        "\[$D\] OK TABSLOT "
-        "\[$D\] OK TABBACK "
-        "#2|\[$C\] HINTS back\s*$"   # TABBACK's click and (UI design system story 3) CWESC's Escape
+        "\[$D\] OK TABBACK .*the START GAME page shown \(Overlay_2 [04]\), CONFIGURE and its parents shown yes\s*$"   # story 47: what is drawn, not only the panel's flag
+        "#1|\[$C\] HINTS back\s*$"   # TABBACK's click only: a real Escape closes the panel through the game's own handling (story 46), no back runs
         "\[$D\] OK TABCLOSED "
         "\[$D\] OK TABREOPEN "
-        "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
-        # The rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story 22:
-        # ENEMIES too, with the grid).
+        "\[$D\] OK CWESC "   # a real Escape on CONFIGURE closes the panel (the game's own handling; story 47 reworded it)
+        # The shown tab's rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story
+        # 22: Enemies too, with the grid).
         # UI design system story 5 (CW note 4): fits = the body's visible bottom clear of SAVE WORLD PRESET (clear=true) and
-        # the rows either inside the body or scrolling; ENEMIES (with the grid) scrolls.
-        "\[$D\] TABFIT ENEMIES rows=\d+ box=\d+ fits=true clear=true scrolls=true\s*$"
-        "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
-        "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
-        "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        # the rows either inside the body or scrolling; Enemies (with the grid) scrolls.
+        "\[$D\] TABFIT enemies rows=\d+ box=\d+ fits=true clear=true scrolls=true\s*$"
+        "\[$D\] TABFIT expedition rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        "\[$D\] TABFIT crew rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        "\[$D\] TABFIT supplies rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
         "!\[$D\] TABFIT \S+ rows=\d+ box=\d+ fits=false"
         # UI design system story 5: Create World in the nucleus look (the driver's look.lua, onScreen)
-        "\[$D\] OK TABCENTRE "
-        "\[$D\] OK TABRULE "
         "\[$D\] OK FOOTRULE "
         "#5|\[$D\] OK ROWLOOK "
         "\[$D\] OK GRIDCENTRE "
         "\[$D\] OK TILEFRAME "
-        "\[$D\] OK CARDIMG ENEMIES: "   # UI design system story 31: every game card keeps its image, on ENEMIES and in each theme
+        "\[$D\] OK CARDIMG enemies: "   # UI design system story 31: every game card keeps its image, on Enemies and in each theme
         "\[$D\] OK FOCUSLAST "
     )
     # the settings rows: Enemy Damage, Cold, Frostbite, Nightmare, the two pickers, the preset DT7-A saved, selected and deleted, a new open
@@ -488,7 +491,7 @@ $screenPart = [ordered]@{
         "\[$C\] ROWS reset cold how=keys\s*$"
         "\[$C\] POPUP reset dmg\.meek how=keys\s*$"
         "#1|\[$C\] TABS reset enemies n=2\s*$"
-        "\[$C\] HINTS tab enemies items=4\s*$"
+        "\[$C\] HINTS tab supplies items=4\s*$"   # logged on a change of the items only: Expedition, Crew and Enemies share one set (game update V8.3.3 story 32)
         "!\[$C\] WARN MARKS "
     )
     # the Theme setting: Create World in each theme, the cards' images through a collection, Mod Manager's window once
@@ -532,8 +535,8 @@ $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D
 
 # UI design system story 39: the clickable hint bars with the keyboard chips on the real screen (the driver's hints.lua).
 $expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[$D\] END result=PASS") + @(
-    "\[$D\] OK HINTMATCH ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
-    "\[$D\] OK HINTPAD ", "\[$D\] OK HINTWORLD ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
+    "\[$D\] OK HINTSUPPLIES ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
+    "\[$D\] OK HINTPAD ", "\[$D\] OK HINTREGREY ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
 )
 
 # Game update V8.3.3 story 7: the World Settings tabs, measured (logs only).
@@ -641,8 +644,10 @@ if ($Scenario -eq 'signal') {
 if (-not $launch2Missing) { Test-Patterns ($always + $expect[$Scenario]) $lines $(if ($Scenario -eq 'signal') { 'launch 2: ' } else { '' }) }
 
 # UI design system story 5: the cw-* audits are judged (story 3 only logged them). Each tab's audit has faults=0, counts
-# at least $AuditFloor elements and holds the game's own texts (the title in windowTitle and a game row's title in
-# rowTitle): the audit sees the game's texts on the restyled screen, not only this mod's elements.
+# at least $AuditFloor elements and holds the game's own texts (a game row's title in rowTitle): the audit sees the game's texts
+# on the restyled screen, not only this mod's elements. Game update V8.3.3 story 32: the game's title (TextBlock_74, windowTitle)
+# is no longer required: on V8.3.3 the audit lists it on none of the four tabs although "WORLD SETTINGS" is drawn (screenshot
+# sp-screen-tab-expedition.png), so core's audit of the page (debug.lua, GL.auditTexts) no longer reaches it: a Nucleus follow-up.
 $AuditFloor = 12
 function Test-Audits($ls, [string[]] $want) {
     $rx = "\[$C\] AUDIT (cw-\S+) done elements=(\d+) faults=(\d+)"
@@ -651,18 +656,17 @@ function Test-Audits($ls, [string[]] $want) {
         $hits = @($done | Where-Object { $_.Label -eq $w })
         if (-not $hits) { Fail "AUDIT $w done ... faults=0 (no AUDIT $w done line)"; continue }
         foreach ($h in $hits) {
-            $title = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) el=TextBlock_74 kind=text role=windowTitle " }).Count
             $rowT = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) el=TextBlock_\d+ kind=text role=rowTitle " }).Count
-            if ($h.F -eq 0 -and $h.N -ge $AuditFloor -and $title -ge 1 -and $rowT -ge 1) {
-                Pass "AUDIT $($h.Label) done elements=$($h.N) faults=0 (the game's title and $rowT game row title(s) counted)"
+            if ($h.F -eq 0 -and $h.N -ge $AuditFloor -and $rowT -ge 1) {
+                Pass "AUDIT $($h.Label) done elements=$($h.N) faults=0 ($rowT game row title(s) counted)"
             } else {
                 $faults = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) FAULT " } | ForEach-Object { ($_ -replace '^.*? AUDIT ', '').Trim() })
-                Fail "AUDIT $($h.Label) done elements=$($h.N) faults=$($h.F) game title $title, game row titles $rowT (want faults=0, elements >= $AuditFloor, both counted): $($faults -join ' / ')"
+                Fail "AUDIT $($h.Label) done elements=$($h.N) faults=$($h.F) game row titles $rowT (want faults=0, elements >= $AuditFloor, a game row title counted): $($faults -join ' / ')"
             }
         }
     }
 }
-if ('tabs' -in $screenRun -and -not $screenNotShown -and -not $launch2Missing) { Test-Audits $lines @('cw-match', 'cw-enemies', 'cw-survival', 'cw-world') }
+if ('tabs' -in $screenRun -and -not $screenNotShown -and -not $launch2Missing) { Test-Audits $lines @('cw-expedition', 'cw-crew', 'cw-enemies', 'cw-supplies') }
 
 function IndexOf([string] $p) { for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $p) { return $i } } return -1 }
 

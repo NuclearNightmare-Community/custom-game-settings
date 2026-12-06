@@ -74,19 +74,20 @@
 --                   / Enter / BACK with focus on the card, the refusal through Lua clicks (screen-refused, all put back),
 --                   the Leech's button and its Enabled, the Bat card scrolled into view; Mimic off for DT7-A, checked
 --                   with Meek's popup open at the select (POPPRESET); at the end Back with the popup open (POPPARENT).
--- Story 21 (the tabs; VM only):
---   screen          since story 21 the rows sit in four tabs (core.ui.game.tabs): each open checks the bar and MATCH's
---                   rows in the box and every row once in the box or core's stash (SCTABS, SCSTOCK, SCONE); the eleventh
---                   open adds TABOPEN, TABKEY (real E, E, Q, a click on WORLD), TABWRAP, HIDDEN, TABTYPE, TABNIGHTMARE,
---                   TABPOPUP, DISMISS (a real click outside the popup), TIP, RENAME and TABPRESET, TABFIT per tab, and
---                   shots screen-tab-{match,enemies,survival,world}; a row on another tab is switched to before real input.
---   tabspike        story 21's spike (spike.lua next to this file): S1..S5 against the shipped tabs, one SPIKE line each.
+-- Story 21 (the tabs; VM only), game update V8.3.3 story 32 (the game's own World Settings tabs since V8.3.3: Expedition, Crew,
+-- Enemies, Supplies; each row of ours in its tab's group through core's worldTabs):
+--   screen          each open checks the game's bar, its four groups and every row once in its tab's group (SCTABS,
+--                   SCSTOCK, SCONE, SCSHOWN); the eleventh open adds TABOPEN, TABKEY (real E, E, E, Q, a click on Crew),
+--                   TABWRAP (E on Supplies), TABTYPE, TABNIGHTMARE, TABPOPUP, DISMISS (a real click outside the popup), TIP,
+--                   RENAME and TABPRESET, TABFIT per tab, and shots screen-tab-{expedition,crew,enemies,supplies}; a row on
+--                   another tab is switched to (and scrolled into view) before real input.
+--   tabspike        story 21's spike (spike.lua next to this file): S1..S5 against the game's tabs, one SPIKE line each.
 -- Story 22 (the enemy grid; VM only):
 --   screen          the game's 10 cards and CustomGameSettings' four enemy tiles in ENEMYSLOTBOX as core's grid, 2 rows
 --                   of 7: every open checks it (GRIDREOPEN, also unchanged across a tab move); the eleventh open adds
 --                   GRIDOPEN (order, the tiles in frames of a card's size), shot screen-grid, GRIDTIP (a real hover on a
 --                   card in row 2), GRIDCLICK (real clicks on that card and the Leech tile), GRIDNAV (real arrow keys:
---                   the row ends stop, Down and Up move between the rows), NOOTHERROW, and TABFIT ENEMIES.
+--                   the row ends stop, Down and Up move between the rows), NOOTHERROW, and TABFIT enemies.
 -- Story 8 (the epic's success checks):
 --   spread          Normal, Damage Spread 20: 200 Meek standard hits at full Health (refilled between hits), straight
 --                   through the hooked static NNEnemyAttackContext:ApplyLockedDamage(<an idle spawned Meek>, 25) after
@@ -2050,11 +2051,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return l
     end
     local function names(l) local t = {} for _, e in ipairs(l) do t[#t + 1] = e.name end return table.concat(t, ",") end
-    -- Story 21: a row in the box, else in core's stash (the rows of the tabs not shown).
+    -- A row of ours: in the box itself (a core without worldTabs), else in its game tab's group.
     local function rowW(key)
-        for _, box in ipairs({ vbOf() or false, TB.stash and TB.stash() or false }) do
-            if box then for _, e in ipairs(listOf(box)) do if e.name == "r-" .. key then return e.w end end end
-        end
+        local vb = vbOf()
+        for _, e in ipairs(vb and listOf(vb) or {}) do if e.name == "r-" .. key then return e.w end end
         -- Game update V8.3.3 story 31: core's worldTabs puts each row into its game tab's group (the bar's Groups[i])
         for _, g in pairs(TB.groups()) do
             for _, e in ipairs(listOf(g)) do if e.name == "r-" .. key then return e.w end end
@@ -2129,6 +2129,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
     -- A click on the box (it selects its text), then the text (or Backspace to empty it), then Enter.
     local function typeInto(label, key, text)
+        -- story 32: a row of ours sits under its tab's game rows, mostly below the scroll box's fold (the popup's need no scroll)
+        if not key:match("^dmg%.") then TB.inView(label, function() return rowW(key) end) end
         click(label .. " focus", function() return prop(sliderW(key), "Box") end, 0.85, 0.5)
         if text == "" then req(label .. " back", function() return "key BACK" end, 0.8)
         else req(label .. " type", function() return "type " .. text end, 0.8) end
@@ -2189,25 +2191,31 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     -- Story 31: the rows of ours are in the game tabs' groups (TB.homes), not in VerticalBox_202 itself.
     local function ours(vb) local k = 0 for _ in pairs((TB.homes())) do k = k + 1 end return k end
 
-    -- ---------------------------------------------------------------- story 21: the tabs
-    -- The bar first in VerticalBox_202 (tag "tabs"), then the selected tab's rows; the others in core's stash (a
-    -- collapsed VerticalBox NucleusTabStash_<mod>_<n> on the screen's root canvas); the key hints at the end of VerticalBox_1.
-    TB.FIRST = { MATCH = "Overlay_28", ENEMIES = "Overlay_738", SURVIVAL = "Overlay_18", WORLD = "Overlay_31" }
-    TB.ROWS = { MATCH = "Overlay_28,Overlay_29,Overlay_27,Overlay_32,Overlay_30,Overlay_9,Overlay_11,Overlay_23,Overlay_19",
-                ENEMIES = "Overlay_738,r-enemyDamage,r-spread,Overlay_33,Overlay,Overlay_12,Overlay_14",
-                SURVIVAL = "Overlay_18,r-revives,r-classifiedTokens,r-classifiedTokensMax,r-cold,r-frostbite,Overlay_21,Overlay_25,Overlay_13,Overlay_15",
-                WORLD = "Overlay_31,Overlay_36,Overlay_35,Overlay_34,Overlay_16,Overlay_24,Overlay_20" }
-    TB.HIDDEN = { "Overlay_22", "Overlay_17" }
-    TB.seen = {}
-    -- Game update V8.3.3 story 31: the game's bar's four groups (index -> widget; new widgets at every open) and where each of our
-    -- rows is: key -> group index, and group index -> our row ids in the group's order.
+    -- ---------------------------------------------------------------- the game's World Settings tabs (V8.3.3)
+    -- Game update V8.3.3 story 32 (was story 21's own bar of core's game.tabs with its four tabs and the stash of the rows not shown):
+    -- the game's bar (UNNWorldSettingsBar "NNWorldSettingsTabs", outside ScrollBox_54) with the tabs Expedition, Crew,
+    -- Enemies and Supplies (core's worldTabs ids; the buttons NNWorldTab0..3), whose Groups[1..4] are the VerticalBoxes in
+    -- VerticalBox_202 shown one at a time (new names at every open). Each row of ours sits in its tab's group after the game's rows
+    -- (core's place.tab, story 31): TB.OURS. Nothing of the game's moves, so a tab is known by its drawn group.
+    TB.TABS = { "expedition", "crew", "enemies", "supplies" }
+    TB.IDX = {}
+    for i, t in ipairs(TB.TABS) do TB.IDX[t] = i end
+    TB.OURS = { expedition = "r-cold,r-frostbite", crew = "r-revives,r-classifiedTokens,r-classifiedTokensMax", enemies = "r-enemyDamage,r-spread", supplies = "" }
+    -- The game's own children of the four groups (28 rows, the Forms heading and grid; Overlay_738, the old card row, collapsed by
+    -- the game), sorted: measured on V8.3.3 (story 31's SCSTOCK, dumps/v8.3.3-build27145386/custom-game-settings/screen-opens.vm.log).
+    TB.GAME_ROWS = { "NNWorldVirusForms", "NNWorldVirusGrid", "Overlay", "Overlay_11", "Overlay_12", "Overlay_13", "Overlay_14", "Overlay_15",
+        "Overlay_16", "Overlay_17", "Overlay_18", "Overlay_19", "Overlay_20", "Overlay_21", "Overlay_22", "Overlay_23", "Overlay_24", "Overlay_25",
+        "Overlay_27", "Overlay_28", "Overlay_29", "Overlay_30", "Overlay_31", "Overlay_32", "Overlay_33", "Overlay_34", "Overlay_35", "Overlay_36",
+        "Overlay_738", "Overlay_9" }
+    table.sort(TB.GAME_ROWS)
+    -- The game's bar on the live screen, or nil. Its four groups (index -> widget; new widgets at every open) and where each of our
+    -- rows is: key -> group index, and group index -> our row ids in the group's order (game update V8.3.3 story 31).
+    function TB.bar() local s = screen() local root = s and rootOf(s) return root and findIn(root, "NNWorldSettingsTabs") or nil end
     function TB.groups()
         local out = {}
         -- the bar of the live screen only: a bar of an earlier open can outlive its screen until the next collection, and its
         -- groups hold that open's rows (SCNEW and SCPICK read a stale row from it)
-        local s = screen()
-        local root = s and rootOf(s)
-        local bar = root and findIn(root, "NNWorldSettingsTabs")
+        local bar = TB.bar()
         if bar then
             for gi = 1, 4 do
                 local g = try(function() return bar.Groups[gi] end)
@@ -2227,96 +2235,82 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
     -- Whether widget w is drawn (not Collapsed or Hidden).
     function TB.drawn(w) local v = w and try(function() return w:GetVisibility() end) return v ~= nil and v ~= 1 and v ~= 2 end
-    function TB.stash()
-        local s = screen()
-        local root = s and rootOf(s)
-        if not root then return nil end
-        for i = 0, nchild(root) - 1 do
-            local c = child(root, i)
-            if c and nameOf(c):find("^" .. CORE_NAME .. "TabStash_" .. ME:gsub("Driver$", "") .. "_") then return c end
-        end
-        return nil
-    end
-    -- Nucleus story 14: under the nucleus theme the bar is pinned above the ScrollBox (outside the box); under nightmare it is
-    -- the box's first child. TB.bar() finds it either way: a widget tagged "tabs" in the box, else anywhere in the screen's tree.
-    function TB.bar()
-        local vb = vbOf()
-        for _, e in ipairs(vb and listOf(vb) or {}) do if e.name == "tabs" then return e.w end end
-        local s = screen()
-        local root = s and rootOf(s)
-        if not root then return nil end
-        local stack, seen = { root }, 0
-        while #stack > 0 and seen < 4096 do
-            local w = table.remove(stack)
-            seen = seen + 1
-            if tagOf(w) == TAG .. "tabs" then return w end
-            for i = nchild(w) - 1, 0, -1 do local c = child(w, i) if c then stack[#stack + 1] = c end end
-        end
-        return nil
-    end
-    -- The box's children without the bar.
-    function TB.list()
-        local vb = vbOf()
-        local t = {}
-        for _, e in ipairs(vb and listOf(vb) or {}) do if e.name ~= "tabs" then t[#t + 1] = e end end
-        return t
-    end
-    -- The selected tab, from the bar and the box's first row, or nil.
+    -- The tab shown (the drawn group's id), or nil.
     function TB.cur()
-        local l = TB.list()
-        if not (TB.bar() and l[1]) then return nil end
-        for t, first in pairs(TB.FIRST) do if l[1].name == first then return t end end
+        local g = TB.groups()
+        for i = 1, 4 do if g[i] and TB.drawn(g[i]) then return TB.TABS[i] end end
         return nil
     end
-    -- The box's rows after the bar (names, and every name seen there kept for HIDDEN).
-    function TB.rows()
-        local l = TB.list()
+    function TB.group(tab) local i = tab and TB.IDX[tab] return i and TB.groups()[i] or nil end
+    -- A tab's group's children (game rows by widget name, ours by id) as one string (default: the tab shown).
+    function TB.rows(tab) local g = TB.group(tab or TB.cur()) return g and names(listOf(g)) or "" end
+    -- Our row ids in a tab's group, in order (default: the tab shown).
+    function TB.ours(tab)
+        local g = TB.group(tab or TB.cur())
         local t = {}
-        for i = 1, #l do t[#t + 1] = l[i].name TB.seen[l[i].name] = true end
-        return table.concat(t, ","), TB.bar() and "tabs" or nil
+        for _, e in ipairs(g and listOf(g) or {}) do if e.ours then t[#t + 1] = e.name end end
+        return table.concat(t, ",")
     end
-    -- One tab's widget in the bar (tag #tab:tabs:<id>).
+    -- One tab's button in the game's bar (NNWorldTab0..3, a UNNWorldSettingsTab button).
     function TB.tabW(id)
-        local bar = TB.bar()
-        local hb = bar and prop(bar, "HBox")
-        local want = TAG .. "#tab:tabs:" .. id:lower()
-        for i = 0, (hb and nchild(hb) or 0) - 1 do
-            local c = child(hb, i)
-            if c and tagOf(c) == want then return c end
+        local i = id and TB.IDX[id]
+        local s = screen()
+        local root = s and rootOf(s)
+        return i and root and findIn(root, "NNWorldTab" .. (i - 1)) or nil
+    end
+    -- A tab's label: its button's first TextBlock (where core's worldTabs.setBadge writes "<label> <badge>").
+    function TB.label(id)
+        local queue, seen = { TB.tabW(id) }, 0
+        while #queue > 0 and seen < 64 do
+            local w = table.remove(queue, 1)
+            seen = seen + 1
+            if classOf(w) == "TextBlock" then return str(try(function() return w:GetText() end)) end
+            for i = 0, nchild(w) - 1 do local c = child(w, i) if c then queue[#queue + 1] = c end end
         end
         return nil
     end
-    -- A widget's VerticalBoxSlot values (padding, size, alignment: what core keeps across a tab move), as one string.
-    function TB.slotOf(w)
-        local t = {}
-        pcall(function() local p = w.Slot.Padding t[#t + 1] = string.format("pad=%g,%g,%g,%g", p.Left, p.Top, p.Right, p.Bottom) end)
-        pcall(function() local z = w.Slot.Size t[#t + 1] = string.format("size=%s:%g", tostring(z.SizeRule), z.Value) end)
-        pcall(function() t[#t + 1] = "ha=" .. tostring(w.Slot.HorizontalAlignment) end)
-        pcall(function() t[#t + 1] = "va=" .. tostring(w.Slot.VerticalAlignment) end)
-        return #t == 4 and table.concat(t, " ") or nil
+    -- A tab's badge: "\u{2022}" when its label ends with " \u{2022}" (this mod's badge), "" when not, "?" without a label.
+    function TB.badge(id)
+        local l = TB.label(id)
+        if type(l) ~= "string" then return "?" end
+        return l:match(" (\u{2022})$") or ""
     end
-    -- A game row's slot values while it is in the box, or nil.
-    function TB.slotIn(name)
-        local vb = vbOf()
-        for _, e in ipairs(vb and listOf(vb) or {}) do if e.name == name then return TB.slotOf(e.w) end end
-        return nil
+    -- A step that scrolls ScrollBox_54 so finder()'s widget is in view (the scroll box is 217 px tall at 720p: most rows of a tab
+    -- sit below its fold).
+    function TB.inView(label, finder)
+        sstep("sc: in view " .. label, function()
+            local s = screen()
+            local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
+            local w = finder()
+            if sb and w then pcall(function() sb:ScrollWidgetIntoView(w, false, 2, 0) end) end
+            return after(0.8), 3
+        end)
+    end
+    function TB.top(label)
+        sstep("sc: top " .. label, function()
+            local s = screen()
+            local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
+            if sb then pcall(function() sb:ScrollToStart() end) end
+            return after(0.6), 3
+        end)
     end
     function TB.scroll()
         local s = screen()
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
         return sb and try(function() return sb:GetScrollOffset() end)
     end
-    -- The rows' height against ScrollBox_54's (desktop pixels): one TABFIT line per tab (story 21's S3, measured).
+    -- The shown tab's rows' height against ScrollBox_54's (desktop pixels): one TABFIT line per tab (story 21's S3, measured;
+    -- story 32: the drawn children of the shown group, the game's rows and ours).
     function TB.fit(tab)
         local s = screen()
         local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
         local rb = sb and absR(sb)
-        local vb = vbOf()
+        local g = TB.group(TB.cur())
         -- story 22: the rows' span from the first one's top to the last one's bottom (the slots' paddings included),
         -- and every row inside the scroll box's own rectangle (the scroll at its top), not only the sum of the heights
         local sum, top, bottom = 0, nil, nil
-        for _, e in ipairs(vb and listOf(vb) or {}) do
-            local r = absR(e.w)
+        for _, e in ipairs(g and listOf(g) or {}) do
+            local r = TB.drawn(e.w) and absR(e.w)
             if r and r.b > r.t then
                 sum = sum + (r.b - r.t)
                 top = top and math.min(top, r.t) or r.t
@@ -2331,7 +2325,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local save = s and rootOf(s) and findIn(rootOf(s), "Create_1")
         local srow = save and try(function() return save:GetParent() end)
         local sr = srow and absR(srow)
-        local clear = rb ~= nil and sr ~= nil and sr.b > sr.t and rb.b <= sr.t + 1
+        -- story 32: since V8.3.3 the preset area (with SAVE WORLD PRESET) sits above the game's tab bar (NNWorldPresetArea), so the
+        -- body is clear of it when it ends above the row or starts below it
+        local clear = rb ~= nil and sr ~= nil and sr.b > sr.t and (rb.b <= sr.t + 1 or rb.t >= sr.b - 1)
         local endOff = sb and try(function() return sb:GetScrollOffsetOfEnd() end) or 0
         local scrolls = (tonumber(endOff) or 0) > 0.5 -- the list can scroll: its rows (and paddings) are taller than it
         local fits = span > 0 and clear and (inside or scrolls)
@@ -2339,9 +2335,24 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         say("TABFIT %s rows=%.0f box=%.0f fits=%s clear=%s scrolls=%s", tab, span, box, tostring(fits), tostring(clear), tostring(scrolls))
         return fits
     end
-    -- Story 22: the grid core makes in ENEMYSLOTBOX: its rows as lists of { key (a card's enemy key, a tile's
-    -- "b-<enemy>"), w (the card or the tile), frame (a tile's SizeBox) }, or nil and why.
-    function TB.esb() local s = screen() local r = s and rootOf(s) return r and findIn(r, "ENEMYSLOTBOX") or nil end
+    -- Story 22: the grid core makes in ENEMYSLOTBOX (its VerticalBox <Core>Grid_<mod>_<n>): its rows as lists of { key (a card's
+    -- enemy key, a tile's "b-<enemy>"), w (the card or the tile), frame (a tile's SizeBox) }, or nil and why. Game update V8.3.3
+    -- story 32: the game moves the card roster, core's grid with it, into its own Forms grid (NNWorldVirusGrid's WrapBox) at the
+    -- first show of Enemies (docs/game-ui-components.md), so the grid is found by its name wherever it sits.
+    function TB.esb()
+        local s = screen()
+        local root = s and rootOf(s)
+        if not root then return nil end
+        local want = "^" .. CORE_NAME .. "Grid_"
+        local stack, seen = { root }, 0
+        while #stack > 0 and seen < 4096 do
+            local w = table.remove(stack)
+            seen = seen + 1
+            if nameOf(w):find(want) and classOf(w) == "VerticalBox" then return w end
+            for i = nchild(w) - 1, 0, -1 do local c = child(w, i) if c then stack[#stack + 1] = c end end
+        end
+        return nil
+    end
     function TB.cardKey(w)
         local a = try(function() return w:GetAddress() end)
         for _, k in ipairs(POP.CARDS) do
@@ -2351,11 +2362,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return nil
     end
     function TB.grid()
-        local esb = TB.esb()
-        if not esb then return nil, "no ENEMYSLOTBOX" end
-        local n = nchild(esb)
-        local g = n >= 1 and child(esb, 0) or nil
-        if not (g and classOf(g) == "VerticalBox") then return nil, ("ENEMYSLOTBOX's first child is %s (%d children)"):format(g and classOf(g) or "none", n) end
+        local g = TB.esb()
+        if not g then return nil, "no grid of core's on the screen" end
+        local parent = try(function() return g:GetParent() end)
+        local n = parent and nchild(parent) or 0 -- the grid alone in its container (ENEMYSLOTBOX, or the game's SizeBox in its Forms grid)
         local rows = {}
         for i = 0, nchild(g) - 1 do
             local hb = child(g, i)
@@ -2419,7 +2429,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local wantS = table.concat(w1, ",") .. " | " .. table.concat(w2, ",")
         local got = TB.gridStr(rows)
         local okG = n == 1 and #rows == 2 and #rows[1] == 7 and #rows[2] == 7 and got == wantS and #want == 14
-        return okG, got .. (okG and "" or (" (want " .. wantS .. ", ENEMYSLOTBOX children " .. tostring(n) .. ")")), g
+        return okG, got .. (okG and "" or (" (want " .. wantS .. ", children in the grid's container " .. tostring(n) .. ")")), g
     end
     -- The grid's identity and layout (a reopen or a tab move must keep both).
     function TB.gridSig()
@@ -2439,15 +2449,14 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return nil
     end
     function TB.at(r, c) return r and (tostring(r) .. "," .. tostring(c)) or "none" end
-    -- The VerticalBox_202 child (a game row's name, our row's id, "tabs" for the bar) holding keyboard focus, or nil:
-    -- a child of the box is a row the selected tab shows (the others wait in core's collapsed stash).
+    -- The shown group's child (a game row's name, our row's id) holding keyboard focus, "tabs" for the game's bar, or nil.
     function TB.focusRow()
-        local vb = vbOf()
-        for _, e in ipairs(vb and listOf(vb) or {}) do
+        local g = TB.group(TB.cur())
+        for _, e in ipairs(g and listOf(g) or {}) do
             local w = e.w
             if w and (try(function() return w:HasFocusedDescendants() end) == true or try(function() return w:HasKeyboardFocus() end) == true) then return e.name end
         end
-        local bar = TB.bar() -- pinned outside the box (nucleus theme)
+        local bar = TB.bar() -- the game's bar, outside the scroll box
         if bar and (try(function() return bar:HasFocusedDescendants() end) == true or try(function() return bar:HasKeyboardFocus() end) == true) then return "tabs" end
         return nil
     end
@@ -2503,15 +2512,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
     local function tabClick(label, id) click("tab " .. id .. " (" .. label .. ")", function() return TB.tabW(id) end) end
     local function tabKey(label, k) req("tab key " .. k .. " (" .. label .. ")", function() return "key " .. k end, 0.8) end
-    -- Waits for tab (a key or click just asked for it), then checks the box holds the bar and that tab's rows.
+    -- Waits for tab (a key or click just asked for it: one of TB.TABS), then checks it is shown with its group's rows of ours.
     local function tabIs(label, tab, fn)
         sstep("tab: " .. label, function()
             local t0 = os.clock()
             return function()
                 if TB.cur() == tab or os.clock() - t0 > 3 then
-                    local got, first = TB.rows()
-                    local okT = first == "tabs" and got == TB.ROWS[tab]
-                    if not okT then say("TABROWS %s: %s %s", label, tostring(first), got) end
+                    local cur, got = TB.cur(), TB.ours(tab)
+                    local okT = cur == tab and got == TB.OURS[tab]
+                    if not okT then say("TABROWS %s: shown %s, ours on %s [%s] (want [%s])", label, tostring(cur), tab, got, tostring(TB.OURS[tab])) end
                     if fn then local ok, err = pcall(fn, okT) if not ok then check(false, "TABSTEP %s threw: %s", label, tostring(err)) end end
                     return true
                 end
@@ -2532,11 +2541,6 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local t, k = {}, 0
             for _, e in ipairs(listOf(vb)) do if e.ours then k = k + 1 else t[#t + 1] = e.name end end
             Z.snap, Z.snaps, Z.snapOurs = t, Z.snaps + 1, k
-            -- Story 21 (TABSLOT): two game rows' slot values as the game sets them, read at the first Construct.
-            if not Z.slot0 then
-                Z.slot0 = {}
-                for _, e in ipairs(listOf(vb)) do if e.name == "Overlay_28" or e.name == "Overlay_738" then Z.slot0[e.name] = TB.slotOf(e.w) end end
-            end
             say("SCSNAP %d game rows, %d of ours at Construct: %s", #t, k, table.concat(t, ","))
         end)
         return after(12), 15 -- CustomGameSettings' preset hooks (and core's poll) settle after the menu's LoadMap
@@ -2560,11 +2564,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     local function openOnce(n)
         click("START GAME " .. n, function() return prop(liveOf(MENU_SHORT), START) end)
         sstep("sc: rows attached " .. n, function()
-            -- story 21: the bar first in the box, the rows in the box and core's stash
+            -- the game's bar on the screen and our rows in its groups
             return function()
                 local vb = vbOf()
                 if not vb then return false end
-                local l = listOf(vb)
                 if not findIn(rootOf(screen()), "NNWorldSettingsTabs") then return false end -- V8.3.3 story 7: the game's own bar
                 return ours(vb) >= NROWS
             end, 12, "open " .. n .. ": the tab bar and the " .. NROWS .. " rows attached"
@@ -2598,15 +2601,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 end
             end
             table.sort(gameKids)
-            local wantKids = { "NNWorldVirusForms", "NNWorldVirusGrid", "Overlay", "Overlay_11", "Overlay_12", "Overlay_13", "Overlay_14", "Overlay_15",
-                "Overlay_16", "Overlay_17", "Overlay_18", "Overlay_19", "Overlay_20", "Overlay_21", "Overlay_22", "Overlay_23", "Overlay_24", "Overlay_25",
-                "Overlay_27", "Overlay_28", "Overlay_29", "Overlay_30", "Overlay_31", "Overlay_32", "Overlay_33", "Overlay_34", "Overlay_35", "Overlay_36",
-                "Overlay_738", "Overlay_9" }
-            table.sort(wantKids)
+            local wantKids = TB.GAME_ROWS
             local one = true
-            local wantPer = { "r-cold,r-frostbite", "r-revives,r-classifiedTokens,r-classifiedTokensMax", "r-enemyDamage,r-spread", "" }
-            local perStr = {}
-            for gi = 1, 4 do perStr[gi] = table.concat(per[gi], ",") end
+            local wantPer, perStr = {}, {}
+            for gi = 1, 4 do perStr[gi], wantPer[gi] = table.concat(per[gi], ","), TB.OURS[TB.TABS[gi]] end
             for _, k in ipairs(KNOBS) do
                 local cnt = 0
                 for gi = 1, 4 do for _, id in ipairs(per[gi]) do if id == "r-" .. k then cnt = cnt + 1 end end end
@@ -2651,6 +2649,32 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             if okG then Z.gridGood = (Z.gridGood or 0) + 1 else say("GRIDROWS open %d: %s", n, gs) end
         end)
     end
+    -- Story 47 (fix 3): a widget draws and takes a click only if it and every ancestor up to the screen is Visible (0) or
+    -- SelfHitTestInvisible (4); Collapsed (1), Hidden (2) and HitTestInvisible (3) above it stop it. Returns true, or false and
+    -- the first widget that stops it ("Name vis"). A state check that read only the widget's own flag passed with a collapsed parent
+    -- (story 46: CONFIGURE read visible and enabled under a collapsed START GAME page, and drew nothing).
+    local function chainShown(s, w)
+        -- (every step checks the widget is live first: a call on a freed or null widget can crash the game)
+        for _ = 1, 40 do
+            if not valid(w) then return false, "no widget" end
+            local v = try(function() return w:GetVisibility() end)
+            local n = try(function() return w:GetFName():ToString() end) or "?"
+            if v ~= 0 and v ~= 4 then return false, string.format("%s %s", n, tostring(v)) end
+            local up = try(function() return w:GetParent() end)
+            if not valid(up) then return true end -- the tree's root: nothing above it
+            w = up
+        end
+        return false, "chain too long"
+    end
+    local function ancestorNamed(w, name)
+        for _ = 1, 40 do
+            if not valid(w) then return nil end
+            local up = try(function() return w:GetParent() end)
+            if not valid(up) then return nil end
+            w = up
+            if try(function() return w:GetFName():ToString() end) == name then return w end
+        end
+    end
     -- CONFIGURE shows the settings list (hidden until then), scrolled to its start.
     local function configure(label)
         click("CONFIGURE " .. label, function() return prop(screen(), "Button_216") end)
@@ -2659,7 +2683,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
             if sb then pcall(function() sb:ScrollToStart() end) end
             local vis = try(function() return prop(s, "Overlay_0"):GetVisibility() end)
-            check(vis ~= nil and vis ~= 1 and vis ~= 2, "SCCONFIG %s: CONFIGURE shows the world settings (Overlay_0 visibility %s)", label, tostring(vis))
+            local shownO, badO = chainShown(s, prop(s, "Overlay_0"))
+            local okC = check(vis ~= nil and vis ~= 1 and vis ~= 2 and shownO, "SCCONFIG %s: CONFIGURE shows the world settings (Overlay_0 visibility %s, its parents shown %s)", label, tostring(vis), shownO and "yes" or tostring(badO))
+            if not okC and s then
+                Z.deadClick = label -- the fallback below keeps the run going; TABREOPEN reads this so a dead click can't pass
+                -- story 32 (diagnosis): the click didn't open the panel; CONFIGURE's own handler, so the run goes on (the FAIL stands)
+                local b = prop(s, "Button_216")
+                say("NOTE SCCONFIG %s: CONFIGURE hovered %s pressed %s focused %s", label, tostring(b and try(function() return b:IsHovered() end)),
+                    tostring(b and try(function() return b:IsPressed() end)), tostring(b and try(function() return b:HasKeyboardFocus() end)))
+                pcall(function() s["BndEvt__CreateServer_Button_216_K2Node_ComponentBoundEvent_12_OnButtonClickedEvent__DelegateSignature"](s) end)
+                say("NOTE SCCONFIG %s: CONFIGURE's handler called from Lua: Overlay_0 %s", label, tostring(try(function() return prop(s, "Overlay_0"):GetVisibility() end)))
+            end
             return after(1.5), 4
         end)
     end
@@ -2682,7 +2716,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         if not lookFn then check(false, "LOOK look.lua: %s", tostring(lookErr)) return end
         Z.LK = lookFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
             rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
-            classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
+            classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, sliderW = sliderW, TB = TB, Z = Z,
             tabClick = tabClick, tabIs = tabIs, configure = configure, pointOf = pointOf, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
             H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request })
     end
@@ -2704,7 +2738,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         if not lookFn then check(false, "LOOK look.lua: %s", tostring(lookErr)) else
             lookFn()({ say = say, check = check, sstep = sstep, after = after, req = req, click = click, shot = shot, screen = screen,
                 rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
-                classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, TB = TB, Z = Z,
+                classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, sliderW = sliderW, TB = TB, Z = Z,
                 tabClick = tabClick, tabIs = tabIs, configure = configure, openOnce = openOnce, pointOf = pointOf, liveOf = liveOf, MENU_SHORT = MENU_SHORT,
                 START = START, H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request }).cardgc()
         end
@@ -2896,6 +2930,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
 
     -- The eleventh open: the settings shown, then the real input (the first open of the parts that need the screen).
     if Z.has("tabs") or Z.has("rows") or Z.has("enemies") or Z.has("marks") then
+    if Z.has("tabs") then
+        -- look.lua's onScreen judges the nucleus look: since game update V8.3.3 story 7 Auto is the game's look (the mod names no theme
+        -- to core's worldTabs), so the tabs part opens Create World under the Theme setting nucleus and puts it back at its end.
+        sstep("sc: theme nucleus for the tabs part", function()
+            Z.tabsThemeWas = try(function() return ModRef:GetSharedVariable(CORE_NAME:lower() .. ".ui.theme") end)
+            ModRef:SetSharedVariable(CORE_NAME:lower() .. ".ui.theme", "nucleus")
+            say("CWTHEME set nucleus for the tabs part (was %s)", tostring(Z.tabsThemeWas))
+        end)
+    end
     openOnce(OPENS + 1)
     sstep("sc: delete leftovers", function()
         local n = 0
@@ -2915,59 +2958,56 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end -- the eleventh open
 
     if Z.has("tabs") then -- part tabs: the eleventh open's tab chrome
-    -- Story 21: TABOPEN (MATCH, the bar, the hints), the four tabs by E, E, Q and a click (TABKEY, shots and TABFIT
-    -- per tab), the wrap (TABWRAP), typing in the preset name (TABTYPE), the duplicate rows on no tab (HIDDEN).
+    -- Game update V8.3.3 story 32 (was story 21's chrome of core's own bar): the game's bar. TABOPEN (Expedition, its rows of ours,
+    -- the hints), the four tabs by real E, E, E, Q and a click on Crew (TABKEY; shots, audits and TABFIT per tab), the wrap (TABWRAP:
+    -- a click on Supplies, then E), typing in the preset name (TABTYPE). Story 21's TABSLOT and HIDDEN are gone with core's stash:
+    -- core's worldTabs moves and hides no game row (core story 13), so no slot is rewritten and the game's own Disable Leeches? and
+    -- Disable Playable Enemy? rows stay on Enemies (the game's choice).
     sstep("tab: open", function()
-        local got, first = TB.rows()
         local h = TB.hints() or {}
         local hs = table.concat(h, ",")
-        check(TB.cur() == "MATCH" and first == "tabs" and got == TB.ROWS.MATCH and hs:find("#hint:hints:1:1", 1, true) ~= nil
+        local cur = TB.cur()
+        check(cur == "expedition" and TB.bar() ~= nil and TB.ours(cur) == TB.OURS.expedition and hs:find("#hint:hints:1:1", 1, true) ~= nil
             and hs:find("#hint:hints:4:2", 1, true) ~= nil and hs:find("#hint:hints:back", 1, true) ~= nil,
-            "TABOPEN CONFIGURE opened on MATCH: the box holds the bar and %s; the hint bar at the end of VerticalBox_1 (%s)", got, hs)
-        TB.fit("MATCH")
+            "TABOPEN CONFIGURE opened on %s (want expedition): the game's bar, the group's rows of ours [%s]; the hint bar at the end of VerticalBox_1 (%s)",
+            tostring(cur), TB.ours(cur), hs)
+        TB.fit("expedition")
     end)
-    shot("screen-tab-match")
-    auditReq("cw-match")
-    tabKey("to ENEMIES", "E")
-    tabIs("E: ENEMIES", "ENEMIES", function() Z.k1, Z.s1 = TB.cur(), TB.scroll() TB.fit("ENEMIES") Z.g1 = TB.gridSig() end)
+    shot("screen-tab-expedition")
+    auditReq("cw-expedition")
+    tabKey("to crew", "E")
+    tabIs("E: crew", "crew", function() Z.k1, Z.s1 = TB.cur(), TB.scroll() end)
+    tabKey("to enemies", "E")
+    tabIs("E: enemies", "enemies", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("enemies") Z.g1 = TB.gridSig() end)
     shot("screen-tab-enemies")
     auditReq("cw-enemies")
-    tabKey("to SURVIVAL", "E")
-    tabIs("E: SURVIVAL", "SURVIVAL", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("SURVIVAL") end)
-    shot("screen-tab-survival")
-    auditReq("cw-survival")
-    tabKey("back to ENEMIES", "Q")
-    tabIs("Q: ENEMIES", "ENEMIES", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() Z.slot738 = TB.slotIn("Overlay_738") Z.g3 = TB.gridSig() end)
-    tabClick("to WORLD", "WORLD")
-    tabIs("click: WORLD", "WORLD", function(okT)
-        Z.k4, Z.s4 = TB.cur(), TB.scroll()
-        check(okT and Z.k1 == "ENEMIES" and Z.k2 == "SURVIVAL" and Z.k3 == "ENEMIES" and Z.k4 == "WORLD" and Z.s1 == 0 and Z.s2 == 0 and Z.s3 == 0 and Z.s4 == 0,
-            "TABKEY E, E, Q, then a click on WORLD: %s %s %s %s, the scroll at the top each time (%s %s %s %s)",
-            tostring(Z.k1), tostring(Z.k2), tostring(Z.k3), tostring(Z.k4), tostring(Z.s1), tostring(Z.s2), tostring(Z.s3), tostring(Z.s4))
-        TB.fit("WORLD")
+    tabKey("to supplies", "E")
+    tabIs("E: supplies", "supplies", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() TB.fit("supplies") end)
+    shot("screen-tab-supplies")
+    auditReq("cw-supplies")
+    tabKey("back to enemies", "Q")
+    tabIs("Q: enemies", "enemies", function() Z.k4, Z.s4 = TB.cur(), TB.scroll() Z.g3 = TB.gridSig() end)
+    tabClick("to crew", "crew")
+    tabIs("click: crew", "crew", function(okT)
+        Z.k5, Z.s5 = TB.cur(), TB.scroll()
+        check(okT and Z.k1 == "crew" and Z.k2 == "enemies" and Z.k3 == "supplies" and Z.k4 == "enemies" and Z.k5 == "crew"
+            and Z.s1 == 0 and Z.s2 == 0 and Z.s3 == 0 and Z.s4 == 0 and Z.s5 == 0,
+            "TABKEY E, E, E, Q, then a click on Crew: %s %s %s %s %s, the scroll at the top each time (%s %s %s %s %s)",
+            tostring(Z.k1), tostring(Z.k2), tostring(Z.k3), tostring(Z.k4), tostring(Z.k5),
+            tostring(Z.s1), tostring(Z.s2), tostring(Z.s3), tostring(Z.s4), tostring(Z.s5))
+        TB.fit("crew")
     end)
-    shot("screen-tab-world")
-    auditReq("cw-world")
-    -- UI design system story 5: Create World in the nucleus look (look.lua, next to this file): TABCENTRE, TABRULE,
-    -- FOOTRULE, GRIDCENTRE, TILEFRAME, ROWLOOK, FOCUSLAST on the open screen; CWTHEME (the Theme setting) at the end.
+    shot("screen-tab-crew")
+    auditReq("cw-crew")
+    tabClick("to supplies", "supplies")
+    tabIs("click: supplies", "supplies")
+    -- UI design system story 5: Create World in the nucleus look (look.lua, next to this file): FOOTRULE, ROWLOOK, GRIDCENTRE,
+    -- TILEFRAME, CARDIMG, FOCUSLAST on the open screen, starting and ending on Supplies; CWTHEME (the Theme setting) at the end.
     Z.loadLook()
     if Z.LK then Z.LK.onScreen() end
     tabKey("wrap", "E")
-    tabIs("E on WORLD: MATCH", "MATCH", function(okT)
-        check(okT and TB.cur() == "MATCH", "TABWRAP E on WORLD selects MATCH (%s)", tostring(TB.cur()))
-        -- TABSLOT: Overlay_738 (back on ENEMIES after SURVIVAL) and Overlay_28 (back on MATCH after the other three tabs)
-        -- keep the slot values the game gave them at Construct.
-        local s0 = Z.slot0 or {}
-        local s28 = TB.slotIn("Overlay_28")
-        check(s0["Overlay_28"] ~= nil and s0["Overlay_738"] ~= nil and s28 == s0["Overlay_28"] and Z.slot738 == s0["Overlay_738"],
-            "TABSLOT game rows keep their slot values across tab moves: Overlay_28 %s (at Construct %s), Overlay_738 %s (at Construct %s)",
-            tostring(s28), tostring(s0["Overlay_28"]), tostring(Z.slot738), tostring(s0["Overlay_738"]))
-        local st = TB.stash()
-        local inStash = {}
-        for _, e in ipairs(st and listOf(st) or {}) do inStash[e.name] = true end
-        local bad = {}
-        for _, n in ipairs(TB.HIDDEN) do if TB.seen[n] or not inStash[n] then bad[#bad + 1] = n end end
-        check(#bad == 0, "HIDDEN Disable Leeches? (Overlay_22) and Disable Playable Enemy? (Overlay_17) on no tab, kept in core's stash%s", #bad > 0 and (": " .. table.concat(bad, ",")) or "")
+    tabIs("E on supplies: expedition", "expedition", function(okT)
+        check(okT and TB.cur() == "expedition", "TABWRAP E on Supplies selects Expedition (%s)", tostring(TB.cur()))
     end)
     -- TABTYPE: Q typed into the preset name (a real click there first): no switch, the Q is in the box.
     click("preset name", function() return prop(screen(), "EditableText") end)
@@ -2975,7 +3015,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     sstep("tab: typed", function()
         local et = prop(screen(), "EditableText")
         local txt = et and str(try(function() return et:GetText() end)) or "?"
-        check(TB.cur() == "MATCH" and type(txt) == "string" and txt:lower():find("q", 1, true) ~= nil,
+        check(TB.cur() == "expedition" and type(txt) == "string" and txt:lower():find("q", 1, true) ~= nil,
             "TABTYPE Q with the preset name focused: no switch (%s), Q typed ('%s')", tostring(TB.cur()), tostring(txt))
     end)
     req("typed: back", function() return "key BACK" end, 0.6)
@@ -2991,10 +3031,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end -- part tabs
 
     if Z.has("rows") then -- part rows (its first half): the settings rows
-    tabKey("to ENEMIES for the rows", "E") -- (CONFIGURE or the tab part leaves MATCH selected)
-    tabIs("E: ENEMIES (rows)", "ENEMIES")
+    tabClick("to enemies for the rows", "enemies") -- (CONFIGURE or the tab part leaves Expedition selected)
+    tabIs("click: enemies (rows)", "enemies")
 
     -- Enemy Damage: a drag, then 57, 999 and empty typed into its box. CustomGameSettings' ROWS change lines are check.ps1's.
+    TB.inView("drag Enemy Damage", function() return rowW("enemyDamage") end)
     req("drag Enemy Damage", function()
         local bar = prop(sliderW("enemyDamage"), "Bar")
         local x1, y = pointOf(bar, 25 / 200, 0.5)
@@ -3021,8 +3062,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local val, box, hint = sstate("enemyDamage")
         check(box == "" and hint == "25" and near(val, 25), "SCTYPE empty: Default, box '%s' hint %s bar %s", tostring(box), tostring(hint), fmtv(val))
     end)
-    tabKey("to SURVIVAL (cold)", "E")
-    tabIs("E: SURVIVAL (cold)", "SURVIVAL")
+    tabClick("to expedition (cold)", "expedition")
+    tabIs("click: expedition (cold)", "expedition")
     typeInto("cold 150", "cold", "150")
     sstep("sc: cold 150", function()
         local val, box = sstate("cold")
@@ -3036,8 +3077,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end)
 
     -- Nightmare through the Difficulty picker's own handler: the Default rows follow, the custom Cold stays.
-    tabKey("to ENEMIES (Nightmare)", "Q")
-    tabIs("Q: ENEMIES (Nightmare)", "ENEMIES")
+    tabClick("to enemies (Nightmare)", "enemies")
+    tabIs("click: enemies (Nightmare)", "enemies")
     sstep("sc: Nightmare", function()
         drive("Difficulty Nightmare (handler)", function(cs)
             local msb = cs.MultipleSelectBox_6
@@ -3058,20 +3099,25 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         check(d == 0, "SCDIFF the screen's Diffculty is 0 (Nightmare): %s", tostring(d))
         check(box == "" and hint == "100" and near(val, 100), "SCNIGHTMARE Enemy Damage Default: hint %s, slider at %s, box '%s'", tostring(hint), fmtv(val), tostring(box))
         check(cb == "150" and near(cv, 150) and ch == "200", "SCNIGHTMARE Cold keeps 150 (box '%s', bar %s, hint %s)", tostring(cb), fmtv(cv), tostring(ch))
-        -- Story 21: ENEMIES shown; the game collapsed Overlay_12 itself (Nightmare), the other rows shown, all in the box.
-        local got = TB.rows()
-        local vis = {}
-        local vb = vbOf()
-        for _, e in ipairs(vb and listOf(vb) or {}) do vis[e.name] = try(function() return e.w:GetVisibility() end) end
-        local others = true
-        for _, n in ipairs({ "Overlay_738", "Overlay_33", "Overlay", "Overlay_14" }) do if vis[n] == 1 or vis[n] == 2 then others = false end end
-        check(TB.cur() == "ENEMIES" and got == TB.ROWS.ENEMIES and vis["Overlay_12"] == 1 and others,
-            "TABNIGHTMARE Nightmare on ENEMIES: Overlay_12 collapsed by the game (%s), the other rows shown, the box %s", tostring(vis["Overlay_12"]), got)
+        -- Story 21 (story 32: the game's groups): Enemies shown; the game collapsed Overlay_12 itself (Nightmare, CreateServer's
+        -- difficulty handler), wherever its group is; our Enemies rows still drawn.
+        local vis, home = {}, nil
+        for gi, g in pairs(TB.groups()) do
+            for _, e in ipairs(listOf(g)) do
+                vis[e.name] = try(function() return e.w:GetVisibility() end)
+                if e.name == "Overlay_12" then home = TB.TABS[gi] end
+            end
+        end
+        local oursOk = TB.drawn(rowW("enemyDamage")) and TB.drawn(rowW("spread"))
+        check(TB.cur() == "enemies" and TB.ours("enemies") == TB.OURS.enemies and vis["Overlay_12"] == 1 and oursOk,
+            "TABNIGHTMARE Nightmare on Enemies: Overlay_12 (on %s) collapsed by the game (%s), our rows %s and drawn (%s)", tostring(home),
+            tostring(vis["Overlay_12"]), TB.ours("enemies"), tostring(oursOk))
     end)
     shot("screen-nightmare")
     -- The game's own picker still works: a real click on its previous arrow (Nightmare -> Hard).
-    tabClick("to MATCH (picker)", "MATCH")
-    tabIs("click: MATCH (picker)", "MATCH")
+    tabClick("to expedition (picker)", "expedition")
+    tabIs("click: expedition (picker)", "expedition")
+    TB.inView("the Difficulty picker", function() return prop(screen(), "MultipleSelectBox_6") end)
     click("Difficulty prev arrow", function() return prop(prop(screen(), "MultipleSelectBox_6"), "Button_60") end)
     sstep("sc: picker check", function()
         local cs = screen()
@@ -3083,6 +3129,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end)
     -- The Classified Minimum picker (MultipleSelectBox): a real click on its next arrow (Normal -> Hard, index 1); the
     -- Default Reinforcement Tokens row follows (6 -> 4; check.ps1: ROWS follow ... classified=1).
+    TB.inView("the Classified Minimum picker", function() return prop(screen(), "MultipleSelectBox") end)
     click("Classified next", function() return prop(prop(screen(), "MultipleSelectBox"), "Button") end)
     sstep("sc: classified check", function()
         local cs = screen()
@@ -3157,17 +3204,18 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
 
     if Z.has("enemies") then -- part enemies: the cards, the grid, the popup
-    tabClick("to ENEMIES (cards)", "ENEMIES")
-    tabIs("click: ENEMIES (cards)", "ENEMIES", function() if not Z.has("tabs") then Z.g1 = TB.gridSig() end end)
+    tabClick("to enemies (cards)", "enemies")
+    tabIs("click: enemies (cards)", "enemies", function() if not Z.has("tabs") then Z.g1 = TB.gridSig() end end)
     if not Z.has("tabs") then
-        -- GRIDREOPEN compares the grid before and after a tab move to SURVIVAL and back (the tabs part makes it: E, E, Q)
-        tabKey("to SURVIVAL (grid)", "E")
-        tabIs("E: SURVIVAL (grid)", "SURVIVAL")
-        tabKey("back to ENEMIES (grid)", "Q")
-        tabIs("Q: ENEMIES (grid)", "ENEMIES", function() Z.g3 = TB.gridSig() end)
+        -- GRIDREOPEN compares the grid before and after a tab move to Supplies and back (the tabs part makes it: E, Q)
+        tabKey("to supplies (grid)", "E")
+        tabIs("E: supplies (grid)", "supplies")
+        tabKey("back to enemies (grid)", "Q")
+        tabIs("Q: enemies (grid)", "enemies", function() Z.g3 = TB.gridSig() end)
     end
     -- Story 22: the grid (GRIDOPEN, GRIDREOPEN, NOOTHERROW, the shot), a moved card's tooltip and click and the Leech
-    -- tile's click (GRIDTIP, GRIDCLICK), real arrow keys over the grid (GRIDNAV).
+    -- tile's click (GRIDTIP, GRIDCLICK), real arrow keys over the grid (GRIDNAV). The grid sits at the top of Enemies' group.
+    TB.top("the grid")
     sstep("grid: open", function()
         local okG, gs = TB.gridOk()
         local rows = TB.grid() or {}
@@ -3178,21 +3226,23 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end end
         local rc, rt = card and absR(card), tile and absR(tile)
         local sameSize = rc and rt and math.abs((rc.r - rc.l) - (rt.r - rt.l)) <= 2 and math.abs((rc.b - rc.t) - (rt.b - rt.t)) <= 2
-        check(okG and sameSize == true, "GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7: %s; a tile %s px, a card %s px",
+        check(okG and sameSize == true, "GRIDOPEN core's grid (one VerticalBox, alone in its container: ENEMYSLOTBOX, or the game's Forms grid since V8.3.3) of 2 rows of 7: %s; a tile %s px, a card %s px",
             gs, rt and string.format("%.0fx%.0f", rt.r - rt.l, rt.b - rt.t) or "?", rc and string.format("%.0fx%.0f", rc.r - rc.l, rc.b - rc.t) or "?")
         -- story 40: counts the opens this scenario did (ten and the eleventh in `screen`)
         check(Z.g1 ~= nil and Z.g1 == Z.g3 and Z.g1:sub(1, 5) ~= "none:" and (Z.gridGood or 0) >= Z.opened - (Z.opened > 1 and 1 or 0),
-            "GRIDREOPEN the same 2 x 7 on each of %d opens and this one (%d good), and the grid unchanged by a tab move to SURVIVAL and back (%s)",
+            "GRIDREOPEN the same 2 x 7 on each of %d opens and this one (%d good), and the grid unchanged by a tab move and back (%s)",
             Z.opened - 1, Z.gridGood or 0, tostring(Z.g1 == Z.g3))
-        check(rowW("other") == nil and TB.rows() == TB.ROWS.ENEMIES,
-            "NOOTHERROW no Other enemies row in the box or core's stash; ENEMIES holds %s", (TB.rows()))
+        check(rowW("other") == nil and TB.ours("enemies") == TB.OURS.enemies,
+            "NOOTHERROW no Other enemies row in the box or a group; Enemies holds %s", TB.rows("enemies"))
         Z.row2 = nil
         for _, it in ipairs(rows[2] or {}) do if not it.frame then Z.row2 = it.key break end end
         if not check(Z.row2 ~= nil, "GRIDROW2 row 2 holds a game card (%s)", tostring(Z.row2)) then Z.row2 = "bat" end
     end)
     shot("screen-grid")
-    -- GRIDNAV: focus on row 1's first card, then real arrow keys: Right x7 stops at row 1's end, Down reaches row 2,
-    -- Left x7 stops at row 2's start, Up goes back to row 1.
+    -- GRIDNAV (game update V8.3.3 story 32: the game's own grid navigation, measured; story 22's two rows of ours stopped at the row
+    -- ends): focus on row 1's first card, then real arrow keys: Right x6 walks row 1, the 7th Right wraps to row 2's first card,
+    -- Down from there leaves the grid for the Enemies row below it, Up from that row comes back to row 2's last card, Up again to
+    -- row 1's last. The grid's top edge (one more Up) is only logged.
     req("grid: nav hover away", function() local x, y = pointOf(screen(), 0.04, 0.5) if x then return string.format("move %d %d", x, y) end end, 1)
     sstep("grid: nav focus", function()
         local rows = TB.grid() or {}
@@ -3231,25 +3281,25 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             say("GRIDNAVSTEP %s -> %s", label, at)
         end)
     end
-    for i = 1, 7 do navKey("Right " .. i, "RIGHT") end
-    sstep("grid: nav right", function() Z.nav.right = Z.nav.path[#Z.nav.path] end)
-    navKey("Down", "DOWN")
-    sstep("grid: nav down", function() Z.nav.down = Z.nav.path[#Z.nav.path] end)
-    for i = 1, 7 do navKey("Left " .. i, "LEFT") end
-    sstep("grid: nav left", function() Z.nav.left = Z.nav.path[#Z.nav.path] end)
-    navKey("Up", "UP")
-    sstep("grid: nav up", function() Z.nav.up = Z.nav.path[#Z.nav.path] end)
-    -- the grid's outer edges: Up from row 1 reaches the tab bar; Down from row 2's last item (under it: Enemy
-    -- Damage's slider) reaches a row of the ENEMIES tab below the grid, never a hidden widget or one outside the panel
+    local function isCard(w) return type(w) == "string" and w:match("^%d+,%d+$") ~= nil end
     local function rowEdge(label, k, field)
         req("grid: " .. label, function() return "key " .. k end, 0.5)
         sstep("grid: after " .. label, function()
             local row = TB.focusRow()
             Z.nav[field] = row or TB.focusWhere()
+            Z.nav[field .. "At"] = TB.focusWhere()
             say("GRIDNAVSTEP %s -> row %s (%s)", label, tostring(row), TB.focusWhere())
         end)
     end
-    rowEdge("Up (row 1)", "UP", "edgeUp")
+    for i = 1, 7 do navKey("Right " .. i, "RIGHT") end
+    sstep("grid: nav right", function() Z.nav.right = Z.nav.path[#Z.nav.path] end)
+    navKey("Down", "DOWN")
+    sstep("grid: nav down", function() Z.nav.down = Z.nav.path[#Z.nav.path] Z.nav.downRow = TB.focusRow() end)
+    navKey("Up", "UP")
+    sstep("grid: nav up", function() Z.nav.up = Z.nav.path[#Z.nav.path] end)
+    navKey("Up (row 1)", "UP")
+    sstep("grid: nav up2", function() Z.nav.up2 = Z.nav.path[#Z.nav.path] end)
+    rowEdge("Up (top edge)", "UP", "edgeUp")
     sstep("grid: nav focus 2,7", function()
         local rows = TB.grid() or {}
         local it = rows[2] and rows[2][#rows[2]]
@@ -3261,20 +3311,21 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     rowEdge("Down (row 2)", "DOWN", "edgeDown")
     sstep("grid: nav check", function()
         local n = Z.nav
-        local below = false
-        local i = 0
-        for name in TB.ROWS.ENEMIES:gmatch("[^,]+") do
-            i = i + 1
-            if i > 1 and name == n.edgeDown then below = true end
+        -- below = a child of Enemies' group after the game's Forms grid (NNWorldVirusGrid, which holds ENEMYSLOTBOX)
+        local below, after = false, false
+        for name in TB.rows("enemies"):gmatch("[^,]+") do
+            if after and name == n.edgeDown then below = true end
+            if name == "NNWorldVirusGrid" then after = true end
         end
-        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,"
-            and n.edgeUp == "tabs" and n.at27 == "2,7" and below,
-            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1), Up again %s (want the tab bar); Down from %s %s (want an ENEMIES row below the grid); start %s; path %s",
-            n.right, n.down, n.left, n.up, tostring(n.edgeUp), tostring(n.at27), tostring(n.edgeDown), n.start, table.concat(n.path, " / "))
-    end)
-    -- focus back on the ENEMIES tab (a real click), where story 21's popup steps start from
-    tabClick("to ENEMIES (after the grid keys)", "ENEMIES")
-    tabIs("click: ENEMIES (after the grid keys)", "ENEMIES")
+        local row1 = true
+        for i = 1, 6 do if n.path[i] ~= "1," .. (i + 1) then row1 = false end end
+        check(n.start == "1,1" and row1 and n.right == "2,1" and not isCard(n.down) and n.up == "2,7" and n.up2 == "1,7"
+            and n.at27 == "2,7" and below,
+            "GRIDNAV real arrow keys from row 1's first card: Right x6 along row 1 (%s), the 7th wraps to %s (want 2,1); Down from there %s (want the row below the grid); Up %s (want 2,7), Up %s (want 1,7), Up again %s (%s, logged only); Down from %s %s (want an Enemies row below the grid); start %s; path %s",
+            tostring(row1), n.right, n.down, n.up, n.up2, tostring(n.edgeUp), tostring(n.edgeUpAt), tostring(n.at27), tostring(n.edgeDown), n.start, table.concat(n.path, " / "))
+    end)    -- focus back on the Enemies tab (a real click), where story 21's popup steps start from
+    tabClick("to enemies (after the grid keys)", "enemies")
+    tabIs("click: enemies (after the grid keys)", "enemies")
     sstep("pop: scroll to Meek", function() scrollToW(meek, true) return after(1), 3 end)
     sstep("pop: taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
     -- POPHOVER: a real hover on the Meek card shows the game's enemy panel with our values.
@@ -3307,7 +3358,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     shot("screen-popup")
     tabKey("with the popup open", "E")
     sstep("tab: popup", function()
-        check(POP.isFor("meek") and TB.cur() == "ENEMIES", "TABPOPUP E (RB's key) with the enemy popup open: no switch (%s), the popup open (%s)", tostring(TB.cur()), tostring(POP.isFor("meek")))
+        check(POP.isFor("meek") and TB.cur() == "enemies", "TABPOPUP E (RB's key) with the enemy popup open: no switch (%s), the popup open (%s)", tostring(TB.cur()), tostring(POP.isFor("meek")))
     end)
     -- POPENABLE: untick and re-tick Enabled; the card and the game instance follow (story 21: the tooltip has no STATUS).
     click("Enabled off", function() return POP.get("p-on") end)
@@ -3384,8 +3435,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             tostring(not POP.isOpen()), tostring(POP.focused(btnOf(meek()))))
     end)
     -- Story 22 (after the Meek popup's first open, whose focus POPFOCUS checks): GRIDTIP, GRIDCLICK, GRIDNAV.
-    tabClick("to ENEMIES (grid)", "ENEMIES")
-    tabIs("click: ENEMIES (grid)", "ENEMIES")
+    tabClick("to enemies (grid)", "enemies")
+    tabIs("click: enemies (grid)", "enemies")
     req("grid: hover away", function() local x, y = pointOf(prop(screen(), "Button_216"), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end)
     req("grid: hover row 2", function() local x, y = pointOf(POP.card(Z.row2), 0.5, 0.5) if x then return string.format("move %d %d", x, y) end end, 2.5)
     sstep("grid: tip", function()
@@ -3504,8 +3555,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     if not Z.has("enemies") then
         -- Rows alone: what the enemies part leaves for DT7-A, set up the same way and judged by nothing here: the cards as
         -- found (Z.init, Z.dl: POPLEFT compares with them), Meek at 150 with Insta-kill ticked, Mimic off.
-        tabClick("to ENEMIES (DT7-A setup)", "ENEMIES")
-        tabIs("click: ENEMIES (DT7-A setup)", "ENEMIES")
+        tabClick("to enemies (DT7-A setup)", "enemies")
+        tabIs("click: enemies (DT7-A setup)", "enemies")
         sstep("pop: setup scroll to the cards", function() scrollToW(meek, true) return after(1), 3 end)
         sstep("pop: setup taken", function() return function() return POP.taken("meek") end, 8, "the cards taken over" end)
         sstep("pop: setup as found", function()
@@ -3529,11 +3580,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
 
     -- A preset: Enemy Damage 17 (Cold back to Default) saved as DT7-A on Hard; 40 typed; None leaves the rows; the
     -- screen put on Easy; DT7-A brings 17 back and the Default rows follow its Hard.
-    tabClick("to SURVIVAL (preset)", "SURVIVAL")
-    tabIs("click: SURVIVAL (preset)", "SURVIVAL")
+    tabClick("to expedition (preset)", "expedition")
+    tabIs("click: expedition (preset)", "expedition")
     typeInto("cold empty", "cold", "")
-    tabClick("to ENEMIES (preset)", "ENEMIES")
-    tabIs("click: ENEMIES (preset)", "ENEMIES")
+    tabClick("to enemies (preset)", "enemies")
+    tabIs("click: enemies (preset)", "enemies")
     typeInto("ed 17", "enemyDamage", "17")
     sstep("sc: save", function()
         drive("save " .. PREFIX .. "A", function(cs)
@@ -3613,12 +3664,12 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     waitThen("close after the select", function() return not POP.isOpen() end, 5, function()
         check(not POP.isOpen(), "POPCLOSESELECT BACK after the select: the popup closed (%s)", tostring(not POP.isOpen()))
     end)
-    -- Story 21 (TABPRESET): on WORLD, the screen put on Easy and DT7-A (saved on Hard) selected again, both through the
-    -- game's handlers while MATCH's rows are away; MATCH then shows DT7-A's Difficulty.
-    tabClick("to WORLD (preset select)", "WORLD")
-    tabIs("click: WORLD (preset select)", "WORLD")
-    sstep("tab: Easy and DT7-A on WORLD", function()
-        drive("Difficulty Easy on WORLD (handler)", function(cs)
+    -- Story 21 (TABPRESET): on Supplies, the screen put on Easy and DT7-A (saved on Hard) selected again, both through the
+    -- game's handlers while Expedition (the Difficulty picker) is not shown; Expedition then shows DT7-A's Difficulty.
+    tabClick("to supplies (preset select)", "supplies")
+    tabIs("click: supplies (preset select)", "supplies")
+    sstep("tab: Easy and DT7-A on supplies", function()
+        drive("Difficulty Easy on supplies (handler)", function(cs)
             local msb = cs.MultipleSelectBox_6
             local idx
             local items = msb.Items
@@ -3627,7 +3678,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             msb:SetSelectedOption(idx)
             cs[H_DIFF](cs, "Easy", idx)
         end)
-        drive("select " .. PREFIX .. "A on WORLD", function(cs)
+        drive("select " .. PREFIX .. "A on supplies", function(cs)
             local pos
             for i, n in ipairs(presetNames(cs)) do if n == PREFIX .. "A" then pos = i end end
             if not pos then error("no preset " .. PREFIX .. "A") end
@@ -3635,12 +3686,12 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end)
         return after(1), 3
     end)
-    tabClick("to MATCH (preset shown)", "MATCH")
-    tabIs("click: MATCH (preset shown)", "MATCH", function(okT)
+    tabClick("to expedition (preset shown)", "expedition")
+    tabIs("click: expedition (preset shown)", "expedition", function(okT)
         local cs = screen()
         local d = cs and num(try(function() return cs.Diffculty end))
         local opt = cs and str(try(function() return cs.MultipleSelectBox_6.SelectedOption end))
-        check(okT and d == 1 and opt == "Hard", "TABPRESET DT7-A selected on WORLD, then MATCH: its Difficulty shows (%s, Diffculty %s)", tostring(opt), tostring(d))
+        check(okT and d == 1 and opt == "Hard", "TABPRESET DT7-A selected on Supplies, then Expedition: its Difficulty shows (%s, Diffculty %s)", tostring(opt), tostring(d))
     end)
     shot("screen-preset")
     sstep("sc: delete A", function()
@@ -3648,8 +3699,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return after(1), 3
     end)
     -- the cards' tab first: the popup gives focus back to its card on close (story 21)
-    tabClick("to ENEMIES (Mimic back on)", "ENEMIES")
-    tabIs("click: ENEMIES (Mimic back on)", "ENEMIES")
+    tabClick("to enemies (Mimic back on)", "enemies")
+    tabIs("click: enemies (Mimic back on)", "enemies")
     plan("Mimic back on", function() return { openFor("mimic"), setOn("mimic", true), escape() } end, 30)
     sstep("pop: left as found", function()
         local bad = {}
@@ -3662,42 +3713,89 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
 
     if Z.has("tabs") then -- part tabs (its second half): the panel's back
     -- One more real Back and START GAME: the rows start Default on Normal again (story 6's rule).
-    -- Story 21 (review): B BACK on WORLD closes the panel with the values kept (TABBACK); E while it is closed switches
-    -- nothing (TABCLOSED: core drops it, the bar isn't drawn); CONFIGURE again opens on MATCH (TABREOPEN).
-    tabClick("to WORLD (BACK)", "WORLD")
-    tabIs("click: WORLD (BACK)", "WORLD", function() local _, box = sstate("enemyDamage") Z.backBox = box end)
+    -- Story 21 (review): B BACK on Supplies closes the panel with the values kept (TABBACK); E while it is closed switches
+    -- nothing (TABCLOSED: core drops it, the bar isn't drawn); CONFIGURE again shows a tab with that tab's hints (TABREOPEN).
+    tabClick("to supplies (BACK)", "supplies")
+    tabIs("click: supplies (BACK)", "supplies", function() local _, box = sstate("enemyDamage") Z.backBox = box end)
     click("B BACK", function() return TB.hintW("back") end)
     sstep("tab: back check", function()
         local s = screen()
         local v = s and try(function() return prop(s, "Overlay_0"):GetVisibility() end)
         local _, box = sstate("enemyDamage")
-        check(s ~= nil and (v == 1 or v == 2) and box == Z.backBox, "TABBACK a real click on B BACK: the panel closed (Overlay_0 %s), the screen open, the values kept (Enemy Damage '%s', was '%s')",
-            tostring(v), tostring(box), tostring(Z.backBox))
+        if s then -- (diagnosis, story 32: the shot after B BACK draws no screen at all)
+            local function vis(n) local w = prop(s, n) return w and try(function() return w:GetVisibility() end) end
+            local surf = rootOf(s) and findIn(rootOf(s), "NNStartSurface")
+            say("NOTE TABBACK after the click: screen visibility %s, Overlay_0 %s, Overlay_2 %s, Back %s, Create_3 %s, NNStartSurface %s, CreateServer_C live %d",
+                tostring(try(function() return s:GetVisibility() end)), tostring(vis("Overlay_0")), tostring(vis("Overlay_2")), tostring(vis("Back")),
+                tostring(vis("Create_3")), tostring(surf and try(function() return surf:GetVisibility() end)), #(FindAllOf("CreateServer_C") or {}))
+        end
+        -- Story 47: B BACK presses the game's own CONFIRM, so the START GAME page (Overlay_2, CONFIGURE's parent) is shown again
+        -- and CONFIGURE and everything above it is shown. Story 46: the Blueprint handler alone left Overlay_2 Collapsed.
+        local cfg = s and prop(s, "Button_216")
+        local shownC, badC = chainShown(s, cfg)
+        local ov2 = ancestorNamed(cfg, "Overlay_2")
+        local v2 = ov2 and try(function() return ov2:GetVisibility() end)
+        check(s ~= nil and (v == 1 or v == 2) and box == Z.backBox and shownC and (v2 == 0 or v2 == 4),
+            "TABBACK a real click on B BACK: the panel closed (Overlay_0 %s), the screen open, the values kept (Enemy Damage '%s', was '%s'), the START GAME page shown (Overlay_2 %s), CONFIGURE and its parents shown %s",
+            tostring(v), tostring(box), tostring(Z.backBox), tostring(v2), shownC and "yes" or tostring(badC))
     end)
+    shot("screen-back0") -- (diagnosis, story 32) the screen after the click on B BACK, before E
     tabKey("while closed", "E")
     sstep("tab: closed check", function()
         local t0 = os.clock()
         return function()
             if os.clock() - t0 < 1 then return false end
-            check(TB.cur() == "WORLD", "TABCLOSED E with CONFIGURE closed: no switch (%s)", tostring(TB.cur()))
+            check(TB.cur() == "supplies", "TABCLOSED E with CONFIGURE closed: no switch (%s)", tostring(TB.cur()))
             return true
         end, 4, "tab: closed check"
     end)
-    configure("reopen")
-    tabIs("CONFIGURE again: MATCH", "MATCH", function(okT)
-        check(okT and TB.cur() == "MATCH" and TB.scroll() == 0, "TABREOPEN CONFIGURE again on the same screen: MATCH selected (%s), the box holds MATCH's rows, the scroll at the top (%s)",
-            tostring(TB.cur()), tostring(TB.scroll()))
+    shot("screen-back")
+    sstep("tab: before the reopen", function()
+        local s = screen()
+        local b = prop(s, "Button_216")
+        local r = b and absR(b)
+        local surf = s and rootOf(s) and findIn(rootOf(s), "NNStartSurface")
+        say("NOTE TABREOPEN before: CONFIGURE (Button_216) visibility %s enabled %s rect %s; Overlay_0 %s; NNStartSurface %s",
+            tostring(b and try(function() return b:GetVisibility() end)), tostring(b and try(function() return b:GetIsEnabled() end)),
+            r and string.format("%.0f,%.0f-%.0f,%.0f", r.l, r.t, r.r, r.b) or "none", tostring(try(function() return prop(s, "Overlay_0"):GetVisibility() end)),
+            tostring(surf and try(function() return surf:GetVisibility() end)))
     end)
-    -- UI design system story 3 (CW 1): a real Escape on the open CONFIGURE panel runs the hint bar's back (core's native
-    -- preprocessor counts Escape; the rows' back is CONFIRM): the panel closes, the screen stays (CWESC); then CONFIGURE
-    -- again for the final CONFIRM and Back.
+    configure("reopen")
+    -- The tab CONFIGURE shows again is the game's choice (its bar); the hint bar must be that tab's: RESET TAB (item 3) greyed
+    -- (HitTestInvisible, 3) on Supplies only.
+    sstep("tab: reopen", function()
+        local t0 = os.clock()
+        return function()
+            if os.clock() - t0 < 1 then return false end
+            local cur = TB.cur()
+            local x = TB.hintW("3:1")
+            local grey = x and try(function() return x:GetVisibility() end) == 3
+            check(cur ~= nil and TB.ours(cur) == TB.OURS[cur] and grey == (cur == "supplies") and TB.scroll() == 0 and Z.deadClick == nil,
+                "TABREOPEN CONFIGURE again on the same screen: %s shown with its rows of ours [%s], RESET TAB greyed %s, the scroll %s (want the tab's hints, at the top), the click itself opened it (dead click: %s)",
+                tostring(cur), TB.ours(cur), tostring(grey), tostring(TB.scroll()), tostring(Z.deadClick))
+            return true
+        end, 5, "tab: reopen"
+    end)
+    -- UI design system story 3 (CW 1), corrected by game update V8.3.3 stories 46 and 47: a real Escape on the open CONFIGURE
+    -- panel closes it through the game's own handling (the hint bar's back does not run on V8.3.3, so no HINTS back line); the
+    -- screen stays (CWESC); then CONFIGURE again for the final CONFIRM and Back.
     req("CW escape", function() return "key ESCAPE" end, 1.5)
     sstep("tab: escape check", function()
         local s = screen()
         local v = s and try(function() return prop(s, "Overlay_0"):GetVisibility() end)
-        check(s ~= nil and (v == 1 or v == 2), "CWESC a real Escape on CONFIGURE: the panel closed through the hint bar's back (Overlay_0 %s), the screen open", tostring(v))
+        -- Story 46: a real Escape closes the panel through the game's own handling; the hint bar's back does not run (no HINTS back
+        -- line), so this checks what Escape does, not the mod's back. The START GAME page must be shown after it as well.
+        local cfg = s and prop(s, "Button_216")
+        local shownC, badC = chainShown(s, cfg)
+        check(s ~= nil and (v == 1 or v == 2) and shownC,
+            "CWESC a real Escape on CONFIGURE: the game closed the panel (Overlay_0 %s), the screen open, CONFIGURE and its parents shown %s", tostring(v), shownC and "yes" or tostring(badC))
     end)
+    shot("screen-esc") -- (story 32) the screen after Escape closed the panel, against screen-back after the click on B BACK
     configure("after escape")
+    sstep("sc: theme back after the tabs part", function()
+        ModRef:SetSharedVariable(CORE_NAME:lower() .. ".ui.theme", Z.tabsThemeWas == nil and "auto" or Z.tabsThemeWas)
+        say("CWTHEME the setting back to %s after the tabs part", tostring(Z.tabsThemeWas))
+    end)
     end -- part tabs (second half)
 
     -- The screen is closed by CONFIRM and Back, then opened once more (rows: SCREOPEN; marks and the enemies' tail follow it).
@@ -3734,10 +3832,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
     if Z.has("enemies") then -- part enemies (its tail): the popup after a reopen, and the screen's Back with it open
     if not Z.has("marks") then
-        -- (marks leaves CONFIGURE open on ENEMIES; without it the reopened screen's panel is still closed)
+        -- (marks leaves CONFIGURE open on Enemies; without it the reopened screen's panel is still closed)
         configure("popup after the reopen")
-        tabClick("to ENEMIES (after the reopen)", "ENEMIES")
-        tabIs("click: ENEMIES (after the reopen)", "ENEMIES")
+        tabClick("to enemies (after the reopen)", "enemies")
+        tabIs("click: enemies (after the reopen)", "enemies")
     end
     plan("Meek's popup after the reopen", function()
         return { { run = function() end, wait = function() return POP.taken("meek") end }, openFor("meek") }
@@ -3849,11 +3947,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end)
         sstep("sig: popup closed " .. key, function() return function() return not POP.isOpen() end, 5, key .. "'s popup closed" end)
     end
-    -- V8.3 story 9: since difficulty story 21 the knob rows sit on the ENEMIES and SURVIVAL tabs; a real click on the
-    -- tab (the list scrolled to its start first) before a click, a drag or typing on its rows (rows on another tab
-    -- have no point on screen), then MATCH again for the game's own controls (CONFIRM, Create).
+    -- V8.3 story 9 (game update V8.3.3 story 32: the game's tabs): the knob rows sit on Expedition (Cold, Frostbite), Crew (the
+    -- tokens) and Enemies (Enemy Damage, Damage Spread); a real click on the tab (one of TB.TABS) before a click, a drag or
+    -- typing on its rows (rows on another tab have no point on screen), then Expedition again (the Difficulty picker).
     local function sigTab(id)
-        sstep("sig: bar in view for " .. id, function() -- the bar scrolls with the rows (a row scrolled into view hides it)
+        sstep("sig: list at the top for " .. id, function() -- the game's bar sits above the scroll box; the rows start at the top
             local sc = screen()
             local sb = sc and rootOf(sc) and findIn(rootOf(sc), "ScrollBox_54")
             if not sb then say("NOTE sigTab %s: ScrollBox_54 not found; the tab bar may be out of view", id)
@@ -3867,7 +3965,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         sstep("sig: on " .. id, function() return function() return TB.cur() == id end, 5, id .. " selected" end)
     end
     local function rowsCheck(tag)
-        sigTab("ENEMIES")
+        sigTab("enemies")
         sigPopup("stalker")
         sstep("sig: rows " .. tag, function()
             local bad = {}
@@ -3880,7 +3978,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 #bad > 0 and (": " .. table.concat(bad, "; ")) or "")
         end)
         sigClose("stalker")
-        sigTab("MATCH")
+        sigTab("expedition")
     end
     local function devLua()
         sstep("sig: dev.lua", function()
@@ -3924,24 +4022,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local d, opt, hint = diffState()
             check(d == 0 and opt == "Nightmare" and hint == "100", "SIGDIFF Nightmare by real clicks: Diffculty %s, shown %s, Enemy Damage hint %s (want 0, Nightmare, 100)", tostring(d), tostring(opt), tostring(hint))
         end)
-        sigTab("ENEMIES")
+        sigTab("enemies")
         typeRow("enemyDamage", "25")
         typeRow("spread", "20")
         sigPopup("stalker")
         typeRow("dmg.stalker", "200")
         sigClose("stalker")
-        -- Story 12: Tokens per Classified and Max Classified Tokens, restored after the restart (SIGROWS in launch 2).
-        sigTab("SURVIVAL")
+        -- Story 12: Tokens per Classified and Max Classified Tokens, restored after the restart (SIGROWS in launch 2); on Crew with
+        -- Reinforcement Tokens (one drag to a value: 8).
+        sigTab("crew")
         typeRow("classifiedTokens", "2")
         typeRow("classifiedTokensMax", "3")
-        -- Two drags to the slider's start (Cold Exposure 0, Frostbite Damage 0) and one to a value (Tokens 8).
-        for _, key in ipairs({ "cold", "frostbite" }) do
-            dragRow(key, "min")
-            sstep("sig: dragged " .. key, function()
-                local val, box = sstate(key)
-                check(box == "0" and near(val, 0), "SIGDRAG %s dragged to the start: box '%s' bar %s (want 0)", key, tostring(box), fmtv(val))
-            end)
-        end
         dragRow("revives", 8)
         sstep("sig: dragged revives", function()
             local val, box = sstate("revives")
@@ -3950,6 +4041,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             G.fixRevives = not okD
         end)
         typeRow("revives", "8", function() return G.fixRevives end)
+        -- Two drags to the slider's start on Expedition (Cold Exposure 0, Frostbite Damage 0).
+        sigTab("expedition")
+        for _, key in ipairs({ "cold", "frostbite" }) do
+            dragRow(key, "min")
+            sstep("sig: dragged " .. key, function()
+                local val, box = sstate(key)
+                check(box == "0" and near(val, 0), "SIGDRAG %s dragged to the start: box '%s' bar %s (want 0)", key, tostring(box), fmtv(val))
+            end)
+        end
         rowsCheck("before the save")
         shot("signal-rows")
         sstep("sig: save", function()

@@ -1,16 +1,16 @@
 -- CustomGameSettingsDriver's part for UI design system story 39 (clickable hints that show the keyboard keys; scenario
 -- hints, VM only, the main menu, no match), loaded by main.lua with loadfile. Returns a function that takes main.lua's
 -- helpers and adds the steps, with real clicks and input read back from the widgets (HINT* lines, judged by check.ps1):
---   HINTMATCH     MATCH with the keyboard current: [Del] RESET ROW and [Shift+Del] RESET TAB, both greyed (not clickable)
+--   HINTSUPPLIES  Supplies (nothing to reset) with the keyboard current: [Del] RESET ROW and [Shift+Del] RESET TAB, both greyed
 --   HINTGREYCLICK a click on the greyed RESET TAB opens nothing; the item stays
---   HINTENEMIES   ENEMIES: both items are buttons, the chips unchanged
+--   HINTENEMIES   Enemies: both items are buttons, the chips unchanged
 --   HINTCLICKROW  a click on RESET ROW resets the Enemy Damage row that last held focus
 --   HINTCLICKTAB  a click on RESET TAB opens core's confirm; RESET TAB resets the tab
 --   HINTPAD       the pad current (the driver's device request): no chips, the same two items
---   HINTWORLD     WORLD: both greyed again, still shown
+--   HINTREGREY    Supplies again: both greyed again, still shown
 --   HINTPOPKB     the enemy popup's bar reads [Del] RESET ROW
 --   HINTPOPCLICK  a click on the popup's RESET ROW resets its focused Damage row
--- Screenshots: hints-match-kb, hints-enemies-kb, hints-enemies-pad, hints-popup-kb, hints-popup-pad.
+-- Screenshots: hints-supplies-kb, hints-enemies-kb, hints-enemies-pad, hints-popup-kb, hints-popup-pad.
 return function(X)
     local say, check, sstep, after, req, click, shot = X.say, X.check, X.sstep, X.after, X.req, X.click, X.shot
     local prop, try, POP, TB = X.prop, X.try, X.POP, X.TB
@@ -86,29 +86,31 @@ return function(X)
     local function box(k) local _, b = sstate(k) return b end
 
     device("none")
-    -- 1. MATCH: the chips, both reset items greyed and still there
-    sstep("hints: MATCH bar", function()
+    -- 1. Supplies (game update V8.3.3 story 32: the one game tab with nothing to reset): the chips, both reset items greyed
+    tabClick("hints: to supplies", "supplies")
+    tabIs("hints: supplies", "supplies")
+    sstep("hints: supplies bar", function()
         local row, lr = hintOf("RESET ROW")
         local tab, lt = hintOf("RESET TAB")
-        say("HINTBAR match %s", labels())
+        say("HINTBAR supplies %s", labels())
         check(row and tab and lr == "[Del] RESET ROW" and lt == "[Shift+Del] RESET TAB" and vis(row) == HTI and vis(tab) == HTI,
-            "HINTMATCH MATCH shows [Del] RESET ROW and [Shift+Del] RESET TAB, both greyed (%s; vis %s, %s)", labels(), tostring(vis(row)), tostring(vis(tab)))
+            "HINTSUPPLIES Supplies shows [Del] RESET ROW and [Shift+Del] RESET TAB, both greyed (%s; vis %s, %s)", labels(), tostring(vis(row)), tostring(vis(tab)))
     end)
-    shot("hints-match-kb")
+    shot("hints-supplies-kb")
     click("the greyed RESET TAB hint", function() return (hintOf("RESET TAB")) end)
     sstep("hints: greyed click", function()
         check(confirmW() == nil and hintOf("RESET TAB") ~= nil, "HINTGREYCLICK a click on the greyed RESET TAB opened nothing, the item stays")
     end)
-    -- 2. ENEMIES: both are buttons; a click on RESET ROW resets the focused Enemy Damage row
-    tabClick("hints: to ENEMIES", "ENEMIES")
-    tabIs("hints: ENEMIES", "ENEMIES")
+    -- 2. Enemies: both are buttons; a click on RESET ROW resets the focused Enemy Damage row
+    tabClick("hints: to enemies", "enemies")
+    tabIs("hints: enemies", "enemies")
     typeInto("hints ed 40", "enemyDamage", "40")
     focusBar("Enemy Damage", function() return sliderW("enemyDamage") end)
-    sstep("hints: ENEMIES bar", function()
+    sstep("hints: enemies bar", function()
         local row, lr = hintOf("RESET ROW")
         local tab, lt = hintOf("RESET TAB")
         check(row and tab and lr == "[Del] RESET ROW" and lt == "[Shift+Del] RESET TAB" and vis(row) ~= HTI and vis(tab) ~= HTI,
-            "HINTENEMIES ENEMIES: both items are buttons with the chips (%s; vis %s, %s)", labels(), tostring(vis(row)), tostring(vis(tab)))
+            "HINTENEMIES Enemies: both items are buttons with the chips (%s; vis %s, %s)", labels(), tostring(vis(row)), tostring(vis(tab)))
     end)
     shot("hints-enemies-kb")
     click("the RESET ROW hint", function() return (hintOf("RESET ROW")) end)
@@ -141,15 +143,15 @@ return function(X)
     device("none")
     focusBar("Enemy Damage (back)", function() return sliderW("enemyDamage") end)
     key("Delete", "DELETE", 1.2)
-    -- 5. WORLD: both greyed again, still there
-    tabClick("hints: to WORLD", "WORLD")
-    tabIs("hints: WORLD", "WORLD")
-    sstep("hints: WORLD bar", function()
+    -- 5. Supplies again: both greyed again, still there
+    tabClick("hints: to supplies again", "supplies")
+    tabIs("hints: supplies again", "supplies")
+    sstep("hints: supplies again bar", function()
         local row, tab = hintOf("RESET ROW"), hintOf("RESET TAB")
-        check(row and tab and vis(row) == HTI and vis(tab) == HTI, "HINTWORLD WORLD: both reset items greyed and still shown (vis %s, %s)", tostring(vis(row)), tostring(vis(tab)))
+        check(row and tab and vis(row) == HTI and vis(tab) == HTI, "HINTREGREY Supplies again: both reset items greyed and still shown (vis %s, %s)", tostring(vis(row)), tostring(vis(tab)))
     end)
-    tabClick("hints: to ENEMIES again", "ENEMIES")
-    tabIs("hints: ENEMIES again", "ENEMIES")
+    tabClick("hints: to enemies again", "enemies")
+    tabIs("hints: enemies again", "enemies")
     -- 6. the enemy popup: [Del] RESET ROW, a click resets the focused Damage row
     sstep("hints: open Meek", function()
         pcall(POP.luaClick, "meek")
