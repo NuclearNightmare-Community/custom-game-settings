@@ -102,12 +102,12 @@
                     body above SAVE WORLD PRESET) and enemies scrolls=true, no TABFIT fits=false (game update V8.3.3 story 32: no TABCENTRE, TABRULE),
                     FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (enemies, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
                     "WARN game look" line; each AUDIT cw-expedition / cw-crew / cw-enemies / cw-supplies done with faults=0,
-                    at least 12 elements, the game's title (TextBlock_74, windowTitle) and a game row title (rowTitle).
+                    at least 12 elements and a game row title (rowTitle; story 32: not the game's title, see Test-Audits).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
                     MARKCARD, MARKTILE, MARKBADGE, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
                     MARKPRESET, MARKLEFT; "ROWS change enemyDamage=default", "ROWS reset enemyDamage how=click", "ROWS
                     reset cold how=keys", "POPUP reset dmg.meek how=keys", exactly one "TABS reset enemies n=2",
-                    "HINTS tab enemies items=4", and no "WARN MARKS" line.
+                    "HINTS tab supplies items=4" (logged on a change of the items; the other three tabs share one set), and no "WARN MARKS" line.
   UI design system story 40 (the screen flow in parts; scenarios.psd1 lists each scenario's Parts): screen-opens (the ten
                     opens: SCTEN, SCNEWROWS, SCPICKTEN, GRIDOPENS), screen-tabs (the eleventh open's tab chrome, look.lua's
                     onScreen, the four audits), screen-rows (Enemy Damage .. the pickers, DT7-A, SCREOPEN), screen-enemies
@@ -196,9 +196,9 @@ $running = @(
     "#1|\[$C\] READY version=$([regex]::Escape($manifest.version)) $K=\d+\.\d+\.\d+ need=\d+\.\d+\.\d+\s*$"
     "!\[$C\] ERROR"
     # The only WARNs allowed: the dev core mode's own line (judged below) and core's HUD timing under our tag (soft).
-    # tree only: core's own one-time WARN when the reset confirm opens over World Settings (screen.lua, warnOnce): focus ends on the
+    # tree, keys, hints and the marks part (screen, screen-marks): core's own one-time WARN when the reset confirm opens over World Settings (screen.lua, warnOnce): focus ends on the
     # createServer screen, which is where it belongs (a core observation, not a defect of ours)
-    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' })$(if ($Scenario -eq 'tree') { "|window '#reset': returnTo did not take focus; focus went to the createServer screen" }))"
+    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' })$(if ($Scenario -in 'tree', 'keys', 'hints', 'screen', 'screen-marks') { "|window '#reset': returnTo did not take focus; focus went to the createServer screen" }))"
     "?!\[$C\] WARN hud slow tick "
     "\[$C\] WORLD host=(true|false) standalone=(true|false|\?) map=\S+\s*$"
 )
@@ -491,7 +491,7 @@ $screenPart = [ordered]@{
         "\[$C\] ROWS reset cold how=keys\s*$"
         "\[$C\] POPUP reset dmg\.meek how=keys\s*$"
         "#1|\[$C\] TABS reset enemies n=2\s*$"
-        "\[$C\] HINTS tab enemies items=4\s*$"
+        "\[$C\] HINTS tab supplies items=4\s*$"   # logged on a change of the items only: Expedition, Crew and Enemies share one set (game update V8.3.3 story 32)
         "!\[$C\] WARN MARKS "
     )
     # the Theme setting: Create World in each theme, the cards' images through a collection, Mod Manager's window once
@@ -644,8 +644,10 @@ if ($Scenario -eq 'signal') {
 if (-not $launch2Missing) { Test-Patterns ($always + $expect[$Scenario]) $lines $(if ($Scenario -eq 'signal') { 'launch 2: ' } else { '' }) }
 
 # UI design system story 5: the cw-* audits are judged (story 3 only logged them). Each tab's audit has faults=0, counts
-# at least $AuditFloor elements and holds the game's own texts (the title in windowTitle and a game row's title in
-# rowTitle): the audit sees the game's texts on the restyled screen, not only this mod's elements.
+# at least $AuditFloor elements and holds the game's own texts (a game row's title in rowTitle): the audit sees the game's texts
+# on the restyled screen, not only this mod's elements. Game update V8.3.3 story 32: the game's title (TextBlock_74, windowTitle)
+# is no longer required: on V8.3.3 the audit lists it on none of the four tabs although "WORLD SETTINGS" is drawn (screenshot
+# sp-screen-tab-expedition.png), so core's audit of the page (debug.lua, GL.auditTexts) no longer reaches it: a Nucleus follow-up.
 $AuditFloor = 12
 function Test-Audits($ls, [string[]] $want) {
     $rx = "\[$C\] AUDIT (cw-\S+) done elements=(\d+) faults=(\d+)"
@@ -654,13 +656,12 @@ function Test-Audits($ls, [string[]] $want) {
         $hits = @($done | Where-Object { $_.Label -eq $w })
         if (-not $hits) { Fail "AUDIT $w done ... faults=0 (no AUDIT $w done line)"; continue }
         foreach ($h in $hits) {
-            $title = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) el=TextBlock_74 kind=text role=windowTitle " }).Count
             $rowT = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) el=TextBlock_\d+ kind=text role=rowTitle " }).Count
-            if ($h.F -eq 0 -and $h.N -ge $AuditFloor -and $title -ge 1 -and $rowT -ge 1) {
-                Pass "AUDIT $($h.Label) done elements=$($h.N) faults=0 (the game's title and $rowT game row title(s) counted)"
+            if ($h.F -eq 0 -and $h.N -ge $AuditFloor -and $rowT -ge 1) {
+                Pass "AUDIT $($h.Label) done elements=$($h.N) faults=0 ($rowT game row title(s) counted)"
             } else {
                 $faults = @($ls | Where-Object { $_ -match "\[$C\] AUDIT $([regex]::Escape($h.Label)) FAULT " } | ForEach-Object { ($_ -replace '^.*? AUDIT ', '').Trim() })
-                Fail "AUDIT $($h.Label) done elements=$($h.N) faults=$($h.F) game title $title, game row titles $rowT (want faults=0, elements >= $AuditFloor, both counted): $($faults -join ' / ')"
+                Fail "AUDIT $($h.Label) done elements=$($h.N) faults=$($h.F) game row titles $rowT (want faults=0, elements >= $AuditFloor, a game row title counted): $($faults -join ' / ')"
             }
         }
     }

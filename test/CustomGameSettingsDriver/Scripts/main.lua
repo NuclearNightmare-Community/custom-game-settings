@@ -2660,6 +2660,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local okC = check(vis ~= nil and vis ~= 1 and vis ~= 2, "SCCONFIG %s: CONFIGURE shows the world settings (Overlay_0 visibility %s)", label, tostring(vis))
             if not okC and s then
                 -- story 32 (diagnosis): the click didn't open the panel; CONFIGURE's own handler, so the run goes on (the FAIL stands)
+                local b = prop(s, "Button_216")
+                say("NOTE SCCONFIG %s: CONFIGURE hovered %s pressed %s focused %s", label, tostring(b and try(function() return b:IsHovered() end)),
+                    tostring(b and try(function() return b:IsPressed() end)), tostring(b and try(function() return b:HasKeyboardFocus() end)))
                 pcall(function() s["BndEvt__CreateServer_Button_216_K2Node_ComponentBoundEvent_12_OnButtonClickedEvent__DelegateSignature"](s) end)
                 say("NOTE SCCONFIG %s: CONFIGURE's handler called from Lua: Overlay_0 %s", label, tostring(try(function() return prop(s, "Overlay_0"):GetVisibility() end)))
             end
@@ -3208,8 +3211,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         if not check(Z.row2 ~= nil, "GRIDROW2 row 2 holds a game card (%s)", tostring(Z.row2)) then Z.row2 = "bat" end
     end)
     shot("screen-grid")
-    -- GRIDNAV: focus on row 1's first card, then real arrow keys: Right x7 stops at row 1's end, Down reaches row 2,
-    -- Left x7 stops at row 2's start, Up goes back to row 1.
+    -- GRIDNAV (game update V8.3.3 story 32: the game's own grid navigation, measured; story 22's two rows of ours stopped at the row
+    -- ends): focus on row 1's first card, then real arrow keys: Right x6 walks row 1, the 7th Right wraps to row 2's first card,
+    -- Down from there leaves the grid for the Enemies row below it, Up from that row comes back to row 2's last card, Up again to
+    -- row 1's last. The grid's top edge (one more Up) is only logged.
     req("grid: nav hover away", function() local x, y = pointOf(screen(), 0.04, 0.5) if x then return string.format("move %d %d", x, y) end end, 1)
     sstep("grid: nav focus", function()
         local rows = TB.grid() or {}
@@ -3248,25 +3253,25 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             say("GRIDNAVSTEP %s -> %s", label, at)
         end)
     end
-    for i = 1, 7 do navKey("Right " .. i, "RIGHT") end
-    sstep("grid: nav right", function() Z.nav.right = Z.nav.path[#Z.nav.path] end)
-    navKey("Down", "DOWN")
-    sstep("grid: nav down", function() Z.nav.down = Z.nav.path[#Z.nav.path] end)
-    for i = 1, 7 do navKey("Left " .. i, "LEFT") end
-    sstep("grid: nav left", function() Z.nav.left = Z.nav.path[#Z.nav.path] end)
-    navKey("Up", "UP")
-    sstep("grid: nav up", function() Z.nav.up = Z.nav.path[#Z.nav.path] end)
-    -- the grid's outer edges: Up from row 1 reaches the tab bar; Down from row 2's last item (under it: Enemy
-    -- Damage's slider) reaches a row of the Enemies tab below the grid, never a hidden widget or one outside the panel
+    local function isCard(w) return type(w) == "string" and w:match("^%d+,%d+$") ~= nil end
     local function rowEdge(label, k, field)
         req("grid: " .. label, function() return "key " .. k end, 0.5)
         sstep("grid: after " .. label, function()
             local row = TB.focusRow()
             Z.nav[field] = row or TB.focusWhere()
+            Z.nav[field .. "At"] = TB.focusWhere()
             say("GRIDNAVSTEP %s -> row %s (%s)", label, tostring(row), TB.focusWhere())
         end)
     end
-    rowEdge("Up (row 1)", "UP", "edgeUp")
+    for i = 1, 7 do navKey("Right " .. i, "RIGHT") end
+    sstep("grid: nav right", function() Z.nav.right = Z.nav.path[#Z.nav.path] end)
+    navKey("Down", "DOWN")
+    sstep("grid: nav down", function() Z.nav.down = Z.nav.path[#Z.nav.path] Z.nav.downRow = TB.focusRow() end)
+    navKey("Up", "UP")
+    sstep("grid: nav up", function() Z.nav.up = Z.nav.path[#Z.nav.path] end)
+    navKey("Up (row 1)", "UP")
+    sstep("grid: nav up2", function() Z.nav.up2 = Z.nav.path[#Z.nav.path] end)
+    rowEdge("Up (top edge)", "UP", "edgeUp")
     sstep("grid: nav focus 2,7", function()
         local rows = TB.grid() or {}
         local it = rows[2] and rows[2][#rows[2]]
@@ -3278,18 +3283,19 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     rowEdge("Down (row 2)", "DOWN", "edgeDown")
     sstep("grid: nav check", function()
         local n = Z.nav
-        -- story 32: below = a child of Enemies' group after the game's Forms grid (NNWorldVirusGrid, which holds ENEMYSLOTBOX)
+        -- below = a child of Enemies' group after the game's Forms grid (NNWorldVirusGrid, which holds ENEMYSLOTBOX)
         local below, after = false, false
         for name in TB.rows("enemies"):gmatch("[^,]+") do
             if after and name == n.edgeDown then below = true end
             if name == "NNWorldVirusGrid" then after = true end
         end
-        check(n.start == "1,1" and n.right == "1,7" and n.down:sub(1, 2) == "2," and n.left == "2,1" and n.up:sub(1, 2) == "1,"
-            and n.edgeUp == "tabs" and n.at27 == "2,7" and below,
-            "GRIDNAV real arrow keys from row 1's first card: Right x7 %s (want 1,7: stops), Down %s (row 2), Left x7 %s (want 2,1: stops), Up %s (row 1), Up again %s (want the tab bar); Down from %s %s (want an Enemies row below the grid); start %s; path %s",
-            n.right, n.down, n.left, n.up, tostring(n.edgeUp), tostring(n.at27), tostring(n.edgeDown), n.start, table.concat(n.path, " / "))
-    end)
-    -- focus back on the Enemies tab (a real click), where story 21's popup steps start from
+        local row1 = true
+        for i = 1, 6 do if n.path[i] ~= "1," .. (i + 1) then row1 = false end end
+        check(n.start == "1,1" and row1 and n.right == "2,1" and not isCard(n.down) and n.up == "2,7" and n.up2 == "1,7"
+            and n.at27 == "2,7" and below,
+            "GRIDNAV real arrow keys from row 1's first card: Right x6 along row 1 (%s), the 7th wraps to %s (want 2,1); Down from there %s (want the row below the grid); Up %s (want 2,7), Up %s (want 1,7), Up again %s (%s, logged only); Down from %s %s (want an Enemies row below the grid); start %s; path %s",
+            tostring(row1), n.right, n.down, n.up, n.up2, tostring(n.edgeUp), tostring(n.edgeUpAt), tostring(n.at27), tostring(n.edgeDown), n.start, table.concat(n.path, " / "))
+    end)    -- focus back on the Enemies tab (a real click), where story 21's popup steps start from
     tabClick("to enemies (after the grid keys)", "enemies")
     tabIs("click: enemies (after the grid keys)", "enemies")
     sstep("pop: scroll to Meek", function() scrollToW(meek, true) return after(1), 3 end)
@@ -3688,9 +3694,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local s = screen()
         local v = s and try(function() return prop(s, "Overlay_0"):GetVisibility() end)
         local _, box = sstate("enemyDamage")
+        if s then -- (diagnosis, story 32: the shot after B BACK draws no screen at all)
+            local function vis(n) local w = prop(s, n) return w and try(function() return w:GetVisibility() end) end
+            local surf = rootOf(s) and findIn(rootOf(s), "NNStartSurface")
+            say("NOTE TABBACK after the click: screen visibility %s, Overlay_0 %s, Overlay_2 %s, Back %s, Create_3 %s, NNStartSurface %s, CreateServer_C live %d",
+                tostring(try(function() return s:GetVisibility() end)), tostring(vis("Overlay_0")), tostring(vis("Overlay_2")), tostring(vis("Back")),
+                tostring(vis("Create_3")), tostring(surf and try(function() return surf:GetVisibility() end)), #(FindAllOf("CreateServer_C") or {}))
+        end
         check(s ~= nil and (v == 1 or v == 2) and box == Z.backBox, "TABBACK a real click on B BACK: the panel closed (Overlay_0 %s), the screen open, the values kept (Enemy Damage '%s', was '%s')",
             tostring(v), tostring(box), tostring(Z.backBox))
     end)
+    shot("screen-back0") -- (diagnosis, story 32) the screen after the click on B BACK, before E
     tabKey("while closed", "E")
     sstep("tab: closed check", function()
         local t0 = os.clock()
@@ -3736,6 +3750,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local v = s and try(function() return prop(s, "Overlay_0"):GetVisibility() end)
         check(s ~= nil and (v == 1 or v == 2), "CWESC a real Escape on CONFIGURE: the panel closed through the hint bar's back (Overlay_0 %s), the screen open", tostring(v))
     end)
+    shot("screen-esc") -- (story 32) the screen after Escape closed the panel, against screen-back after the click on B BACK
     configure("after escape")
     sstep("sc: theme back after the tabs part", function()
         ModRef:SetSharedVariable(CORE_NAME:lower() .. ".ui.theme", Z.tabsThemeWas == nil and "auto" or Z.tabsThemeWas)

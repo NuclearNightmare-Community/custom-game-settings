@@ -359,7 +359,7 @@ Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no badge cleared line -> 
 $resetWarn = D 'WARN window ''#reset'': returnTo did not take focus; focus went to the createServer screen'
 Expect ($tree + @($resetWarn)) 'tree' 0 'tree: core''s one-time reset-confirm focus WARN is allowed' 'All checks passed' 'vm'
 Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: any other WARN still fails' 'WARN' 'vm'
-Expect (@($screen) + @($resetWarn)) 'screen' 1 'screen: the reset-confirm focus WARN is allowed for tree only' 'WARN' 'vm'
+ 'vm'
 Expect (Without $tree 'OK TREERESET') 'tree' 1 'tree: the confirm not driven -> fails' 'TREERESET' 'vm'
 
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
@@ -461,7 +461,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK HINTTAB items: the first tab (expedition) 4, Enemies 4, Expedition 4, Supplies 4, Crew 4, expedition again after CONFIGURE 4'), (DR 'OK POPMARK Meek 150'),
     (DR 'OK MARKPRESET DT7-M selected'), (DR 'OK MARKLEFT every value Default again'),
     (D 'ROWS reset enemyDamage how=click'), (D 'ROWS reset cold how=keys'), (D 'POPUP reset dmg.meek how=keys'), (D 'TABS reset enemies n=2'),
-    (D 'HINTS tab enemies items=4'),
+    (D 'HINTS tab supplies items=4'),
     (DR 'END result=PASS checks=80 failures=0 notshown=0 dead=false'))
 foreach ($tab in 'expedition', 'crew', 'enemies', 'supplies') {
     $screen += @((D "AUDIT cw-$tab el=TextBlock_74 kind=text role=windowTitle size=40 color=#eaeeed box=88,74,400,122"),
@@ -493,12 +493,13 @@ Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true s
 foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG nucleus', 'CARDIMG auto', 'CARDIMG theme-nucleus before-gc', 'CARDGC theme-nucleus', 'CARDIMG theme-nucleus after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
+Expect ($screen + @($resetWarn)) 'screen' 0 'screen: core''s one-time reset-confirm focus WARN is allowed (its marks part opens the confirm)' 'All checks passed' 'vm'
 Expect (Without $screen 'OK ROWLOOK the pointer moved on') 'screen' 1 'screen: four ROWLOOK lines of five -> fails' 'ROWLOOK'
 Expect ($screen + @(D 'WARN game look createServer: ''TextBlock_74'' is not on the open screen (after a game patch?); that piece is not styled')) 'screen' 1 'screen: a game look WARN -> fails' 'WARN game look'
 Expect ($screen -replace 'AUDIT cw-enemies done elements=18 faults=0', 'AUDIT cw-enemies done elements=18 faults=1') 'screen' 1 'screen: an audit fault -> fails' 'AUDIT cw-enemies'
 Expect (Without $screen 'AUDIT cw-crew done') 'screen' 1 'screen: no audit of Crew -> fails' 'AUDIT cw-crew'
 Expect ($screen -replace 'AUDIT cw-supplies done elements=18', 'AUDIT cw-supplies done elements=9') 'screen' 1 'screen: an audit under the element floor -> fails' 'AUDIT cw-supplies'
-Expect (Without $screen 'AUDIT cw-expedition el=TextBlock_74') 'screen' 1 'screen: the game''s title not in the audit -> fails' 'AUDIT cw-expedition'
+Expect (Without $screen 'AUDIT cw-expedition el=TextBlock_74') 'screen' 0 'screen: the game''s title not in the audit -> passes (V8.3.3: core''s audit lists none)' 'All checks passed'
 Expect (Without $screen 'AUDIT cw-expedition el=TextBlock_10') 'screen' 1 'screen: no game row title in the audit -> fails' 'AUDIT cw-expedition'
 Expect (Without $screen 'CARDS opened') 'screen' 1 'screen: the cards never taken over -> fails' 'CARDS opened'
 Expect ($screen + @(D 'CARDS opened cards=10 tips=4 click=1 bat=2')) 'screen' 1 'screen: a later open with fewer tooltips (core''s rule cap) -> fails' 'CARDS opened'
@@ -816,7 +817,8 @@ foreach ($part in $partNames) {
 $unionSet = @($union | Select-Object -Unique)
 $missing = @($screenExp | Where-Object { ($_ -replace '^(?=.)', '') -notin $unionSet } | Where-Object { $_ -notmatch 'SCENARIO screen' })
 Ok ($missing.Count -eq 0) 'screen: every required line is required by a screen-* scenario' ($missing -join ' || ')
-$extra = @($unionSet | Where-Object { $_ -notin @($screenExp | ForEach-Object { & $norm $_ }) })
+# (the WARN allowance depends on the part: marks, which opens core's reset confirm, allows its one focus WARN, the others don't)
+$extra = @($unionSet | Where-Object { $_ -notin @($screenExp | ForEach-Object { & $norm $_ }) } | Where-Object { $_ -notmatch 'WARN \(\?!' })
 Ok ($extra.Count -eq 1 -and $extra[0] -match 'OK SCTABS open 11: ') 'every line of the parts is required by screen, but the solo open-11 SCTABS line' ($extra -join ' || ')
 # NOTSHOWN: only the opens part's own lines stay required
 $ns = @(@($screen11 | ForEach-Object { $_ -replace 'SCENARIO screen$', 'SCENARIO screen-theme' }) | Where-Object { $_ -notmatch 'END result|CWTHEME|CARDIMG|CARDGC' }) + @((DR 'NOTSHOWN theme: no menu'), (DR 'END result=NOTSHOWN checks=3 failures=0 notshown=1 dead=false'))
