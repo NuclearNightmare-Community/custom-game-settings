@@ -2203,13 +2203,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     -- rows is: key -> group index, and group index -> our row ids in the group's order.
     function TB.groups()
         local out = {}
-        for _, bar in ipairs(FindAllOf("NNWorldSettingsBar") or {}) do
-            if notDefault(bar) then
-                for gi = 1, 4 do
-                    local g = try(function() return bar.Groups[gi] end)
-                    if valid(g) then out[gi] = g end
-                end
-                return out
+        -- the bar of the live screen only: a bar of an earlier open can outlive its screen until the next collection, and its
+        -- groups hold that open's rows (SCNEW and SCPICK read a stale row from it)
+        local s = screen()
+        local root = s and rootOf(s)
+        local bar = root and findIn(root, "NNWorldSettingsTabs")
+        if bar then
+            for gi = 1, 4 do
+                local g = try(function() return bar.Groups[gi] end)
+                if valid(g) then out[gi] = g end
             end
         end
         return out
@@ -2792,6 +2794,12 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return nil
     end
     local TR = {}
+    -- Cold Exposure is the last row of Expedition's group, below the fold of the 217 px scroll box: scroll to the end first
+    sstep("sc: tree scroll to Cold", function()
+        local sb = findIn(rootOf(screen()), "ScrollBox_54")
+        if sb then pcall(function() sb:ScrollToEnd() end) end
+        return after(1), 4
+    end)
     typeInto("tree cold 50", "cold", "50")
     sstep("sc: tree cold set", function()
         local _, bx = sstate("cold")
