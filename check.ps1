@@ -96,12 +96,12 @@
                     lines, POPBAT, POPPRESET, POPLEFT, POPPARENT and "POPUP closed meek (closed parent)".
                     Story 22 (the enemy grid): exactly one "GRID declared rows=2 container=ENEMYSLOTBOX" and no GRID
                     ERROR; GRIDOPENS (2 rows of 7 on every open), GRIDOPEN, GRIDREOPEN, NOOTHERROW, GRIDTIP, GRIDCLICK,
-                    GRIDNAV; TABFIT ENEMIES fits=true (required, as MATCH, SURVIVAL and WORLD).
+                    GRIDNAV; TABFIT enemies fits=true (required, as expedition, crew and supplies: the game's tabs since V8.3.3).
                     UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
                     declared rows=2 container=ENEMYSLOTBOX align=center frame=false"; TABFIT per tab with clear=true (the
-                    body above SAVE WORLD PRESET) and ENEMIES scrolls=true, no TABFIT fits=false; TABCENTRE, TABRULE,
-                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (ENEMIES, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
-                    "WARN game look" line; each AUDIT cw-match / cw-enemies / cw-survival / cw-world done with faults=0,
+                    body above SAVE WORLD PRESET) and enemies scrolls=true, no TABFIT fits=false (game update V8.3.3 story 32: no TABCENTRE, TABRULE),
+                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (enemies, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
+                    "WARN game look" line; each AUDIT cw-expedition / cw-crew / cw-enemies / cw-supplies done with faults=0,
                     at least 12 elements, the game's title (TextBlock_74, windowTitle) and a game row title (rowTitle).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
                     MARKCARD, MARKTILE, MARKBADGE, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
@@ -359,37 +359,40 @@ $screenPart = [ordered]@{
         "\[$D\] OK GRIDOPENS "
     )
     # the eleventh open's tab chrome: the four tabs, their shots and audits, look.lua's onScreen, the tab keys and the panel's back
+    # Game update V8.3.3 story 32: the game's tabs (Expedition, Crew, Enemies, Supplies); story 21's HIDDEN and TABSLOT judged
+    # core's stash, which core's worldTabs doesn't have (it moves and hides no game row), and story 5's TABCENTRE and TABRULE
+    # judged core's own bar, which the game's replaced.
     tabs = @(
         "\[$D\] OK TABOPEN "
         "\[$D\] OK TABKEY "
+        "\[$C\] TABS select crew how=keys\s*$"
         "\[$C\] TABS select enemies how=keys\s*$"
-        "\[$C\] TABS select world how=click\s*$"
+        "\[$C\] TABS select supplies how=keys\s*$"
+        "\[$C\] TABS select crew how=click\s*$"
+        "\[$C\] TABS select supplies how=click\s*$"
+        "\[$C\] TABS select expedition how=keys\s*$"   # TABWRAP: E on Supplies
         "\[$D\] OK TABWRAP "
         "\[$D\] OK TABTYPE "
-        "\[$D\] OK HIDDEN "
-        "\[$D\] OK TABSLOT "
         "\[$D\] OK TABBACK "
         "#2|\[$C\] HINTS back\s*$"   # TABBACK's click and (UI design system story 3) CWESC's Escape
         "\[$D\] OK TABCLOSED "
         "\[$D\] OK TABREOPEN "
         "\[$D\] OK CWESC "   # UI design system story 3 (Nucleus 0.41.0): a real Escape on CONFIGURE runs the hint bar's back
-        # The rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story 22:
-        # ENEMIES too, with the grid).
+        # The shown tab's rows' height against the scroll box per tab (story 21's S3, measured): every tab fits (required; story
+        # 22: Enemies too, with the grid).
         # UI design system story 5 (CW note 4): fits = the body's visible bottom clear of SAVE WORLD PRESET (clear=true) and
-        # the rows either inside the body or scrolling; ENEMIES (with the grid) scrolls.
-        "\[$D\] TABFIT ENEMIES rows=\d+ box=\d+ fits=true clear=true scrolls=true\s*$"
-        "\[$D\] TABFIT MATCH rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
-        "\[$D\] TABFIT SURVIVAL rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
-        "\[$D\] TABFIT WORLD rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        # the rows either inside the body or scrolling; Enemies (with the grid) scrolls.
+        "\[$D\] TABFIT enemies rows=\d+ box=\d+ fits=true clear=true scrolls=true\s*$"
+        "\[$D\] TABFIT expedition rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        "\[$D\] TABFIT crew rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
+        "\[$D\] TABFIT supplies rows=\d+ box=\d+ fits=true clear=true scrolls=(true|false)\s*$"
         "!\[$D\] TABFIT \S+ rows=\d+ box=\d+ fits=false"
         # UI design system story 5: Create World in the nucleus look (the driver's look.lua, onScreen)
-        "\[$D\] OK TABCENTRE "
-        "\[$D\] OK TABRULE "
         "\[$D\] OK FOOTRULE "
         "#5|\[$D\] OK ROWLOOK "
         "\[$D\] OK GRIDCENTRE "
         "\[$D\] OK TILEFRAME "
-        "\[$D\] OK CARDIMG ENEMIES: "   # UI design system story 31: every game card keeps its image, on ENEMIES and in each theme
+        "\[$D\] OK CARDIMG enemies: "   # UI design system story 31: every game card keeps its image, on Enemies and in each theme
         "\[$D\] OK FOCUSLAST "
     )
     # the settings rows: Enemy Damage, Cold, Frostbite, Nightmare, the two pickers, the preset DT7-A saved, selected and deleted, a new open
@@ -532,8 +535,8 @@ $expect['keys'] = $running + @($menuWorld) + @("\[$D\] SCENARIO keys\s*$", "\[$D
 
 # UI design system story 39: the clickable hint bars with the keyboard chips on the real screen (the driver's hints.lua).
 $expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[$D\] END result=PASS") + @(
-    "\[$D\] OK HINTMATCH ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
-    "\[$D\] OK HINTPAD ", "\[$D\] OK HINTWORLD ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
+    "\[$D\] OK HINTSUPPLIES ", "\[$D\] OK HINTGREYCLICK ", "\[$D\] OK HINTENEMIES ", "\[$D\] OK HINTCLICKROW ", "\[$D\] OK HINTCLICKTAB "
+    "\[$D\] OK HINTPAD ", "\[$D\] OK HINTREGREY ", "\[$D\] OK HINTPOPKB ", "\[$D\] OK HINTPOPCLICK ", "\[$D\] OK HINTPOPPAD "
 )
 
 # Game update V8.3.3 story 7: the World Settings tabs, measured (logs only).
@@ -662,7 +665,7 @@ function Test-Audits($ls, [string[]] $want) {
         }
     }
 }
-if ('tabs' -in $screenRun -and -not $screenNotShown -and -not $launch2Missing) { Test-Audits $lines @('cw-match', 'cw-enemies', 'cw-survival', 'cw-world') }
+if ('tabs' -in $screenRun -and -not $screenNotShown -and -not $launch2Missing) { Test-Audits $lines @('cw-expedition', 'cw-crew', 'cw-enemies', 'cw-supplies') }
 
 function IndexOf([string] $p) { for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match $p) { return $i } } return -1 }
 

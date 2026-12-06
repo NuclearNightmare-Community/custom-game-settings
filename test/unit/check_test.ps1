@@ -428,11 +428,11 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (D 'POPUP closed meek (closed parent)'),
     # Story 21: the tabs, the hints, the hidden duplicates, the rename, the light dismiss, the tooltip
     (D 'TABS declared 4 game tabs hints=true'), (DR 'OK SCTABS open 1: the box holds the game''s four groups and then the seven rows in order'), (DR 'OK SCSHOWN open 1: only Expedition''s rows of ours are shown'),
-    (DR 'OK TABOPEN CONFIGURE opened on MATCH'), (DR 'OK TABKEY E, E, Q, then a click on WORLD'), (D 'TABS select enemies how=keys'), (D 'TABS select world how=click'),
-    (DR 'OK TABWRAP E on WORLD selects MATCH (MATCH)'), (DR 'OK TABSLOT game rows keep their slot values across tab moves'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
-    (DR 'OK TABNIGHTMARE Nightmare on ENEMIES'), (DR 'OK TABPRESET DT7-A selected on WORLD, then MATCH'), (DR 'OK HIDDEN the two rows on no tab'),
+    (DR 'OK TABOPEN CONFIGURE opened on expedition'), (DR 'OK TABKEY E, E, E, Q, then a click on Crew'), (D 'TABS select crew how=keys'), (D 'TABS select enemies how=keys'), (D 'TABS select supplies how=keys'), (D 'TABS select crew how=click'), (D 'TABS select supplies how=click'), (D 'TABS select expedition how=keys'),
+    (DR 'OK TABWRAP E on Supplies selects Expedition (expedition)'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
+    (DR 'OK TABNIGHTMARE Nightmare on Enemies'), (DR 'OK TABPRESET DT7-A selected on Supplies, then Expedition'),
     (DR 'OK RENAME the Playable Enemy tile reads ''PLAYABLE / ENEMY'''), (DR 'OK DISMISS a click outside the popup'), (DR 'OK TIP Meek, Stalker'),
-    (DR 'OK TABBACK a real click on B BACK'), (D 'HINTS back'), (DR 'OK TABCLOSED E with CONFIGURE closed: no switch (WORLD)'),
+    (DR 'OK TABBACK a real click on B BACK'), (D 'HINTS back'), (DR 'OK TABCLOSED E with CONFIGURE closed: no switch (supplies)'),
     (DR 'OK TABREOPEN CONFIGURE again on the same screen'), (D 'HINTS back'),
     (DR 'OK CWESC a real Escape on CONFIGURE: the panel closed through the hint bar''s back (Overlay_0 1), the screen open'), # UI design system story 3
     # Story 22: the grid
@@ -440,30 +440,30 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7'), (DR 'OK GRIDREOPEN the same 2 x 7 on each of 10 opens'),
     (DR 'OK NOOTHERROW no Other enemies row'), (DR 'OK GRIDTIP a real hover on worm in row 2'), (DR 'OK GRIDCLICK real clicks'),
     (DR 'OK GRIDNAV real arrow keys from row 1''s first card'),
-    (DR 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=true'),
-    (DR 'TABFIT MATCH rows=290 box=356 fits=true clear=true scrolls=false'), (DR 'TABFIT SURVIVAL rows=320 box=356 fits=true clear=true scrolls=false'),
-    (DR 'TABFIT WORLD rows=230 box=356 fits=true clear=true scrolls=false'),
+    (DR 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=true'),
+    (DR 'TABFIT expedition rows=290 box=356 fits=true clear=true scrolls=false'), (DR 'TABFIT crew rows=320 box=356 fits=true clear=true scrolls=false'),
+    (DR 'TABFIT supplies rows=230 box=356 fits=true clear=true scrolls=false'),
     # UI design system story 5: the nucleus look and the Theme setting (look.lua), and the judged cw-* audits
-    (DR 'OK TABCENTRE the game tab bar''s tabs centred in the bar: centres 0.0 units apart'), (DR 'OK TABRULE a rule under the tabs as wide as the bar'),
+    # (game update V8.3.3 story 32: TABCENTRE and TABRULE judged core's own bar, gone)
     (DR 'OK FOOTRULE a rule above the key-hint footer''s hints'), (DR 'OK ROWLOOK Item Spawn Probability in the nucleus look'),
     (DR 'OK ROWLOOK keyboard focus on Start With Radios?''s box: the row''s band on'), (DR 'OK ROWLOOK focus moved to the tabs: the band off'),
     (DR 'OK ROWLOOK the pointer on a picker arrow (MultipleSelectBox_2/Button_60): the arrow in the accent'), (DR 'OK ROWLOOK the pointer moved on: the arrow idle again'),
     (DR 'OK GRIDCENTRE the enemy grid centred within the rows'' width: margins 150.0 and 150.0 units'),
     (DR 'OK TILEFRAME the 4 text tiles carry no frame'),
-    (DR 'OK CARDIMG ENEMIES: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG nucleus: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'), (DR 'OK CARDIMG theme-nucleus before-gc: all 10 cards keep their image'), (DR 'OK CARDGC theme-nucleus: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s'), (DR 'OK CARDIMG theme-nucleus after-gc: all 10 cards keep their image'),
+    (DR 'OK CARDIMG enemies: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG nucleus: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'), (DR 'OK CARDIMG theme-nucleus before-gc: all 10 cards keep their image'), (DR 'OK CARDGC theme-nucleus: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s'), (DR 'OK CARDIMG theme-nucleus after-gc: all 10 cards keep their image'),
     (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
     (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME nucleus: the game row''s title SemiBold, the panel flat'),
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
     # Story 23: the dots, the badges, Y and X, the hints per tab
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
     (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK TABRESET X on ENEMIES'),
-    (DR 'OK TABCOUNT Cold 50 and Enemy Damage 40'), (DR 'OK TABCANCEL a click outside the confirm'), (DR 'OK TABRESET0 X on WORLD (true) and on MATCH (true): no confirm'),
-    (DR 'OK HINTTAB items: MATCH 4, ENEMIES 4, SURVIVAL 4, WORLD 4, MATCH again after CONFIGURE 4'), (DR 'OK POPMARK Meek 150'),
+    (DR 'OK TABCOUNT Cold 50 and Enemy Damage 40'), (DR 'OK TABCANCEL a click outside the confirm'), (DR 'OK TABRESET0 Shift+Delete on Supplies (true) and on Crew with nothing custom (true): no confirm'),
+    (DR 'OK HINTTAB items: the first tab (expedition) 4, Enemies 4, Expedition 4, Supplies 4, Crew 4, expedition again after CONFIGURE 4'), (DR 'OK POPMARK Meek 150'),
     (DR 'OK MARKPRESET DT7-M selected'), (DR 'OK MARKLEFT every value Default again'),
     (D 'ROWS reset enemyDamage how=click'), (D 'ROWS reset cold how=keys'), (D 'POPUP reset dmg.meek how=keys'), (D 'TABS reset enemies n=2'),
     (D 'HINTS tab enemies items=4'),
     (DR 'END result=PASS checks=80 failures=0 notshown=0 dead=false'))
-foreach ($tab in 'match', 'enemies', 'survival', 'world') {
+foreach ($tab in 'expedition', 'crew', 'enemies', 'supplies') {
     $screen += @((D "AUDIT cw-$tab el=TextBlock_74 kind=text role=windowTitle size=40 color=#eaeeed box=88,74,400,122"),
         (D "AUDIT cw-$tab el=TextBlock_10 kind=text role=rowTitle size=22 color=#eaeeed box=340,300,700,330"),
         (D "AUDIT cw-$tab done elements=18 faults=0"))
@@ -486,20 +486,20 @@ foreach ($ml in 'MARKROW', 'MARKCLICK', 'MARKY', 'MARKCARD', 'MARKTILE', 'MARKBA
 Expect ($screen + @(D 'WARN MARKS cold''s dot could not be set: boom')) 'screen' 1 'screen: a MARKS WARN -> fails' 'WARN MARKS'
 Expect (Without $screen 'TABS reset enemies') 'screen' 1 'screen: no tab reset line -> fails' 'TABS reset enemies'
 Expect ($screen + @(D 'ERROR GRID could not be declared: boom; the enemy tiles stay at the end of the card row')) 'screen' 1 'screen: the grid''s ERROR -> fails' 'GRID could not be declared'
-Expect ($screen -replace 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT ENEMIES rows=520 box=404 fits=false clear=false scrolls=true') 'screen' 1 'screen: ENEMIES doesn''t fit -> fails' 'TABFIT ENEMIES'
-# UI design system story 5: the body under SAVE WORLD PRESET, ENEMIES not scrolling, each new check, a game look WARN, the audits
-Expect ($screen -replace 'TABFIT WORLD rows=230 box=356 fits=true clear=true', 'TABFIT WORLD rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT WORLD'
-Expect ($screen -replace 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT ENEMIES rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: ENEMIES not scrolling -> fails' 'TABFIT ENEMIES'
-foreach ($ll in 'TABCENTRE', 'TABRULE', 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG ENEMIES', 'CARDIMG nightmare', 'CARDIMG nucleus', 'CARDIMG auto', 'CARDIMG theme-nucleus before-gc', 'CARDGC theme-nucleus', 'CARDIMG theme-nucleus after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
+Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT enemies rows=520 box=404 fits=false clear=false scrolls=true') 'screen' 1 'screen: Enemies doesn''t fit -> fails' 'TABFIT enemies'
+# UI design system story 5: the body under SAVE WORLD PRESET, Enemies not scrolling, each new check, a game look WARN, the audits
+Expect ($screen -replace 'TABFIT supplies rows=230 box=356 fits=true clear=true', 'TABFIT supplies rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT supplies'
+Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: Enemies not scrolling -> fails' 'TABFIT enemies'
+foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG nucleus', 'CARDIMG auto', 'CARDIMG theme-nucleus before-gc', 'CARDGC theme-nucleus', 'CARDIMG theme-nucleus after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
 Expect (Without $screen 'OK ROWLOOK the pointer moved on') 'screen' 1 'screen: four ROWLOOK lines of five -> fails' 'ROWLOOK'
 Expect ($screen + @(D 'WARN game look createServer: ''TextBlock_74'' is not on the open screen (after a game patch?); that piece is not styled')) 'screen' 1 'screen: a game look WARN -> fails' 'WARN game look'
 Expect ($screen -replace 'AUDIT cw-enemies done elements=18 faults=0', 'AUDIT cw-enemies done elements=18 faults=1') 'screen' 1 'screen: an audit fault -> fails' 'AUDIT cw-enemies'
-Expect (Without $screen 'AUDIT cw-survival done') 'screen' 1 'screen: no audit of SURVIVAL -> fails' 'AUDIT cw-survival'
-Expect ($screen -replace 'AUDIT cw-world done elements=18', 'AUDIT cw-world done elements=9') 'screen' 1 'screen: an audit under the element floor -> fails' 'AUDIT cw-world'
-Expect (Without $screen 'AUDIT cw-match el=TextBlock_74') 'screen' 1 'screen: the game''s title not in the audit -> fails' 'AUDIT cw-match'
-Expect (Without $screen 'AUDIT cw-match el=TextBlock_10') 'screen' 1 'screen: no game row title in the audit -> fails' 'AUDIT cw-match'
+Expect (Without $screen 'AUDIT cw-crew done') 'screen' 1 'screen: no audit of Crew -> fails' 'AUDIT cw-crew'
+Expect ($screen -replace 'AUDIT cw-supplies done elements=18', 'AUDIT cw-supplies done elements=9') 'screen' 1 'screen: an audit under the element floor -> fails' 'AUDIT cw-supplies'
+Expect (Without $screen 'AUDIT cw-expedition el=TextBlock_74') 'screen' 1 'screen: the game''s title not in the audit -> fails' 'AUDIT cw-expedition'
+Expect (Without $screen 'AUDIT cw-expedition el=TextBlock_10') 'screen' 1 'screen: no game row title in the audit -> fails' 'AUDIT cw-expedition'
 Expect (Without $screen 'CARDS opened') 'screen' 1 'screen: the cards never taken over -> fails' 'CARDS opened'
 Expect ($screen + @(D 'CARDS opened cards=10 tips=4 click=1 bat=2')) 'screen' 1 'screen: a later open with fewer tooltips (core''s rule cap) -> fails' 'CARDS opened'
 Expect ($screen + @(D 'CARDS opened cards=9 tips=10 click=1 bat=2')) 'screen' 1 'screen: an open with a card missing -> fails' 'CARDS opened'

@@ -2,18 +2,18 @@
 -- loaded by main.lua's screen scenario with loadfile (main.lua's screen block is near Lua's 200-locals limit). Returns a
 -- function that takes main.lua's helpers and returns { onScreen, themes }, each adding steps. Read back from the live
 -- widgets (core's widgets by name and tag, the game's by their widget names):
---   onScreen() on the open CONFIGURE panel (WORLD shown), leaving WORLD shown:
---     TABCENTRE the game tab bar's tabs centred in the bar (within 2 units); TABRULE core's rule under the tabs, as wide
---     as the bar; FOOTRULE core's rule above the key-hint footer's hints; ROWLOOK a game row in the nucleus look (Item
---     Spawn Probability: its title SemiBold, its worn strip off, its picker's arrows in the idle colour), keyboard
---     focus on a game row's box (the band on) and on the tabs (off), the pointer on the next arrow (the accent) and
---     off it (idle); on ENEMIES:
---     GRIDCENTRE the enemy grid's left and right margins within the rows' box equal (within 2 units); TILEFRAME each
---     text tile in core's card Border with the first card's frame brush, at the card's size; FOCUSLAST keyboard focus
---     on ENEMIES' last row (Spawn Playable Enemy After Every Death?) scrolls it into view, wholly inside the body, the
---     body clear of SAVE WORLD PRESET; CARDIMG (UI design system story 31) every game card's image (Image_168) has its
---     brush texture set and is drawn (visible, opacity above 0, a size, not NoDrawType), on ENEMIES and again in each
---     theme of themes(), with a shot of the tab per theme (sp-screen-theme-enemies-<theme>.png).
+--   onScreen() on the open CONFIGURE panel (Supplies shown), leaving Supplies shown (game update V8.3.3 story 32: the game's
+--     tabs; story 5's TABCENTRE and TABRULE judged core's own bar, which V8.3.3 replaced):
+--     FOOTRULE core's rule above the key-hint footer's hints; ROWLOOK a game row in the nucleus look (Item Spawn Probability
+--     on Supplies: its title SemiBold, its worn strip off, its picker's arrows in the idle colour), the pointer on a shown
+--     arrow (the accent) and off it (idle), keyboard focus on a game row's box on Crew (the band on) and on the tabs (off);
+--     on Enemies:
+--     GRIDCENTRE the enemy grid's left and right margins within the rows' box equal (within 2 units); TILEFRAME the four
+--     text tiles carry no frame; FOCUSLAST keyboard focus on Enemies' last row (ours: Damage Spread's slider) scrolls it
+--     into view, wholly inside the body, the body clear of SAVE WORLD PRESET; CARDIMG (UI design system story 31) every
+--     game card's image (Image_168) has its brush texture set and is drawn (visible, opacity above 0, a size, not
+--     NoDrawType), on Enemies and again in each theme of themes(), with a shot of the tab per theme
+--     (sp-screen-theme-enemies-<theme>.png).
 --   themes() after the screen closed: CWTHEME, for the player's Theme setting (core's shared variable <core>.ui.theme)
 --     nightmare, nucleus and auto in turn, a real START GAME and CONFIGURE, then the game row's title face, the panel's
 --     worn background and one of this mod's rows' title face: nightmare the game's look (Medium, the worn panel, the
@@ -59,7 +59,7 @@ return function(X)
         end
         return nil
     end
-    local function bar() return X.TB.bar() end -- pinned above the ScrollBox (nucleus) or first in the box (nightmare)
+    local function bar() return X.TB.bar() end -- the game's bar (game update V8.3.3 story 32), above the ScrollBox
     local function hintBar()
         local vb1 = named("VerticalBox_1")
         local n = vb1 and nchild(vb1) or 0
@@ -74,7 +74,7 @@ return function(X)
         return r and findIn(r, name) or nil
     end
 
-    -- A drawn arrow of a picker shown on WORLD (the game collapses a picker's arrow at its first and last option), and
+    -- A drawn arrow of a picker shown on Supplies (the game collapses a picker's arrow at its first and last option), and
     -- its rectangle; nil when none has one.
     local function shownArrow()
         for _, pn in ipairs({ "MultipleSelectBox_2", "MultipleSelectBox_10", "MultipleSelectBox_9", "MultipleSelectBox_8" }) do
@@ -173,7 +173,7 @@ return function(X)
 
     -- UI design system story 36: the cards' images survive the game's garbage collection (the user's host check
     -- 2026-11-30: right when built, grey about a minute later, black after that, back after a theme change). On the
-    -- open ENEMIES tab: CARDIMG, a forced collection (KismetSystemLibrary:CollectGarbage, as `obj gc`), a wait past the
+    -- open Enemies tab: CARDIMG, a forced collection (KismetSystemLibrary:CollectGarbage, as `obj gc`), a wait past the
     -- game's own collection interval with a second forced collection, then CARDIMG again and a shot per point.
     L.GC_WAIT = 75
     local function collect()
@@ -219,13 +219,13 @@ return function(X)
         shot("screen-cards-" .. label .. "-after-gc")
     end
 
-    -- Scenario cardgc (story 36's reproduction): for each Theme setting a real open, CONFIGURE, ENEMIES, then afterGc; then
+    -- Scenario cardgc (story 36's reproduction): for each Theme setting a real open, CONFIGURE, Enemies, then afterGc; then
     -- one live change of the setting on the open screen (nightmare to nucleus), then afterGc again.
     function L.cardgc()
         local function toEnemies(tag)
             X.configure("cardgc " .. tag)
-            X.tabClick("cardgc: to ENEMIES " .. tag, "ENEMIES")
-            X.tabIs("cardgc: ENEMIES " .. tag, "ENEMIES", nil)
+            X.tabClick("cardgc: to enemies " .. tag, "enemies")
+            X.tabIs("cardgc: enemies " .. tag, "enemies", nil)
             sstep("cardgc: settle " .. tag, function() return after(1.5), 4 end)
         end
         local function close(tag)
@@ -260,19 +260,11 @@ return function(X)
         sstep("cardgc: put back", function() ModRef:SetSharedVariable(THEME_KEY, Z.themeWas == nil and "auto" or Z.themeWas) end)
     end
 
+    -- Game update V8.3.3 story 32: the tab bar is the game's (core's worldTabs draws none), so story 5's TABCENTRE and TABRULE
+    -- (core's own bar centred, its rule) are gone. The game rows sit in their tab's group: Item Spawn Probability on Supplies,
+    -- Start With Radios? on Crew; onScreen starts and ends on Supplies.
     function L.onScreen()
         sstep("look: frame", function()
-            local b = bar()
-            local hb, vb = b and prop(b, "HBox"), b and prop(b, "VBox")
-            local br, hr = rect(b), rect(hb)
-            local sc = scale()
-            local dc = (br and hr) and math.abs((br.l + br.r) / 2 - (hr.l + hr.r) / 2) / sc or 999
-            check(br ~= nil and hr ~= nil and dc <= 2 and (hr.r - hr.l) < (br.r - br.l) - 4,
-                "TABCENTRE the game tab bar's tabs centred in the bar: centres %.1f units apart (bar %s, tabs %s)", dc, rs(br), rs(hr))
-            local rule = ruleIn(vb)
-            local rr = rect(rule)
-            check(rr ~= nil and hr ~= nil and br ~= nil and rr.t >= hr.b - 1 and (rr.r - rr.l) >= (br.r - br.l) - 2,
-                "TABRULE a rule under the tabs as wide as the bar (rule %s, tabs %s, bar %s)", rs(rr), rs(hr), rs(br))
             local hbar = hintBar()
             local hh, hv = hbar and prop(hbar, "HBox"), hbar and prop(hbar, "VBox")
             local fr, fh = rect(ruleIn(hv)), rect(hh)
@@ -288,28 +280,7 @@ return function(X)
                 "ROWLOOK Item Spawn Probability in the nucleus look: the panel flat (worn material %s), its title %s, its strip alpha %.2f, its value %s, its arrow %s",
                 tostring(res(bg)), face(title), alphaOf(strip), face(value), ac and string.format("%.2f,%.2f,%.2f", ac.r, ac.g, ac.b) or "?")
         end)
-        -- the band: keyboard focus on a game row's control (Start With Radios?, CheckBox_10 in Overlay_16)
-        sstep("look: focus a row", function()
-            local cb = named("CheckBox_10")
-            pcall(function() cb:SetKeyboardFocus() end)
-            return after(0.8), 3
-        end)
-        sstep("look: band check", function()
-            local cb = named("CheckBox_10")
-            local strip = named("Image_11")
-            local focused = try(function() return cb:HasKeyboardFocus() end)
-            check(focused == true and alphaOf(strip) > 0.99,
-                "ROWLOOK keyboard focus on Start With Radios?'s box: the row's band on (strip alpha %.2f, focused %s)", alphaOf(strip), tostring(focused))
-            local tw = TB.tabW and TB.tabW("world")
-            local btn = tw and prop(tw, "Btn")
-            if btn then pcall(function() btn:SetKeyboardFocus() end) end
-            return after(0.8), 3
-        end)
-        sstep("look: band off", function()
-            local strip = named("Image_11")
-            check(alphaOf(strip) < 0.01, "ROWLOOK focus moved to the tabs: the band off (strip alpha %.2f)", alphaOf(strip))
-        end)
-        -- the arrows: a real pointer over Item Spawn Probability's next arrow (the accent), then away (idle)
+        -- the arrows: a real pointer over a shown picker arrow on Supplies (the accent), then away (idle)
         req("look: hover an arrow", function()
             local _, r, which = shownArrow()
             Z.lookArrow = which
@@ -333,8 +304,32 @@ return function(X)
             local ac = pn and bgOf(part(named(pn), an))
             check(ac ~= nil and ac.g > 0.5, "ROWLOOK the pointer moved on: the arrow idle again (%s)", ac and string.format("%.2f,%.2f,%.2f", ac.r, ac.g, ac.b) or "?")
         end)
-        X.tabClick("look: to ENEMIES", "ENEMIES")
-        X.tabIs("look: ENEMIES", "ENEMIES", function()
+        -- the band: keyboard focus on a game row's control (Start With Radios?, CheckBox_10 in Overlay_16, on Crew)
+        X.tabClick("look: to crew", "crew")
+        X.tabIs("look: crew", "crew", nil)
+        X.TB.inView("Start With Radios?", function() return named("CheckBox_10") end)
+        sstep("look: focus a row", function()
+            local cb = named("CheckBox_10")
+            pcall(function() cb:SetKeyboardFocus() end)
+            return after(0.8), 3
+        end)
+        sstep("look: band check", function()
+            local cb = named("CheckBox_10")
+            local strip = named("Image_11")
+            local focused = try(function() return cb:HasKeyboardFocus() end)
+            check(focused == true and alphaOf(strip) > 0.99,
+                "ROWLOOK keyboard focus on Start With Radios?'s box: the row's band on (strip alpha %.2f, focused %s)", alphaOf(strip), tostring(focused))
+            local tw = TB.tabW("crew") -- the game's tab button (a UButton)
+            if tw then pcall(function() tw:SetKeyboardFocus() end) end
+            return after(0.8), 3
+        end)
+        sstep("look: band off", function()
+            local strip = named("Image_11")
+            check(alphaOf(strip) < 0.01, "ROWLOOK focus moved to the tabs: the band off (strip alpha %.2f)", alphaOf(strip))
+        end)
+        X.tabClick("look: to enemies", "enemies")
+        X.TB.top("look: enemies")
+        X.tabIs("look: enemies", "enemies", function()
             local rows, why, _, g = TB.grid()
             local gr, vr = rect(g), rect(X.vbOf())
             local sc = scale()
@@ -364,33 +359,30 @@ return function(X)
             check(tiles == 4 and #bad == 0,
                 "TILEFRAME the %d text tiles carry no frame (card brush %s, card size %s)%s", tiles, tostring(cardRes), rs(cr),
                 #bad > 0 and (": " .. table.concat(bad, " ")) or "")
-            L.cardImages(rows, "ENEMIES")
-            -- the last row: keyboard focus there scrolls it into view
-            local last = named("CheckBox_1")
-            if last then pcall(function() last:SetKeyboardFocus() end) end
+            L.cardImages(rows, "enemies")
+            -- the last row: keyboard focus there scrolls it into view (story 32: Enemies' last row is ours, Damage Spread)
+            local b = prop(X.sliderW("spread"), "Bar")
+            if b then pcall(function() b:SetKeyboardFocus() end) end
+            Z.lastBar = b ~= nil
         end)
         sstep("look: last row in view", function() return after(1.2), 4 end)
         sstep("look: last row check", function()
-            local row = named("Overlay_14")
+            local row = X.rowW("spread")
             local sb = named("ScrollBox_54")
             local rr, br = rect(row), rect(sb)
             local save = named("Create_1")
             local sr = save and rect(try(function() return save:GetParent() end))
             local off = sb and tonumber(try(function() return sb:GetScrollOffset() end)) or -1
-            check(rr ~= nil and br ~= nil and sr ~= nil and rr.t >= br.t - 1 and rr.b <= br.b + 1 and br.b <= sr.t + 1,
-                "FOCUSLAST keyboard focus on ENEMIES' last row scrolls it into view: row %s inside the body %s (offset %s), the body above SAVE WORLD PRESET %s",
+            check(Z.lastBar and rr ~= nil and br ~= nil and sr ~= nil and rr.t >= br.t - 1 and rr.b <= br.b + 1 and br.b <= sr.t + 1,
+                "FOCUSLAST keyboard focus on Enemies' last row (Damage Spread's slider) scrolls it into view: row %s inside the body %s (offset %s), the body above SAVE WORLD PRESET %s",
                 rs(rr), rs(br), tostring(off), rs(sr))
-            TB.fit("ENEMIES-focused")
-            -- back to the list's top (the tab bar scrolls with the rows), so the tab click below lands
+            TB.fit("enemies-focused")
             if sb then pcall(function() sb:ScrollToStart() end) end
-            local tw = TB.tabW and TB.tabW("enemies")
-            local btn = tw and prop(tw, "Btn")
-            if btn then pcall(function() btn:SetKeyboardFocus() end) end
             return after(0.8), 3
         end)
         shot("screen-grid-focus")
-        X.tabClick("look: back to WORLD", "WORLD")
-        X.tabIs("look: WORLD again", "WORLD", nil)
+        X.tabClick("look: back to supplies", "supplies")
+        X.tabIs("look: supplies again", "supplies", nil)
     end
 
     -- CWTHEME: the player's Theme setting reaches Create World at each open.
@@ -407,7 +399,7 @@ return function(X)
             end)
             click("theme START GAME " .. v, function() return prop(X.liveOf(X.MENU_SHORT), X.START) end)
             sstep("theme: open " .. v, function()
-                return function() local b = bar() return b ~= nil end, 12, "theme " .. v .. ": the tab bar attached"
+                return function() local n = 0 for _ in pairs((TB.homes())) do n = n + 1 end return bar() ~= nil and n >= 7 end, 12, "theme " .. v .. ": the game's bar and our seven rows"
             end)
             X.configure("theme " .. v)
             sstep("theme: settle " .. v, function() return after(1.5), 4 end)
@@ -418,19 +410,17 @@ return function(X)
                 local row = X.rowW("enemyDamage")
                 local hb = row and prop(row, "HBox")
                 local lbl = hb and child(hb, 0)
-                local b = bar()
-                local rule = b and ruleIn(prop(b, "VBox"))
-                local okT = face(title) == w.face and res(bg) == (not w.flat) and face(lbl) == w.face and (rule ~= nil) == w.flat
-                check(okT, "CWTHEME %s: the game row's title %s, the panel %s, this mod's row title %s, the tab rule %s (want %s, %s)",
-                    v, face(title), res(bg) and "worn" or "flat", face(lbl), rule and "drawn" or "none", w.face, w.flat and "flat" or "worn")
+                local okT = face(title) == w.face and res(bg) == (not w.flat) and face(lbl) == w.face
+                check(okT, "CWTHEME %s: the game row's title %s, the panel %s, this mod's row title %s (want %s, %s)",
+                    v, face(title), res(bg) and "worn" or "flat", face(lbl), w.face, w.flat and "flat" or "worn")
             end)
             shot("screen-theme-" .. v)
-            X.tabClick("theme: to ENEMIES " .. v, "ENEMIES")
-            X.tabIs("theme: ENEMIES " .. v, "ENEMIES", function()
+            X.tabClick("theme: to enemies " .. v, "enemies")
+            X.tabIs("theme: enemies " .. v, "enemies", function()
                 local rows = TB.grid()
                 L.cardImages(rows, v)
             end)
-            sstep("theme: ENEMIES settle " .. v, function() return after(1.0), 3 end)
+            sstep("theme: enemies settle " .. v, function() return after(1.0), 3 end)
             shot("screen-theme-enemies-" .. v)
             -- story 36: the cards keep their images through a hover and a collection (nucleus: the theme whose restyler once drew over them)
             if v == "nucleus" then L.afterGc("theme-nucleus", "nucleus") end
