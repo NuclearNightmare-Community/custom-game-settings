@@ -434,6 +434,19 @@ do -- game update V8.3.3 story 31: the game's tabs through core's worldTabs: eac
     U.select("supplies", "click")
     eq(count("^TABS select supplies how=click$"), 1, "Supplies: one select line")
     eq(R.tab, "supplies", "Supplies shown")
+    -- an open reads the tab the game opens on (worldTabs.selected); a failing or unknown read falls back to the first tab
+    U.worldSelected = "crew"
+    R:opened(screen)
+    eq(R.tab, "crew", "open on Crew: the tab read from worldTabs.selected")
+    eq(count("^TABS select crew how=open$"), 1, "open on Crew: one select line with the tab read")
+    U.fails["game.worldTabs.selected"] = true
+    R:opened(screen)
+    eq(R.tab, "expedition", "selected fails: the first tab")
+    U.fails["game.worldTabs.selected"] = nil
+    U.worldSelected = "nonsense"
+    R:opened(screen)
+    eq(R.tab, "expedition", "selected unknown: the first tab")
+    U.worldSelected = nil
     -- a failing worldTabs create: one ERROR, the hint bar still declared
     setup()
     R:declare()

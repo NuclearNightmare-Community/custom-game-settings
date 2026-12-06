@@ -16,8 +16,10 @@
 -- Story 22 (core 0.39.0: core.ui.game.grid): the enemy cards and the four enemies without a card (text tiles, no
 -- longer an Other enemies row) as 2 rows of 7 in the game's card row (rows.lua).
 -- Story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker): dots on what differs from Default
--- (knob rows, enemy cards and tiles, the popup's Damage and Insta-kill rows, "•" after ENEMIES and SURVIVAL), Y to
--- reset a row and X to reset a tab, hints per tab (rows.lua, popup.lua).
+-- (knob rows, enemy cards and tiles, the popup's Damage and Insta-kill rows), Y to reset a row, hints per tab (rows.lua,
+-- popup.lua). Game update V8.3.3 story 31 (core 0.59.1, core.ui.game.worldTabs): the rows go in the game's own tabs'
+-- groups (place.tab, no follower), with "•" after the EXPEDITION, CREW and ENEMIES labels, X to reset a tab and LB/RB (Q/E)
+-- for the tabs, all through core's worldTabs bar (rows.lua); NEED is generated into Scripts/need.lua.
 local ME, CORE = "CustomGameSettings", "Nucleus"
 local VERSION = "0.5.6"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI

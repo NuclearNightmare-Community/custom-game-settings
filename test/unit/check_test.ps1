@@ -342,6 +342,22 @@ Expect ($presets -replace 'OK KILLBOX meek ticked=true after=select \(want true\
 $presetsNs = @(Without $presets 'END result|PRESETS (save|update|delete|select)|STALE|KILLBOX') + @((DR 'NOTSHOWN save DT6-A: the game''s preset count didn''t grow'), (DR 'END result=NOTSHOWN checks=3 failures=0 notshown=1 dead=false'))
 Expect $presetsNs 'presets' 2 'presets: a handler not driven -> not shown' 'NOT SHOWN'
 
+# ---------------------------------------------------------------- game update V8.3.3 story 31: tree (menu only, VM)
+$tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
+    (DR 'SCENARIO tree'), (DR 'OK TREEROWS tab0: group 1 shown'), (DR 'OK TREEROWS tab1: group 2 shown'), (DR 'OK TREEROWS tab2: group 3 shown'), (DR 'OK TREEROWS tab3: group 4 shown'),
+    (DR 'OK TREEHOME tab0: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab1: every row of ours is in its own tab''s group'),
+    (DR 'OK TREEHOME tab2: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab3: every row of ours is in its own tab''s group'),
+    (D 'TABS select expedition how=open'), (D 'TABS select crew how=click'), (D 'TABS select enemies how=click'), (D 'TABS select supplies how=click'),
+    (DR 'OK TREECOLD Cold Exposure 50 typed on Expedition (box ''50'')'), (D 'MARKS rows=cold cards=- badges=expedition'),
+    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=- badges=-'),
+    (DR 'OK TREERESET Shift+Delete opened core''s reset confirm (true); RESET TAB: Cold Exposure box empty'),
+    (DR 'END result=PASS checks=11 failures=0 notshown=0 dead=false'))
+Expect $tree 'tree' 0 'tree: the badge, the confirm and RESET TAB on Expedition -> passes' 'All checks passed' 'vm'
+Expect (Without $tree 'MARKS rows=cold') 'tree' 1 'tree: no badge line for Cold -> fails' 'badges=expedition' 'vm'
+Expect (Without $tree 'TABS reset expedition') 'tree' 1 'tree: no RESET TAB line -> fails' 'TABS reset expedition n=1' 'vm'
+Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no badge cleared line -> fails' 'badges=-' 'vm'
+Expect (Without $tree 'OK TREERESET') 'tree' 1 'tree: the confirm not driven -> fails' 'TREERESET' 'vm'
+
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
 $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 7'), (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
     (DR 'SCENARIO screen'), (D 'PRESETS open presets=1 entries=1 changed=false'),

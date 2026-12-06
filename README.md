@@ -11,7 +11,7 @@ classified objective (below, "Tokens per Classified"); story 16 moves the per-en
 the game's own enemy cards (below, "Enemy popup"). A row left empty is Default, so a host who never
 touches the rows plays the stock game, except the soft-lock recovery (story 5, every machine with the mod, own player
 only). Scope `host-plus`: the host needs it; clients who have it get the full experience (survivable grabs, the
-soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.3 (build 26967657) with the pinned UE4SS
+soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.3.3 (build 27145386) with the pinned UE4SS
 `v3.0.1-1181-g83330635`, and needs Nucleus `^0.59.1` (game update V8.3.3 story 31: `core.ui.game.worldTabs`; story 38: the one keyboard map, core 0.54.0; story 27: bound actions on the popup, core 0.52.0; story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
 windows over a game screen and wrapped text, core stories 43 and 46-48; story 7: core's game-style rows and sliders on
 the create-world screen; story 5: `core.net`): Nucleus 0.59.1 or later (core reads the caret as a minimum).
@@ -319,16 +319,16 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
   stay. (The game's B and Escape do nothing on this screen; story 21's spike.)
 - **Log lines:** `TABS declared 4 tabs takeover=true hints=true` once, `TABS select <tab> how=click|keys` per switch,
   `TABS takeover=<bool>` if the card takeover changes at an open, `HINTS back` per BACK click.
-- **Badges and tab reset** (story 23): ENEMIES shows `•` after its name while Enemy Damage, Damage Spread or any
-  enemy's Damage or Insta-kill is custom; SURVIVAL while any of its five knobs is. MATCH and WORLD hold only the game's
-  own rows and never show it. **X** (a pad's X, or the X key) on ENEMIES or SURVIVAL opens core's confirm, "RESET EVERY
+- **Badges and tab reset** (story 23): (updated by game update V8.3.3 story 31: the game's own tabs and core's `worldTabs`) EXPEDITION, CREW and ENEMIES
+  show `•` after their name while one of their keys is custom (Enemies: Enemy Damage, Damage Spread or any enemy's Damage
+  or Insta-kill). SUPPLIES holds only the game's own rows and never shows it. **X** (a pad's X, or Shift+Delete) on EXPEDITION, CREW or ENEMIES opens core's confirm, "RESET EVERY
   <TAB> SETTING TO DEFAULT?" with the number of custom values the tab shows (its row dots and card dots); RESET TAB sets
   every value of that tab back to Default (`TABS reset <tab> n=<count>`); CANCEL, B, Escape or a click outside closes
   it with nothing changed. With nothing custom X opens nothing. The game's own values (MATCH, WORLD, Enabled,
   Difficulty) are never reset.
-- **Hints per tab** (story 23): ENEMIES and SURVIVAL show `A SELECT`, `Y RESET ROW`, `X RESET TAB`, `LB/RB TABS`;
-  MATCH and WORLD `A SELECT`, `LB/RB TABS`; `B BACK` always (`HINTS tab <tab> items=<n>` when they change). Every open
-  and every CONFIGURE (CONFIRM WORLD SETTINGS closing the panel, the hook on its handler) shows MATCH's.
+- **Hints per tab** (story 23, story 31): EXPEDITION, CREW and ENEMIES show `A SELECT`, `Y RESET ROW`, `X RESET TAB`, `LB/RB TABS`;
+  SUPPLIES the same with RESET ROW and RESET TAB greyed; `B BACK` always (`HINTS tab <tab> items=<n>` when they change). Every open
+  reads the tab the game shows (`worldTabs.selected`) and every CONFIGURE (CONFIRM WORLD SETTINGS closing the panel, the hook on its handler) shows Expedition's.
 - **The look** (UI design system story 5, Nucleus 0.41.0): this mod owns Create World's tab bar, so it names the
   screen's theme, `nucleus` (`game.tabs.create{ theme }`), the clean flat look Mod Manager has. Nucleus restyles the
   game's own screen in place from its own list of the screen's widgets (this mod names none for it): centred tabs with

@@ -2782,6 +2782,35 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
     -- Does the game's bar take the tab keys (Q / E) that core's own bar took?
     click("World tab 0 again", function() return findIn(rootOf(screen()), "NNWorldTab0") end)
+    -- Game update V8.3.3 story 31: the restored features against the real core: a custom Cold Exposure on Expedition (a real box
+    -- entry) sets the tab's badge (log: MARKS rows=cold cards=- badges=expedition), Shift+Delete opens core's reset confirm,
+    -- RESET TAB resets the tab (log: TABS reset expedition n=1, then MARKS ... badges=-).
+    local function resetConfirmW()
+        for _, s in ipairs(FindAllOf(POP.SCREEN_S) or {}) do
+            if valid(s) and try(function() return s:IsInViewport() end) and POP.ctag(s) == POP.TAG .. "#screen:#reset" then return s end
+        end
+        return nil
+    end
+    local TR = {}
+    typeInto("tree cold 50", "cold", "50")
+    sstep("sc: tree cold set", function()
+        local _, bx = sstate("cold")
+        check(bx == "50", "TREECOLD Cold Exposure 50 typed on Expedition (box '%s')", tostring(bx))
+        local bar = prop(sliderW("cold"), "Bar")
+        if bar then pcall(function() bar:SetKeyboardFocus() end) end
+        return after(0.6), 3
+    end)
+    req("tree Shift+Delete", function() return "key SHIFTDELETE" end, 1.5)
+    sstep("sc: tree confirm", function()
+        return function() TR.confirm = resetConfirmW() ~= nil return TR.confirm end, 8, "core's reset confirm over the screen"
+    end)
+    sstep("sc: tree confirm settle", function() return after(1.5), 5 end)
+    click("tree RESET TAB", function() local c = resetConfirmW() return c and findIn(c, "#reset:ok") end)
+    sstep("sc: tree tab reset", function()
+        local _, bx = sstate("cold")
+        check(TR.confirm == true and resetConfirmW() == nil and bx == "",
+            "TREERESET Shift+Delete opened core's reset confirm (%s); RESET TAB: Cold Exposure box '%s'", tostring(TR.confirm), tostring(bx))
+    end)
     req("key E", function() return "key E" end, 1.2)
     sstep("sc: snap E", function() snap("keyE") return after(0.5), 3 end)
     shot("tree-keyE")

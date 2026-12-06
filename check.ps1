@@ -543,6 +543,12 @@ $expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D
     "\[$C\] TABS select crew how=(click|keys)\s*$"
     "\[$C\] TABS select enemies how=(click|keys)\s*$"
     "\[$C\] TABS select supplies how=(click|keys)\s*$"
+    # game update V8.3.3 story 31: the badge, X and core's confirm against the real core (the driver's tree: Cold Exposure 50, Shift+Delete, RESET TAB)
+    "\[$D\] OK TREECOLD "
+    "\[$D\] OK TREERESET "
+    "#1|\[$C\] MARKS rows=cold cards=- badges=expedition\s*$"
+    "#1|\[$C\] TABS reset expedition n=1\s*$"
+    "#1|\[$C\] MARKS rows=- cards=- badges=-\s*$"
     "!\[$C\] WARN TABS "
 )
 

@@ -75,6 +75,8 @@ M.ROWS_DECLARED = #M.ORDER -- the knob rows
 -- game.worldTabs puts each element placed with place.tab into that tab's group, after the game's rows, and shows it on that
 -- tab only; nothing of the game's is moved, hidden or changed by this mod.
 M.WORLD_TABS = { "expedition", "crew", "enemies", "supplies" }
+M.TAB_INDEX = {}
+for i, t in ipairs(M.WORLD_TABS) do M.TAB_INDEX[t] = i end
 M.TAB_ID, M.HINTS_ID, M.HINT_BOX, M.FIRST = "tabs", "hints", "VerticalBox_1", "expedition"
 -- Which tab each of the seven knob rows is shown on (the research's grouping, mapped onto the game's: cold and frostbite with the
 -- Expedition's weather and clock, the tokens with the Crew's reinforcements, the damage rows with the Enemies).
@@ -460,7 +462,7 @@ function A:setHints(tab)
 end
 
 -- CONFIRM WORLD SETTINGS closed the panel (its handler ran, from the game's button or BACK): the next CONFIGURE shows
--- the first tab (the follower reads it again), so the hints are its.
+-- the first tab, so the hints are its (the next open reads the tab again).
 function A:panelClosed() self.tab = nil self:setHints(M.FIRST) end
 
 -- Every dot, card dot and badge shows the model's state (only a change is set; one MARKS line per change).
@@ -583,11 +585,16 @@ end
 function A:opened(screen)
     local diff, cm = self.o.levels(screen)
     self:follow(diff, cm)
-    -- An open shows the game's first tab: its hints now (core shows the rows by place.tab; onSelect follows the player's tabs).
-    -- Core keeps the badges across opens, so the badge cache stays.
-    self.hintsItems, self.tab = nil, M.FIRST
-    self:say("info", "TABS select %s how=open", M.FIRST)
-    self:setHints(M.FIRST)
+    -- An open shows the tab the game opens on (worldTabs.selected, M.FIRST when it can't be read): its hints now (core shows the
+    -- rows by place.tab; onSelect follows the player's tabs). Core keeps the badges across opens, so the badge cache stays.
+    local tab = M.FIRST
+    if self.tabsH then
+        local okS, cur = pcall(self.ui.game.worldTabs.selected, self.tabsH)
+        if okS and M.TAB_INDEX[cur] then tab = cur end
+    end
+    self.hintsItems, self.tab = nil, tab
+    self:say("info", "TABS select %s how=open", tab)
+    self:setHints(tab)
     self:refreshMarks()
 end
 

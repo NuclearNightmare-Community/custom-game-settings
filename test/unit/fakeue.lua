@@ -532,6 +532,12 @@ function F.ui()
                 U.worldTabsH = U.worldTabsH or { kind = "worldtabs", id = o.id }
                 return U.worldTabsH
             end,
+            -- selected(h): the tab the game shows (U.worldSelected, expedition unless a test sets it)
+            selected = function(h)
+                call("game.worldTabs.selected")
+                assert(h and h.kind == "worldtabs", "game.worldTabs.selected: a world tab bar handle")
+                return U.worldSelected or "expedition"
+            end,
             askReset = function(h)
                 call("game.worldTabs.askReset")
                 assert(h and h.kind == "worldtabs", "game.worldTabs.askReset: a world tab bar handle")
