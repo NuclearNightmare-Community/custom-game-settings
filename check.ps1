@@ -537,10 +537,12 @@ $expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[
 # Game update V8.3.3 story 7: the World Settings tabs, measured (logs only).
 $expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D\] END result=PASS", "!\[$D\] FAIL ") + @(
     0..3 | ForEach-Object { "\[$D\] OK TREEROWS tab$_`: " }
-    "\[$C\] TABS select expedition\s*$"
-    "\[$C\] TABS select crew\s*$"
-    "\[$C\] TABS select enemies\s*$"
-    "\[$C\] TABS select supplies\s*$"
+    0..3 | ForEach-Object { "\[$D\] OK TREEHOME tab$_`: " }   # game update V8.3.3 story 31: each row of ours sits in its own tab's group
+    # core's worldTabs calls onSelect for a player's click or key (how=click|keys); the open's first tab is logged how=open
+    "\[$C\] TABS select expedition how=(open|click|keys)\s*$"
+    "\[$C\] TABS select crew how=(click|keys)\s*$"
+    "\[$C\] TABS select enemies how=(click|keys)\s*$"
+    "\[$C\] TABS select supplies how=(click|keys)\s*$"
     "!\[$C\] WARN TABS "
 )
 

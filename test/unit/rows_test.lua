@@ -380,15 +380,7 @@ do -- core calls that fail: logged, never thrown
     eq(count("^ERROR ROWS opened failed: .*levels broke"), 1, "opened throws: one ERROR")
 end
 
--- V8.3.3 story 7: a screen with the game's World Settings bar: NNWorldSettingsTabs.Groups 1..4, the shown one SelfHitTestInvisible (4),
--- the others Collapsed (1).
-local function barScreen(shown)
-    local groups = {}
-    for i = 1, 4 do groups[i] = { GetVisibility = function() return i == shown and 4 or 1 end } end
-    return { NNWorldSettingsTabs = { IsValid = function() return true end, Groups = groups } }
-end
-
-do -- V8.3.3 story 7: the game's tabs: each knob row on its tab, the key hints
+do -- game update V8.3.3 story 31: the game's tabs through core's worldTabs: each knob row placed in its tab's group, the key hints
     eq(table.concat(rows.WORLD_TABS, ","), "expedition,crew,enemies,supplies", "the game's four tabs, in the bar's order")
     local per = {}
     for _, key in ipairs(rows.ORDER) do per[rows.ROW_TAB[key]] = (per[rows.ROW_TAB[key]] or "") .. key .. "," end
@@ -396,139 +388,70 @@ do -- V8.3.3 story 7: the game's tabs: each knob row on its tab, the key hints
     eq(per.crew, "revives,classifiedTokens,classifiedTokensMax,", "Crew: the three token rows")
     eq(per.enemies, "enemyDamage,spread,", "Enemies: Enemy Damage and Damage Spread")
     eq(per.supplies, nil, "Supplies: none of ours")
-    -- readTab: the first group that is not Collapsed or Hidden
-    for i, id in ipairs(rows.WORLD_TABS) do eq(rows.readTab(barScreen(i)), id, "readTab: group " .. i .. " shown is " .. id) end
-    eq(rows.readTab(barScreen(nil)), nil, "readTab: no group shown: nil")
-    eq(rows.readTab({}), nil, "readTab: no bar on the screen: nil, no throw")
-    eq(rows.readTab({ NNWorldSettingsTabs = { IsValid = function() return false end } }), nil, "readTab: an invalid bar: nil")
-    eq(rows.readTab({ NNWorldSettingsTabs = { IsValid = function() return true end, Groups = {} } }), nil, "readTab: no groups: nil")
-    -- a bar that is no property of the screen: found by name in the widget tree once, then through core's weak handle
-    do
-        local function node(name, kids, extra)
-            local w = { GetFName = function() return { ToString = function() return name end } end,
-                        GetChildrenCount = function() return #kids end, GetChildAt = function(_, i) return kids[i + 1] end,
-                        IsValid = function() return true end }
-            for k, v in pairs(extra or {}) do w[k] = v end
-            return w
-        end
-        local bs = barScreen(3)
-        local bar = node("NNWorldSettingsTabs", {}, { Groups = bs.NNWorldSettingsTabs.Groups })
-        local scr = { WidgetTree = { RootWidget = node("Root", { node("Other", {}), node("Box", { bar }) }) } }
-        local refs, derefs = 0, 0
-        local st = { ref = function(o) refs = refs + 1 return { o = o } end, deref = function(h) derefs = derefs + 1 return h.o end }
-        eq(rows.readTab(scr, st), "enemies", "readTab: the bar found by a walk of the widget tree")
-        eq(refs, 1, "readTab: the bar's weak handle taken once")
-        eq(rows.readTab({ WidgetTree = { RootWidget = node("Root", {}) } }, st), "enemies", "readTab: the next read goes through the handle")
-        eq(derefs, 1, "readTab: the handle read, no second walk")
-        local tab, why = rows.readTab({ WidgetTree = { RootWidget = node("Root", {}) } }, {})
-        eq(tab, nil, "readTab: no bar anywhere: nil")
-        eq(why, "no tab bar NNWorldSettingsTabs", "readTab: and says why")
-    end
-    -- a walk that found no bar is not repeated on every pass; a screen whose property read throws still gets the walk
-    do
-        local walks = 0
-        local function node(name, kids)
-            return { GetFName = function() walks = walks + 1 return { ToString = function() return name end } end,
-                     GetChildrenCount = function() return #kids end, GetChildAt = function(_, i) return kids[i + 1] end }
-        end
-        local scr = { WidgetTree = { RootWidget = node("Root", { node("Box", {}) }) } }
-        local st = {}
-        rows.readTab(scr, st)
-        local w1 = walks
-        ok(w1 > 0, "readTab: a miss walks the tree")
-        for _ = 1, rows.WALK_SKIP do rows.readTab(scr, st) end
-        eq(walks, w1, "readTab: no second walk within " .. rows.WALK_SKIP .. " passes of a miss")
-        rows.readTab(scr, st)
-        ok(walks > w1, "readTab: the walk is tried again after that")
-        local bar = barScreen(2).NNWorldSettingsTabs
-        local thrower = setmetatable({}, { __index = function(_, k) if k == rows.BAR then error("no such property") end end })
-        eq(rows.readTab(thrower), nil, "readTab: a property read that throws gives nil, no throw")
-    end
-    -- declareWorld: the hint bar at the end of VerticalBox_1, no game tab bar of core's
+    -- the follower and the tree walk are gone
+    eq(rows.readTab, nil, "no readTab: no walk for the game's bar")
+    eq(rows.WALK_SKIP, nil, "no WALK_SKIP")
+    eq(rows.FOLLOW_MS, nil, "no follower interval")
+    eq(R.followTab, nil, "no followTab")
+    eq(R.startFollow, nil, "no startFollow")
+    eq(R.showTab, nil, "no showTab (core shows a row on its tab)")
+    -- every row is placed in its game tab's group (place.tab), at the end of VerticalBox_202
     setup()
     R:declare()
+    for _, key in ipairs(rows.ORDER) do
+        local pl = U.rows["r-" .. key].place
+        ok(pl.host == "createServer" and pl.container == "VerticalBox_202" and pl.at == "end" and pl.tab == rows.ROW_TAB[key],
+            key .. ": placed { host, container VerticalBox_202, at end, tab = " .. rows.ROW_TAB[key] .. " }")
+    end
+    ok(U.worldTabs == nil, "declare creates no tab bar (declareWorld does)")
+    -- declareWorld: one worldTabs bar and the hint bar at the end of VerticalBox_1, no core game.tabs bar
     ok(R:declareWorld(), "declareWorld: true")
     eq(U.gameTabs, nil, "no core game tab bar is created (the game's own bar is used)")
+    ok(U.worldTabs and U.worldTabs.id == "tabs" and type(U.worldTabs.onSelect) == "function" and type(U.worldTabs.onReset) == "function",
+        "game.worldTabs.create{ id = 'tabs', onSelect, onReset }")
+    eq(U.worldTabsCreates, 1, "one worldTabs create")
     ok(U.rows["r-enemyDamage"].opts.labelAlign == "left" and U.rows["r-cold"].opts.labelAlign == "left", "story 19: the knob rows' labels are left-aligned")
     local hb = U.hintBar
     eq(hb and hb.place.container, "VerticalBox_1", "hints: in VerticalBox_1")
     eq(hb and hb.place.at, "end", "hints: at its end")
     eq(hb and (hb.items[1].key .. " " .. hb.items[1].label), "a SELECT", "hints: A SELECT (B BACK is core's)")
-    eq(#(hb and hb.items or {}), 1, "hints: only A SELECT before a tab is known")
+    eq(#(hb and hb.items or {}), 2, "hints: A SELECT and LB/RB TABS before a tab is known")
     eq(count("^TABS declared 4 game tabs hints=true$"), 1, "one TABS declared line")
     ok(R:declareWorld(), "declareWorld again: once per Lua state")
     eq(count("^TABS declared "), 1, "declareWorld again: no second line")
-    -- an open shows the first tab's rows; the follower shows the game's selected tab
-    local function vis() local t = {} for _, k in ipairs(rows.ORDER) do t[#t + 1] = U.rows["r-" .. k].visible and "1" or "0" end return table.concat(t) end
-    local cur = barScreen(1)
-    R.o.screen = function() return cur end
-    R:opened(cur)
-    eq(vis(), "0000011", "open: only Expedition's rows (Cold, Frostbite) shown")
-    eq(count("^TABS select "), 0, "open: no select line before the follower runs")
-    ok(R:followTab(), "followTab: true while the screen is open")
-    eq(count("^TABS select expedition$"), 1, "follower: one select line for the first tab")
-    ok(R:followTab(), "followTab again")
-    eq(count("^TABS select "), 1, "follower: no line while the tab stays")
-    cur = barScreen(2)
-    R:followTab()
-    eq(vis(), "0011100", "Crew selected: the three token rows")
-    cur = barScreen(3)
-    R:followTab()
-    eq(vis(), "1100000", "Enemies selected: Enemy Damage and Damage Spread")
-    cur = barScreen(4)
-    R:followTab()
-    eq(vis(), "0000000", "Supplies selected: none of ours")
-    eq(count("^TABS select supplies$"), 1, "Supplies: one select line")
-    cur = barScreen(nil)
-    local n0 = count("^TABS select ")
-    R:followTab()
-    eq(count("^TABS select "), n0, "no group shown: nothing changes")
-    -- a failing row.setVisible: one WARN, no throw
-    U.fails["row.setVisible"] = true
-    cur = barScreen(1)
-    ok(pcall(R.followTab, R), "a failing row.setVisible does not escape")
-    ok(count("^WARN TABS %w+ could not be ") >= 1, "a failing row.setVisible: a WARN per row")
-    U.fails["row.setVisible"] = nil
-    -- the screen is gone: the follower ends
-    R.o.screen = function() return nil end
-    eq(R:followTab(), false, "no screen: the follower ends")
-    -- startFollow: one loop at a time, ended when the screen is gone
-    R.following = false
-    R.o.screen = function() return barScreen(1) end
-    R:startFollow()
-    ok(R.following and type(R.tickFn) == "function", "startFollow: running")
-    eq(R.tickFn(), false, "the loop callback continues while the screen is open")
-    R.o.screen = function() return nil end
-    eq(R.tickFn(), true, "the loop callback ends when the screen is gone")
-    ok(not R.following, "the follower is stopped")
-    -- an open reads the game's tab at once (the screen may not open on the first); a failed setVisible is tried again next pass
-    do
-        setup()
-        R:declare()
-        R:declareWorld()
-        local function vis2() local t = {} for _, k in ipairs(rows.ORDER) do t[#t + 1] = U.rows["r-" .. k].visible and "1" or "0" end return table.concat(t) end
-        local s2 = barScreen(2)
-        R.o.screen = function() return s2 end
-        U.fails["row.setVisible"] = true
-        R:opened(s2)
-        U.fails["row.setVisible"] = nil
-        R:followTab()
-        eq(vis2(), "0011100", "open on Crew: its rows after a failed first attempt and one follower pass")
-        R2 = nil
-    end
-    -- startFollow without the game's loop function: one WARN, not running
-    do
-        setup()
-        local keepLoop = LoopInGameThreadWithDelay
-        LoopInGameThreadWithDelay = nil
-        R:declare()
-        R:declareWorld()
-        R:startFollow()
-        ok(not R.following, "startFollow without LoopInGameThreadWithDelay: not running")
-        eq(count("^WARN TABS the follower could not start: no LoopInGameThreadWithDelay$"), 1, "startFollow without the loop function: one WARN")
-        LoopInGameThreadWithDelay = keepLoop
-    end
+    eq(U.worldTabsCreates, 1, "declareWorld again: no second create")
+    -- an open shows the first tab's hints; onSelect follows the player's tabs and never polls
+    local screen = F.tree({ "Overlay_28" })
+    R:opened(screen)
+    eq(count("^TABS select expedition how=open$"), 1, "open: one select line for the first tab")
+    eq(R.tab, "expedition", "open: the first tab")
+    U.select("crew", "click")
+    eq(count("^TABS select crew how=click$"), 1, "a click on Crew: one select line")
+    U.select("enemies", "keys")
+    eq(count("^TABS select enemies how=keys$"), 1, "Q/E or LB/RB to Enemies: one select line")
+    U.select("enemies", "keys")
+    eq(count("^TABS select enemies"), 1, "the same tab again: no second line")
+    U.select("supplies", "click")
+    eq(count("^TABS select supplies how=click$"), 1, "Supplies: one select line")
+    eq(R.tab, "supplies", "Supplies shown")
+    -- a failing worldTabs create: one ERROR, the hint bar still declared
+    setup()
+    R:declare()
+    U.fails["game.worldTabs.create"] = true
+    ok(R:declareWorld(), "a failing worldTabs create: the hint bar is still declared")
+    eq(count("^ERROR TABS could not be declared: "), 1, "a failing worldTabs create: one ERROR")
+    ok(R.tabsH == nil, "a failing worldTabs create: no handle")
+    ok(pcall(R.refreshMarks, R), "no handle: refreshMarks does not raise")
+    -- a core without game.worldTabs: one ERROR
+    setup()
+    R:declare()
+    U.game.worldTabs = nil
+    ok(R:declareWorld(), "no game.worldTabs: the hint bar is still declared")
+    eq(count("^ERROR TABS could not be declared: this core has no game.worldTabs$"), 1, "no game.worldTabs: one ERROR naming it")
     -- BACK runs CONFIRM's handler on the live screen
+    setup()
+    R:declare()
+    R:declareWorld()
     local ran = 0
     R.o.screen = function() return { [rows.BACK_FN] = function() ran = ran + 1 end } end
     U.hintBar.back()
@@ -550,6 +473,7 @@ do -- V8.3.3 story 7: the game's tabs: each knob row on its tab, the key hints
     eq(R:declareWorld(), false, "a failing create: false")
     eq(count("^ERROR HINTS could not be declared: "), 1, "a failing create: one ERROR")
 end
+
 
 do -- story 22: the grid over ENEMYSLOTBOX (2 rows), declared once after the tabs; a core without it, a failing create
     setup()
@@ -599,13 +523,17 @@ do -- story 23: the pure parts: the keys per game tab, the grid's position map, 
     eq(rows.GRID_KEYS[11], "leech", "GRID_KEYS: the Leech tile is position 11")
     local function keys(items) local t = {} for _, it in ipairs(items) do t[#t + 1] = it.key .. " " .. it.label end return table.concat(t, ", ") end
     for _, tab in ipairs({ "expedition", "crew", "enemies", "supplies" }) do
-        eq(keys(rows.hintsFor(tab)), "a SELECT, y RESET ROW", "hints: " .. tab .. ": the same bar")
+        eq(keys(rows.hintsFor(tab)), "a SELECT, y RESET ROW, x RESET TAB, lbrb TABS", "hints: " .. tab .. ": the same bar")
     end
     local function off(items) local t = {} for _, it in ipairs(items) do t[#t + 1] = it.key .. "=" .. tostring(it.disabled == true) end return table.concat(t, ",") end
-    eq(off(rows.hintsFor("enemies")), "a=false,y=false", "story 19 hints: Enemies enabled")
-    eq(off(rows.hintsFor("expedition")), "a=false,y=false", "story 19 hints: Expedition enabled")
-    eq(off(rows.hintsFor("crew")), "a=false,y=false", "story 19 hints: Crew enabled")
-    eq(off(rows.hintsFor("supplies")), "a=false,y=true", "story 19 hints: Supplies has RESET ROW disabled")
+    eq(off(rows.hintsFor("enemies")), "a=false,y=false,x=false,lbrb=false", "story 19 hints: Enemies enabled")
+    eq(off(rows.hintsFor("expedition")), "a=false,y=false,x=false,lbrb=false", "story 19 hints: Expedition enabled")
+    eq(off(rows.hintsFor("crew")), "a=false,y=false,x=false,lbrb=false", "story 19 hints: Crew enabled")
+    eq(off(rows.hintsFor("supplies")), "a=false,y=true,x=true,lbrb=false", "story 19 hints: Supplies has RESET ROW and RESET TAB disabled")
+    -- story 31: the badge shows on a tab while a key on it is custom
+    ok(rows.tabCustom({ cold = 0 }, "expedition") and not rows.tabCustom({}, "expedition") and rows.tabCustom({ ["kill.meek"] = 1 }, "enemies")
+        and not rows.tabCustom({ cold = 0 }, "crew") and not rows.tabCustom({ cold = 0 }, "supplies"), "tabCustom: a tab's own keys only; Supplies never")
+    eq(table.concat(rows.BADGE_TABS, ","), "expedition,crew,enemies", "BADGE_TABS: the tabs that have keys")
     ok(rows.isCustom({ cold = 0 }, "cold") and not rows.isCustom({}, "cold") and rows.isCustom({ ["kill.meek"] = 1 }, "kill.meek")
         and not rows.isCustom({ ["kill.meek"] = 0 }, "kill.meek"), "isCustom: a set number (0 too), a ticked box; not Default, not 0 on a box")
 end
@@ -630,7 +558,9 @@ do -- story 23: dots, reset (rows), hints per game tab, on the fake core
     -- Row dot
     U.input("s-enemyDamage", 40)
     ok(dot("enemyDamage"), "MARKROW: Enemy Damage 40: its dot")
-    eq(last("^MARKS"), "MARKS rows=enemyDamage cards=-", "MARKS: one line naming the state")
+    eq(last("^MARKS"), "MARKS rows=enemyDamage cards=- badges=enemies", "MARKS: one line naming the state")
+    eq(U.badges.enemies, "\u{2022}", "MARKBADGE: Enemy Damage 40: the dot after ENEMIES (core's worldTabs.setBadge)")
+    ok(U.badges.expedition == nil and U.badges.crew == nil and U.badges.supplies == nil, "MARKBADGE: no other tab has one")
     -- Dot click
     ok(U.reset("r-enemyDamage", "click"), "a click on the shown dot reaches onReset")
     eq(P.rows.enemyDamage, nil, "MARKCLICK: enemyDamage back to Default (nil)")
@@ -657,13 +587,13 @@ do -- story 23: dots, reset (rows), hints per game tab, on the fake core
     -- hints per game tab: an open shows the first tab's, a switch shows the tab's, the panel closing the first's again
     local function n() return U.hintItems and #U.hintItems or -1 end
     local function shape(items) local t = {} for _, x in ipairs(items) do t[#t + 1] = x.key .. ":" .. tostring(x.kb) .. ":" .. tostring(x.disabled == true) .. ":" .. tostring(x.onClick ~= nil) end return table.concat(t, ",") end
-    R:showTab("enemies")
-    eq(n(), 2, "HINTTAB: Enemies shows 2 items")
-    eq(shape(U.hintItems), "a:nil:false:false,y:del:false:true", "HINTCLICK Enemies: the Del chip, RESET ROW clickable")
-    R:showTab("supplies")
-    eq(shape(U.hintItems), "a:nil:false:false,y:del:true:false", "HINTCLICK Supplies: RESET ROW greyed, still there, no action")
-    ok(not U.hintClick(U.hintItems, "y"), "HINTCLICK Supplies: a click on a greyed item runs nothing")
-    R:showTab("enemies")
+    U.select("enemies", "click")
+    eq(n(), 4, "HINTTAB: Enemies shows 4 items")
+    eq(shape(U.hintItems), "a:nil:false:false,y:del:false:true,x:shiftdel:false:true,lbrb:nil:false:false", "HINTCLICK Enemies: the Del and Shift+Del chips, RESET ROW and RESET TAB clickable, LB/RB TABS")
+    U.select("supplies", "click")
+    eq(shape(U.hintItems), "a:nil:false:false,y:del:true:false,x:shiftdel:true:false,lbrb:nil:false:false", "HINTCLICK Supplies: RESET ROW and RESET TAB greyed, still there, no action")
+    ok(not U.hintClick(U.hintItems, "y") and not U.hintClick(U.hintItems, "x"), "HINTCLICK Supplies: a click on a greyed item runs nothing")
+    U.select("enemies", "click")
     -- a click on RESET ROW resets the row that last held focus, on the next tick
     P.rows.enemyDamage = 150
     R:refreshMarks()
@@ -681,17 +611,17 @@ do -- story 23: dots, reset (rows), hints per game tab, on the fake core
     ok(count("^WARN HINTS a click on RESET ROW failed: ") == 1, "HINTCLICK: one WARN")
     U.row.resetFocused = keep
     local sets = #U.hintSets.hints
-    R:showTab("enemies")
+    U.select("enemies", "click")
     eq(#U.hintSets.hints, sets, "the same tab again sets nothing")
     -- CONFIRM WORLD SETTINGS' handler (the game's button or BACK) fires presets' confirm hook: onPanelClosed
     local closed = 0
     P.o.onPanelClosed = function() closed = closed + 1 R:panelClosed() end
-    R:showTab("crew")
+    U.select("crew", "click")
     ok(presets.PATHS.confirm:find("Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent", 1, true)
         and presets.PATHS.confirm:sub(-#rows.BACK_FN) == rows.BACK_FN, "presets' confirm hook is CONFIRM WORLD SETTINGS' handler (BACK's)")
     eq(W.count(presets.PATHS.confirm), 1, "the confirm hook registered once")
     W.fire(presets.PATHS.confirm, W.p({}))
-    ok(closed == 1 and n() == 2 and R.tab == nil, "the panel closed: onPanelClosed ran, the tab read again for the next CONFIGURE")
+    ok(closed == 1 and n() == 4 and R.tab == nil, "the panel closed: onPanelClosed ran, the tab read again for the next CONFIGURE")
     -- Preset: a select brings Cold 50 (presets' onRows -> sync)
     P.rows = { cold = 50 }
     R:sync(2, 2)
@@ -701,6 +631,44 @@ do -- story 23: dots, reset (rows), hints per game tab, on the fake core
     U.input("s-spread", 5)
     eq(count("^WARN MARKS spread's dot could not be set: "), 1, "a failing setMarker: one WARN")
     U.fails["row.setMarker"] = nil
+end
+
+do -- game update V8.3.3 story 31: RESET TAB (askReset, onReset), the tab badge, the tab keys on the fake worldTabs
+    setup()
+    R.o.onModel = function() end
+    R:declare()
+    R:declareWorld()
+    R:declareGrid()
+    U.open(F.tree({ "Overlay_28" }))
+    -- X on the tab (the hint's click): core's confirm for the shown tab, on the next tick
+    U.select("enemies", "keys")
+    local asks = #U.askResetCalls
+    ok(U.hintClick(U.hintItems, "x"), "TABRESET: a click on RESET TAB runs its action")
+    eq(#U.askResetCalls, asks, "TABRESET: nothing runs before the next tick")
+    W.runLater()
+    eq(#U.askResetCalls, asks + 1, "TABRESET: core.ui.game.worldTabs.askReset ran on the next tick")
+    eq(U.askResetCalls[#U.askResetCalls].kind, "worldtabs", "TABRESET: asked on the worldTabs handle")
+    -- custom values on Enemies and Crew: both tabs carry the badge, Expedition and Supplies not
+    P.rows = { enemyDamage = 40, spread = 5, ["dmg.meek"] = 150, ["kill.stalker"] = 1, revives = 3 }
+    R:refreshMarks()
+    ok(U.badges.enemies == "\u{2022}" and U.badges.crew == "\u{2022}" and U.badges.expedition == nil, "MARKBADGE: ENEMIES and CREW carry the dot, EXPEDITION not")
+    -- core's confirm accepted: RESET TAB on Enemies resets exactly that tab's keys
+    U.worldReset("enemies")
+    eq(count("^TABS reset enemies n=4$"), 1, "TABRESET: one line naming the four custom keys on Enemies")
+    ok(P.rows.enemyDamage == nil and P.rows.spread == nil and P.rows["dmg.meek"] == nil and P.rows["kill.stalker"] == nil, "TABRESET: Enemies' keys back to Default")
+    eq(P.rows.revives, 3, "TABRESET: Crew's key untouched")
+    ok(U.badges.enemies == nil and U.badges.crew == "\u{2022}", "MARKBADGE: ENEMIES' dot gone, CREW's stays")
+    eq(sl("enemyDamage").value, nil, "TABRESET: the slider shows Default")
+    -- Supplies and a tab with nothing custom: nothing to reset
+    U.worldReset("supplies")
+    eq(count("^TABS reset supplies n=0 %(no keys%)$"), 1, "TABRESET0: Supplies has no keys of ours")
+    U.worldReset("expedition")
+    eq(count("^TABS reset expedition n=0$"), 1, "TABRESET0: nothing custom on Expedition, n=0")
+    -- a failing setBadge: one WARN, no throw
+    U.fails["game.worldTabs.setBadge"] = true
+    ok(pcall(function() U.input("s-cold", 50) end), "a failing setBadge does not escape")
+    eq(count("^WARN MARKS the expedition badge could not be set: "), 1, "a failing setBadge: one WARN")
+    U.fails["game.worldTabs.setBadge"] = nil
 end
 
 H.done()

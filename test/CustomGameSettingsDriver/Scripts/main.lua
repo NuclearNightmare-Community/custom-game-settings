@@ -2055,6 +2055,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         for _, box in ipairs({ vbOf() or false, TB.stash and TB.stash() or false }) do
             if box then for _, e in ipairs(listOf(box)) do if e.name == "r-" .. key then return e.w end end end
         end
+        -- Game update V8.3.3 story 31: core's worldTabs puts each row into its game tab's group (the bar's Groups[i])
+        for _, g in pairs(TB.groups()) do
+            for _, e in ipairs(listOf(g)) do if e.name == "r-" .. key then return e.w end end
+        end
         return nil
     end
     -- Our slider widget inside a row (tagged s-<key>), searched in the row's own widget tree. Story 16: a per-enemy
@@ -2182,7 +2186,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end
         return table.concat(t, ",")
     end
-    local function ours(vb) local k = 0 for _, e in ipairs(listOf(vb)) do if e.ours and e.name:sub(1, 2) == "r-" then k = k + 1 end end return k end
+    -- Story 31: the rows of ours are in the game tabs' groups (TB.homes), not in VerticalBox_202 itself.
+    local function ours(vb) local k = 0 for _ in pairs((TB.homes())) do k = k + 1 end return k end
 
     -- ---------------------------------------------------------------- story 21: the tabs
     -- The bar first in VerticalBox_202 (tag "tabs"), then the selected tab's rows; the others in core's stash (a
@@ -2194,6 +2199,32 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 WORLD = "Overlay_31,Overlay_36,Overlay_35,Overlay_34,Overlay_16,Overlay_24,Overlay_20" }
     TB.HIDDEN = { "Overlay_22", "Overlay_17" }
     TB.seen = {}
+    -- Game update V8.3.3 story 31: the game's bar's four groups (index -> widget; new widgets at every open) and where each of our
+    -- rows is: key -> group index, and group index -> our row ids in the group's order.
+    function TB.groups()
+        local out = {}
+        for _, bar in ipairs(FindAllOf("NNWorldSettingsBar") or {}) do
+            if notDefault(bar) then
+                for gi = 1, 4 do
+                    local g = try(function() return bar.Groups[gi] end)
+                    if valid(g) then out[gi] = g end
+                end
+                return out
+            end
+        end
+        return out
+    end
+    function TB.homes()
+        local homes, per = {}, { {}, {}, {}, {} }
+        for gi, g in pairs(TB.groups()) do
+            for _, e in ipairs(listOf(g)) do
+                if e.ours and e.name:sub(1, 2) == "r-" then homes[e.name:sub(3)] = gi per[gi][#per[gi] + 1] = e.name end
+            end
+        end
+        return homes, per
+    end
+    -- Whether widget w is drawn (not Collapsed or Hidden).
+    function TB.drawn(w) local v = w and try(function() return w:GetVisibility() end) return v ~= nil and v ~= 1 and v ~= 2 end
     function TB.stash()
         local s = screen()
         local root = s and rootOf(s)
@@ -2541,20 +2572,27 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             Z.opened = Z.opened + 1 -- the opens done (story 40: GRIDREOPEN counts them)
             local vb = vbOf()
             if not check(vb ~= nil, "SCLIST open %d: %s found", n, VB) then Z.allOk = false return end
-            -- V8.3.3 story 7: the box holds the game's four groups (VerticalBoxes whose names change at every open) and then the
-            -- seven rows of ours, each once; the groups hold the game's rows (28 Overlay rows and the Forms heading and grid); the
-            -- game's bar is once on the screen; only the first tab's rows of ours (Cold, Frostbite) are shown.
+            -- Game update V8.3.3 story 31: the box holds the game's four groups (VerticalBoxes whose names change at every open) and
+            -- nothing of ours; each of our seven rows is once in its game tab's group, after that group's game rows; the groups hold
+            -- the game's rows (28 Overlay rows and the Forms heading and grid); the game's bar is once on the screen; only the first
+            -- tab's rows of ours (Cold, Frostbite) are shown.
             local l = listOf(vb)
             local got = names(l)
-            local groups, ourNames, seen = 0, {}, {}
-            local gameKids = {}
+            local groups, direct = 0, 0
             for _, e in ipairs(l) do
-                if e.ours then
-                    seen[e.name] = (seen[e.name] or 0) + 1
-                    ourNames[#ourNames + 1] = e.name
-                elseif e.w and classOf(e.w) == "VerticalBox" and nameOf(e.w):find("^VerticalBox_%d+$") then
-                    groups = groups + 1
-                    for i = 0, nchild(e.w) - 1 do local c = child(e.w, i) if c then gameKids[#gameKids + 1] = nameOf(c) end end
+                if e.ours then direct = direct + 1
+                elseif e.w and classOf(e.w) == "VerticalBox" and nameOf(e.w):find("^VerticalBox_%d+$") then groups = groups + 1 end
+            end
+            local homes, per = TB.homes()
+            local gameKids, tailOk = {}, true
+            for _, g in pairs(TB.groups()) do
+                local seenOurs = false
+                for _, e in ipairs(listOf(g)) do
+                    if e.ours then seenOurs = true
+                    else
+                        gameKids[#gameKids + 1] = e.name
+                        if seenOurs then tailOk = false end -- a game row after one of ours: ours are not at the end
+                    end
                 end
             end
             table.sort(gameKids)
@@ -2564,23 +2602,28 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 "Overlay_738", "Overlay_9" }
             table.sort(wantKids)
             local one = true
-            for _, k in ipairs(KNOBS) do if seen["r-" .. k] ~= 1 then one = false end end
-            local wantOurs = {}
-            for _, k in ipairs(KNOBS) do wantOurs[#wantOurs + 1] = "r-" .. k end
+            local wantPer = { "r-cold,r-frostbite", "r-revives,r-classifiedTokens,r-classifiedTokensMax", "r-enemyDamage,r-spread", "" }
+            local perStr = {}
+            for gi = 1, 4 do perStr[gi] = table.concat(per[gi], ",") end
+            for _, k in ipairs(KNOBS) do
+                local cnt = 0
+                for gi = 1, 4 do for _, id in ipairs(per[gi]) do if id == "r-" .. k then cnt = cnt + 1 end end end
+                if cnt ~= 1 then one = false end
+            end
             local bar = findIn(rootOf(screen()), "NNWorldSettingsTabs")
             if bar == nil then one = false end
-            local okOrder = groups == 4 and #l >= 11 and table.concat(ourNames, ",") == table.concat(wantOurs, ",")
-                and names({ table.unpack(l, #l - 6) }) == table.concat(wantOurs, ",")
+            local okOrder = groups == 4 and direct == 0 and tailOk and table.concat(perStr, "|") == table.concat(wantPer, "|")
             local stock = table.concat(gameKids, ",") == table.concat(wantKids, ",")
-            check(okOrder, "SCTABS open %d: the box holds the game's four groups and then the seven rows in order%s", n, okOrder and "" or (": got " .. got))
+            check(okOrder, "SCTABS open %d: the box holds the game's four groups, and the seven rows of ours are in their tab's group after its game rows%s", n, okOrder and "" or (": got " .. got .. " [" .. table.concat(perStr, "|") .. "] direct=" .. direct .. " tail=" .. tostring(tailOk)))
             check(stock, "SCSTOCK open %d: the groups hold the game's %d rows and Forms widgets once each (got %s)", n, #wantKids, table.concat(gameKids, ","))
             check(one, "SCONE open %d: one widget per row and the game's one tab bar (%d ids)", n, NROWS)
             local shownBad = {}
             for _, k in ipairs(KNOBS) do
                 local rw = rowW(k)
-                local v = rw and try(function() return rw:GetVisibility() end)
+                local gi = homes[k]
+                local g = gi and TB.groups()[gi]
+                local have = (rw == nil or g == nil) and "none" or ((TB.drawn(rw) and TB.drawn(g)) and "shown" or "collapsed")
                 local want = (k == "cold" or k == "frostbite") and "shown" or "collapsed"
-                local have = (v == nil) and "none" or ((v == 1 or v == 2) and "collapsed" or "shown")
                 if have ~= want then shownBad[#shownBad + 1] = k .. "=" .. have end
             end
             local okShown = #shownBad == 0
@@ -2704,13 +2747,18 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             ours[#ours + 1] = k .. "=" .. tostring(v)
         end
         say("SNAP %s rows %s", label, table.concat(ours, ","))
-        local shownRows = {}
+        -- Game update V8.3.3 story 31: a row of ours is shown when it is drawn and its game tab's group is (core's worldTabs places it
+        -- in that group); its home group is read from the group that holds it.
+        local shownRows, homeBad = {}, {}
+        local homes = TB.homes()
+        local grp = TB.groups()
+        local HOME = { cold = 1, frostbite = 1, revives = 2, classifiedTokens = 2, classifiedTokensMax = 2, enemyDamage = 3, spread = 3 }
         for _, k in ipairs(KNOBS) do
             local rw = rowW(k)
-            local v = rw and try(function() return rw:GetVisibility() end)
-            if v ~= nil and v ~= 1 and v ~= 2 then shownRows[#shownRows + 1] = k end
+            if rw ~= nil and TB.drawn(rw) and homes[k] ~= nil and TB.drawn(grp[homes[k]]) then shownRows[#shownRows + 1] = k end
+            if homes[k] ~= HOME[k] then homeBad[#homeBad + 1] = k .. "=" .. tostring(homes[k]) end
         end
-        Z.treeGroup, Z.treeRows = shownGroup, table.concat(shownRows, ",")
+        Z.treeGroup, Z.treeRows, Z.treeHome = shownGroup, table.concat(shownRows, ","), table.concat(homeBad, ",")
         local o = findIn(root, "Overlay_738")
         if o then say("SNAP %s Overlay_738 vis=%s", label, vis(o)) end
         local sb = findIn(root, "ScrollBox_54")
@@ -2720,12 +2768,13 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     end
     sstep("sc: snap start", function() snap("start") return after(0.5), 3 end)
     shot("tree-start")
-    -- Each game tab shows its group and exactly its rows of ours (the follower's 100 ms poll has had the 1.2 s of the click's settle).
+    -- Each game tab shows its group and exactly its rows of ours (core's worldTabs shows them with the group: no poll of ours).
     local TREE_WANT = { [0] = "cold,frostbite", [1] = "revives,classifiedTokens,classifiedTokensMax", [2] = "enemyDamage,spread", [3] = "" }
     for k = 0, 3 do
         click("World tab " .. k, function() return findIn(rootOf(screen()), "NNWorldTab" .. k) end)
         sstep("sc: snap " .. k, function()
             snap("tab" .. k)
+            check(Z.treeHome == "", "TREEHOME tab%d: every row of ours is in its own tab's group (misplaced: [%s])", k, tostring(Z.treeHome))
             check(Z.treeGroup == k + 1 and Z.treeRows == TREE_WANT[k], "TREEROWS tab%d: group %s shown, rows of ours shown [%s] (want group %d, [%s])", k, tostring(Z.treeGroup), tostring(Z.treeRows), k + 1, TREE_WANT[k])
             return after(0.5), 3
         end)

@@ -18,7 +18,7 @@
 -- Story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker): dots on what differs from Default
 -- (knob rows, enemy cards and tiles, the popup's Damage and Insta-kill rows, "•" after ENEMIES and SURVIVAL), Y to
 -- reset a row and X to reset a tab, hints per tab (rows.lua, popup.lua).
-local ME, CORE, NEED = "CustomGameSettings", "Nucleus", "0.56.0"
+local ME, CORE = "CustomGameSettings", "Nucleus"
 local VERSION = "0.5.6"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI
 local UI_CORE = "0.4.0" -- the first core with the UI (the dev core mode's WARN names it)
@@ -29,6 +29,13 @@ local scriptDir = source:match("^(.*)[/\\]") or "."
 -- ---------------------------------------------------------------- the dependent bootstrap (core's api-contract.md)
 local mods = source:match("^(.*)[/\\][^/\\]+[/\\][Ss]cripts[/\\]") or "."
 package.path = scriptDir .. "/?.lua;" .. package.path .. ";" .. mods .. "/" .. CORE .. "/Scripts/?.lua"
+-- Core's minimum is mod.json's dependsOn, generated into Scripts/need.lua by tools/release/need.ps1 (never edited); the operator
+-- is dropped: a bare X.Y.Z.
+local okNeed, needFile = pcall(require, "need")
+if not okNeed or type(needFile) ~= "table" or type(needFile.need) ~= "string" then
+    print(("[%s] ERROR Scripts/need.lua is missing or unreadable (%s). %s will not run.\n"):format(ME, tostring(needFile), ME)) return
+end
+local NEED = (needFile.need:gsub("^[%^>=]+", ""))
 local ok, client = pcall(require, CORE:lower() .. ".client")
 if not ok then print(("[%s] %s is not installed. %s will not run.\n"):format(ME, CORE, ME)) return end
 
@@ -167,7 +174,6 @@ local function start(core)
                           onClosed = function() if Cd then Cd:closed() end end,
                           -- story 23: a reset changed the model: the cards' tooltips (the tiles' are rows.lua's own)
                           onModel = function() if Cd then guarded("CARDS tooltips", Cd.refreshTips, Cd) end end,
-                          ref = handles and core.ref or nil, deref = handles and core.deref or nil,
                           screen = function() return Cd and Cd:screen() or nil end }
             Pop = popup.new{ ui = ui, cards = Cd, rowsA = R, model = P, say = say, warnOnce = warnOnce, onChanged = changed,
                              ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil,

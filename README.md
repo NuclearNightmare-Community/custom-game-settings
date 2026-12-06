@@ -12,9 +12,9 @@ the game's own enemy cards (below, "Enemy popup"). A row left empty is Default, 
 touches the rows plays the stock game, except the soft-lock recovery (story 5, every machine with the mod, own player
 only). Scope `host-plus`: the host needs it; clients who have it get the full experience (survivable grabs, the
 soft-lock recovery), and unmodded clients can still join and play with less. Targets V8.3 (build 26967657) with the pinned UE4SS
-`v3.0.1-1181-g83330635`, and needs Nucleus `^0.56.0` (story 38: the one keyboard map, core 0.54.0; story 27: bound actions on the popup, core 0.52.0; story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
+`v3.0.1-1181-g83330635`, and needs Nucleus `^0.59.1` (game update V8.3.3 story 31: `core.ui.game.worldTabs`; story 38: the one keyboard map, core 0.54.0; story 27: bound actions on the popup, core 0.52.0; story 21: the tabs over the game's rows, a hint bar in a game container and the enemy tooltip without STATUS; story 16: core's function interception and enemy tooltip,
 windows over a game screen and wrapped text, core stories 43 and 46-48; story 7: core's game-style rows and sliders on
-the create-world screen; story 5: `core.net`): Nucleus 0.56.0 or later (core reads the caret as a minimum).
+the create-world screen; story 5: `core.net`): Nucleus 0.59.1 or later (core reads the caret as a minimum).
 
 ## Install
 
@@ -23,7 +23,7 @@ the create-world screen; story 5: `core.net`): Nucleus 0.56.0 or later (core rea
 ```
 
 `deploy.ps1` refuses (exit 1, one line naming the cause) when Nucleus is missing, disabled in `mods.txt`, isn't
-Nucleus (wrong `id`), or its version doesn't satisfy `dependsOn` (`^0.56.0`). Otherwise it installs
+Nucleus (wrong `id`), or its version doesn't satisfy `dependsOn` (`^0.59.1`). Otherwise it installs
 `Mods/CustomGameSettings/{mod.json, Scripts/main.lua, world.lua, knobs.lua, damage.lua, hits.lua, env.lua, tokens.lua, net.lua, presets.lua, sidecar.lua, rows.lua}` and
 puts `CustomGameSettings : 1`
 right below Nucleus's line in `mods.txt`, above `Keybinds : 1`. `-Force` installs anyway with a warning (the failure scenarios); `-Remove`
@@ -551,11 +551,13 @@ The `tabspike` scenario (VM only) is story 21's spike, run against the shipped t
 
 V8.3.3's World Settings has four tabs of its own (Expedition, Crew, Enemies, Supplies: `UNNWorldSettingsBar`
 `NNWorldSettingsTabs`, outside the scrolling `ScrollBox_54`; its `Groups` are four `VerticalBox`es inside `VerticalBox_202`,
-named anew at every open, one shown, the others Collapsed). This mod's rows sit at the end of `VerticalBox_202` and
-`rows.lua`'s follower (`readTab`, every 100 ms while the screen is open) shows each on its tab only (`ROW_TAB`). The
+named anew at every open, one shown, the others Collapsed). Since story 31 (Nucleus 0.59.1, `core.ui.game.worldTabs`) `rows.lua` creates one
+worldTabs bar and places each row in its tab's group with `place.tab` (`ROW_TAB`): core puts it there after the game's rows and shows it on that
+tab only, so this mod has no follower and writes no game widget. X (RESET TAB, core's confirm, then `TABS reset <tab> n=<count>`), the
+dot after the EXPEDITION, CREW and ENEMIES labels while a key on the tab is custom, and LB / RB (Q / E) for the tabs come from the same bar. The
 driver's `tree` scenario (VM only, 300 s) clicks each tab and presses E, logging `SNAP ... group` (the groups' visibility and
-labels), `SNAP ... rows` (the visibility of this mod's seven rows), the Forms grid and a shot per tab (`sp-tree-*.png`).
-`screen-opens` checks `SCTABS` (four groups, then the seven rows in order), `SCSTOCK` (the groups hold the game's 28 rows and the
+labels), `SNAP ... rows` (the visibility of this mod's seven rows), `TREEHOME` (each row in its tab's group), `TREEROWS` (the rows shown with their group), the Forms grid and a shot per tab (`sp-tree-*.png`).
+`screen-opens` checks `SCTABS` (four groups, the seven rows each in its tab's group after the game's rows), `SCSTOCK` (the groups hold the game's 28 rows and the
 two Forms widgets once each), `SCONE` and `SCSHOWN` (only Cold Exposure and Frostbite Damage shown on the first tab).
 **Not re-baselined for V8.3.3:** the parts `tabs`, `rows`, `enemies`, `marks` and `theme` (and `screen`, `keys`, `hints`,
 `tabspike`) drive core's old tab bar (`TB`) and fail on V8.3.3 until a story rewrites them for the game's bar.
