@@ -481,6 +481,8 @@ function F.ui()
         return true
     end
     U.place = function(h, intent) call("place") h.place = intent U.placed[#U.placed + 1] = h.id end
+    function U.select(id, how) U.worldTabs.onSelect(id, how or "click") end
+    function U.worldReset(tab) U.worldTabs.onReset(U.worldTabsH, tab) end
     U.game = {
         watch = function(host, fn) call("game.watch") U.watchers[#U.watchers + 1] = { host = host, fn = fn } return #U.watchers end,
         -- Story 21: core.ui.game.tabs (the groups kept as given; one bar per id, a create again replaces them)
@@ -509,6 +511,44 @@ function F.ui()
                 call("game.tabs.setBadge")
                 assert(h and h.kind == "gametabs", "game.tabs.setBadge: a game tab bar handle")
                 assert(type(tab) == "string" and (text == nil or type(text) == "string"), "game.tabs.setBadge: tab, text or nil")
+                U.badges[tab] = text
+            end,
+        },
+        -- Game update V8.3.3 story 31 (core 0.59.1): core.ui.game.worldTabs over the game's own bar. create keeps the options (one bar per
+        -- Lua state, a create again replaces them), setBadge keeps U.badges by tab id, askReset counts the asks (U.askResetCalls) and
+        -- U.select(id, how) is the player changing tab (onSelect(id, how)), U.worldReset(tab) is RESET TAB after the confirm (onReset(h, tab)).
+        worldTabs = {
+            create = function(o)
+                call("game.worldTabs.create", o)
+                assert(type(o) == "table" and type(o.id) == "string", "game.worldTabs.create: id")
+                for k in pairs(o) do
+                    assert(k == "id" or k == "onSelect" or k == "onReset" or k == "keys" or k == "theme" or k == "othersTab",
+                        "game.worldTabs.create: unknown key " .. tostring(k))
+                end
+                assert(o.onSelect == nil or type(o.onSelect) == "function", "game.worldTabs.create: onSelect a function")
+                assert(o.onReset == nil or type(o.onReset) == "function", "game.worldTabs.create: onReset a function")
+                U.worldTabs = o
+                U.worldTabsCreates = (U.worldTabsCreates or 0) + 1
+                U.worldTabsH = U.worldTabsH or { kind = "worldtabs", id = o.id }
+                return U.worldTabsH
+            end,
+            -- selected(h): the tab the game shows (U.worldSelected, expedition unless a test sets it)
+            selected = function(h)
+                call("game.worldTabs.selected")
+                assert(h and h.kind == "worldtabs", "game.worldTabs.selected: a world tab bar handle")
+                return U.worldSelected or "expedition"
+            end,
+            askReset = function(h)
+                call("game.worldTabs.askReset")
+                assert(h and h.kind == "worldtabs", "game.worldTabs.askReset: a world tab bar handle")
+                U.askResetCalls[#U.askResetCalls + 1] = h
+                return true
+            end,
+            setBadge = function(h, tab, text)
+                call("game.worldTabs.setBadge")
+                assert(h and h.kind == "worldtabs", "game.worldTabs.setBadge: a world tab bar handle")
+                assert(tab == "expedition" or tab == "crew" or tab == "enemies" or tab == "supplies", "game.worldTabs.setBadge: a tab id")
+                assert(text == nil or (type(text) == "string" and #text <= 8), "game.worldTabs.setBadge: text (at most 8 bytes) or nil")
                 U.badges[tab] = text
             end,
         },

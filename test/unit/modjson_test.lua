@@ -28,7 +28,7 @@ eq(m.game and m.game.build, "27145386", "game.build")
 eq(m.ue4ss, "v3.0.1-1181-g83330635", "ue4ss pinned")
 ok(type(m.dependsOn) == "table" and #m.dependsOn == 1, "one dependency")
 eq(m.dependsOn[1].id, "nuclearnightmare-community.nucleus", "dependsOn nuclearnightmare-community.nucleus")
-eq(m.dependsOn[1].version, "^0.56.0", "dependsOn ^0.56.0 (story 19: core 0.50.0 for labelAlign and disabled hints; story 23: 0.41.0 for the game tabs' onReset and the grid's marker)")
+eq(m.dependsOn[1].version, "^0.59.1", "dependsOn ^0.59.1 (story 19: core 0.50.0 for labelAlign and disabled hints; story 23: 0.41.0 for the game tabs' onReset and the grid's marker; game update V8.3.3 story 31: 0.59.1 for core.ui.game.worldTabs)")
 ok(not text:lower():find("infection", 1, true), "no Infection Chance anywhere in mod.json (v2)")
 
 -- key, label, min, max, step, scope (presets-and-ui.md; Decisions: 'both' (was 'all') for the survivable-grab inputs)

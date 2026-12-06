@@ -56,11 +56,11 @@ $order = $coreStart + @((D 'READY version=0.5.6 Nucleus=0.3.0 need=0.3.0'), (D '
 Expect $order 'ready' 1 'ready: READY before CONNECT -> fails' 'READY comes after CONNECT'
 
 # ready on core 0.4.x: no pre-core WARN allowed.
-$ready4 = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.56.0 need=0.56.0'))
-Expect $ready4 'ready' 0 'ready on 0.56.0: passes without the pre-core WARN' 'no pre-core WARN'
-Expect ($ready4 + @(D 'WARN running on Nucleus 0.56.0 before 0.4.0 (dev only): no UI')) 'ready' 1 'ready on 0.56.0: a pre-core WARN -> fails' 'pre-core WARN'
-Expect $ready4 'ready' 0 'ready on 0.56.0: READY need=0.56.0 is dependsOn''s minimum' 'need=0.56.0 is dependsOn'
-Expect ($ready4 -replace 'need=0.56.0', 'need=0.3.0') 'ready' 1 'ready on 0.56.0: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
+$ready4 = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'))
+Expect $ready4 'ready' 0 'ready on 0.59.1: passes without the pre-core WARN' 'no pre-core WARN'
+Expect ($ready4 + @(D 'WARN running on Nucleus 0.59.1 before 0.4.0 (dev only): no UI')) 'ready' 1 'ready on 0.59.1: a pre-core WARN -> fails' 'pre-core WARN'
+Expect $ready4 'ready' 0 'ready on 0.59.1: READY need=0.59.1 is dependsOn''s minimum' 'need=0.59.1 is dependsOn'
+Expect ($ready4 -replace 'need=0.59.1', 'need=0.3.0') 'ready' 1 'ready on 0.59.1: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
 
 # ---------------------------------------------------------------- host
 $hostLog = $ready + @((U 'LoadMap /Game/Maps/SmallLoweIsland/SmallMap'), (D 'WORLD host=true standalone=false map=SmallMap'))
@@ -73,14 +73,14 @@ Expect $ready4 'hand' 0 'hand: passes' 'All checks passed'
 Expect (Without $ready4 'WORLD') 'hand' 1 'hand: no WORLD line -> fails' 'WORLD'
 
 # ---------------------------------------------------------------- old-core, no-core
-$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.56.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
+$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.59.1 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
 Expect $oldCore 'old-core' 0 'old-core: passes as written' 'All checks passed'
-Expect ($oldCore -replace 'needs 0.56.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
+Expect ($oldCore -replace 'needs 0.59.1', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
 Expect ($oldCore + @($menu)) 'old-core' 1 'old-core: a second CustomGameSettings line -> fails' '#1'
 Expect (Without $oldCore 'not compatible') 'old-core' 1 'old-core: no line -> fails' '#1'
 $noCore = @((U "Starting Lua mod 'CustomGameSettings'"), (D 'Nucleus is not installed. CustomGameSettings will not run.'))
 Expect $noCore 'no-core' 0 'no-core: passes as written' 'All checks passed'
-Expect ($noCore + @(D 'READY version=0.5.6 Nucleus=0.56.0 need=0.56.0')) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
+Expect ($noCore + @(D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1')) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
 Expect ($noCore -replace 'not installed', 'missing') 'no-core' 1 'no-core: another wording -> fails' 'not installed'
 # Through run.ps1 -Target vm the driver waits for the menu world; its verdict counts.
 $menuDrv = { param($sc, $end) @((L 'CustomGameSettingsDriver' "SCENARIO $sc"), (L 'CustomGameSettingsDriver' "OK MENU $sc reached the menu world and stayed 20 s"), (L 'CustomGameSettingsDriver' $end)) }
@@ -291,7 +291,7 @@ $clsNs = @($cls | Where-Object { $_ -notmatch 'TOKENS (used|disabled|bonus|reope
 Expect $clsNs 'tokens-classified' 2 'tokens-classified: no objective could be completed -> not shown' 'NOT SHOWN'
 
 # ---------------------------------------------------------------- story 6: presets (menu only)
-$presets = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.56.0 need=0.56.0'),
+$presets = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
     (DR 'SCENARIO presets'), (DR 'DRIVE open #1'), (D 'PRESETS open presets=2 entries=2 changed=false'),
     (DR 'DRIVE select DT6-X for delete'), (D 'PRESETS select index=1 name=DT6-X knobs=all Default'), (D 'PRESETS delete index=1 name=DT6-X'),
     (DR 'CLEANUP deleted 1 leftover DT6- preset(s)'), (DR 'BASELINE presets=1 entries=0:Mine:cold=70'),
@@ -342,8 +342,28 @@ Expect ($presets -replace 'OK KILLBOX meek ticked=true after=select \(want true\
 $presetsNs = @(Without $presets 'END result|PRESETS (save|update|delete|select)|STALE|KILLBOX') + @((DR 'NOTSHOWN save DT6-A: the game''s preset count didn''t grow'), (DR 'END result=NOTSHOWN checks=3 failures=0 notshown=1 dead=false'))
 Expect $presetsNs 'presets' 2 'presets: a handler not driven -> not shown' 'NOT SHOWN'
 
+# ---------------------------------------------------------------- game update V8.3.3 story 31: tree (menu only, VM)
+$tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
+    (DR 'SCENARIO tree'), (DR 'OK TREEROWS tab0: group 1 shown'), (DR 'OK TREEROWS tab1: group 2 shown'), (DR 'OK TREEROWS tab2: group 3 shown'), (DR 'OK TREEROWS tab3: group 4 shown'),
+    (DR 'OK TREEHOME tab0: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab1: every row of ours is in its own tab''s group'),
+    (DR 'OK TREEHOME tab2: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab3: every row of ours is in its own tab''s group'),
+    (D 'TABS select expedition how=open'), (D 'TABS select crew how=click'), (D 'TABS select enemies how=click'), (D 'TABS select supplies how=click'),
+    (DR 'OK TREECOLD Cold Exposure 50 typed on Expedition (box ''50'')'), (D 'MARKS rows=cold cards=- badges=expedition'),
+    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'),
+    (DR 'OK TREERESET Shift+Delete opened core''s reset confirm (true); RESET TAB: Cold Exposure box empty'),
+    (DR 'END result=PASS checks=11 failures=0 notshown=0 dead=false'))
+Expect $tree 'tree' 0 'tree: the badge, the confirm and RESET TAB on Expedition -> passes' 'All checks passed' 'vm'
+Expect (Without $tree 'MARKS rows=cold') 'tree' 1 'tree: no badge line for Cold -> fails' 'badges=expedition' 'vm'
+Expect (Without $tree 'TABS reset expedition') 'tree' 1 'tree: no RESET TAB line -> fails' 'TABS reset expedition n=1' 'vm'
+Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no badge cleared line -> fails' 'badges=-' 'vm'
+$resetWarn = D 'WARN window ''#reset'': returnTo did not take focus; focus went to the createServer screen'
+Expect ($tree + @($resetWarn)) 'tree' 0 'tree: core''s one-time reset-confirm focus WARN is allowed' 'All checks passed' 'vm'
+Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: any other WARN still fails' 'WARN' 'vm'
+Expect (@($screen) + @($resetWarn)) 'screen' 1 'screen: the reset-confirm focus WARN is allowed for tree only' 'WARN' 'vm'
+Expect (Without $tree 'OK TREERESET') 'tree' 1 'tree: the confirm not driven -> fails' 'TREERESET' 'vm'
+
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
-$screen = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'ROWS declared 7'), (D 'READY version=0.5.6 Nucleus=0.56.0 need=0.56.0'),
+$screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 7'), (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
     (DR 'SCENARIO screen'), (D 'PRESETS open presets=1 entries=1 changed=false'),
     (D 'ROWS follow difficulty=2 classified=2 enemyDamage=25 cold=100 revives=6'),
     (DR 'OK SCORDER open 1: the knob rows at children 2-8 after Overlay_28, the per-enemy rows right after Overlay_738 (enemyDamage at 2)'),
@@ -663,7 +683,7 @@ Expect ($ikb -replace 'knobs=enemyDamage=25 kill.slugQueen=1', 'knobs=enemyDamag
 
 # ---------------------------------------------------------------- story 8: signal (two launches, the screen's values)
 $k8 = 'enemyDamage=25 spread=20 revives=8 classifiedTokens=2 classifiedTokensMax=3 cold=0 frostbite=0 dmg.stalker=200'
-$sigA = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'ROWS declared 7'), (D 'READY version=0.5.6 Nucleus=0.56.0 need=0.56.0'),
+$sigA = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 7'), (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
     (DR 'SCENARIO signal-a'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGDEV no dev.lua in CustomGameSettings''s Scripts (the values come only from the screen, the preset and the capture)'),
     (D 'PRESETS open presets=1 entries=1 changed=false'),
@@ -680,7 +700,7 @@ $sigA = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'ROWS 
     (DR 'OK SIGROWS before the save: every row shows its value and the screen is on Nightmare (Diffculty 0, shown Nightmare)'),
     (D "PRESETS save index=1 name=DT8-SIGNAL knobs=$k8"), (DR 'OK SIGSAVED DT8-SIGNAL is in the game''s presets'),
     (DR 'END result=PASS checks=12 failures=0 notshown=0 dead=false'))
-$sigB = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'ROWS declared 7'), (D 'READY version=0.5.6 Nucleus=0.56.0 need=0.56.0'),
+$sigB = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 7'), (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
     (DR 'SCENARIO signal-b'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGFOUND DT8-SIGNAL is in the game''s presets after the restart (presets across a restart)'),
     (D "PRESETS select index=1 name=DT8-SIGNAL knobs=$k8"),
@@ -744,7 +764,7 @@ ExpectSignal $sigANs @() 2 'signal: launch 1 NOTSHOWN, no launch 2 log -> not sh
 ExpectSignal (Without $sigA 'PRESETS save') $sigBNs 1 'signal: launch 2 NOTSHOWN does not excuse launch 1''s missing save line -> fails' 'launch 1: .*PRESETS save'
 
 # ---------------------------------------------------------------- UI design system story 36: cardgc (the card images across a collection)
-$cardgc = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.56.0 need=0.56.0'),
+$cardgc = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'READY version=0.5.6 Nucleus=0.59.1 need=0.59.1'),
     (DR 'SCENARIO cardgc'))
 foreach ($lb in 'auto', 'nucleus', 'nightmare', 'live-nucleus') {
     $cardgc += (DR "OK CARDIMG $lb before-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)")

@@ -196,7 +196,9 @@ $running = @(
     "#1|\[$C\] READY version=$([regex]::Escape($manifest.version)) $K=\d+\.\d+\.\d+ need=\d+\.\d+\.\d+\s*$"
     "!\[$C\] ERROR"
     # The only WARNs allowed: the dev core mode's own line (judged below) and core's HUD timing under our tag (soft).
-    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' }))"
+    # tree only: core's own one-time WARN when the reset confirm opens over World Settings (screen.lua, warnOnce): focus ends on the
+    # createServer screen, which is where it belongs (a core observation, not a defect of ours)
+    "!\[$C\] WARN (?!running on $K \S+ before |hud slow tick $(if ($Scenario -eq 'clash') { '|clash: after the hit ' })$(if ($Scenario -eq 'tree') { "|window '#reset': returnTo did not take focus; focus went to the createServer screen" }))"
     "?!\[$C\] WARN hud slow tick "
     "\[$C\] WORLD host=(true|false) standalone=(true|false|\?) map=\S+\s*$"
 )
@@ -537,10 +539,18 @@ $expect['hints'] = $running + @($menuWorld) + @("\[$D\] SCENARIO hints\s*$", "\[
 # Game update V8.3.3 story 7: the World Settings tabs, measured (logs only).
 $expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D\] END result=PASS", "!\[$D\] FAIL ") + @(
     0..3 | ForEach-Object { "\[$D\] OK TREEROWS tab$_`: " }
-    "\[$C\] TABS select expedition\s*$"
-    "\[$C\] TABS select crew\s*$"
-    "\[$C\] TABS select enemies\s*$"
-    "\[$C\] TABS select supplies\s*$"
+    0..3 | ForEach-Object { "\[$D\] OK TREEHOME tab$_`: " }   # game update V8.3.3 story 31: each row of ours sits in its own tab's group
+    # core's worldTabs calls onSelect for a player's click or key (how=click|keys); the open's first tab is logged how=open
+    "\[$C\] TABS select expedition how=(open|click|keys)\s*$"
+    "\[$C\] TABS select crew how=(click|keys)\s*$"
+    "\[$C\] TABS select enemies how=(click|keys)\s*$"
+    "\[$C\] TABS select supplies how=(click|keys)\s*$"
+    # game update V8.3.3 story 31: the badge, X and core's confirm against the real core (the driver's tree: Cold Exposure 50, Shift+Delete, RESET TAB)
+    "\[$D\] OK TREECOLD "
+    "\[$D\] OK TREERESET "
+    "#1|\[$C\] MARKS rows=cold cards=- badges=expedition\s*$"
+    "#1|\[$C\] TABS reset expedition n=1\s*$"
+    "#3|\[$C\] MARKS rows=- cards=- badges=-\s*$"   # three: the first mark pass of declareWorld and of declareGrid at load (every dot and badge set to off), and the clear after RESET TAB
     "!\[$C\] WARN TABS "
 )
 
