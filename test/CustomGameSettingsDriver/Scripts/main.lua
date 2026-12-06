@@ -2325,7 +2325,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local save = s and rootOf(s) and findIn(rootOf(s), "Create_1")
         local srow = save and try(function() return save:GetParent() end)
         local sr = srow and absR(srow)
-        local clear = rb ~= nil and sr ~= nil and sr.b > sr.t and rb.b <= sr.t + 1
+        -- story 32: since V8.3.3 the preset area (with SAVE WORLD PRESET) sits above the game's tab bar (NNWorldPresetArea), so the
+        -- body is clear of it when it ends above the row or starts below it
+        local clear = rb ~= nil and sr ~= nil and sr.b > sr.t and (rb.b <= sr.t + 1 or rb.t >= sr.b - 1)
         local endOff = sb and try(function() return sb:GetScrollOffsetOfEnd() end) or 0
         local scrolls = (tonumber(endOff) or 0) > 0.5 -- the list can scroll: its rows (and paddings) are taller than it
         local fits = span > 0 and clear and (inside or scrolls)
@@ -2333,9 +2335,24 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         say("TABFIT %s rows=%.0f box=%.0f fits=%s clear=%s scrolls=%s", tab, span, box, tostring(fits), tostring(clear), tostring(scrolls))
         return fits
     end
-    -- Story 22: the grid core makes in ENEMYSLOTBOX: its rows as lists of { key (a card's enemy key, a tile's
-    -- "b-<enemy>"), w (the card or the tile), frame (a tile's SizeBox) }, or nil and why.
-    function TB.esb() local s = screen() local r = s and rootOf(s) return r and findIn(r, "ENEMYSLOTBOX") or nil end
+    -- Story 22: the grid core makes in ENEMYSLOTBOX (its VerticalBox <Core>Grid_<mod>_<n>): its rows as lists of { key (a card's
+    -- enemy key, a tile's "b-<enemy>"), w (the card or the tile), frame (a tile's SizeBox) }, or nil and why. Game update V8.3.3
+    -- story 32: the game moves the card roster, core's grid with it, into its own Forms grid (NNWorldVirusGrid's WrapBox) at the
+    -- first show of Enemies (docs/game-ui-components.md), so the grid is found by its name wherever it sits.
+    function TB.esb()
+        local s = screen()
+        local root = s and rootOf(s)
+        if not root then return nil end
+        local want = "^" .. CORE_NAME .. "Grid_"
+        local stack, seen = { root }, 0
+        while #stack > 0 and seen < 4096 do
+            local w = table.remove(stack)
+            seen = seen + 1
+            if nameOf(w):find(want) and classOf(w) == "VerticalBox" then return w end
+            for i = nchild(w) - 1, 0, -1 do local c = child(w, i) if c then stack[#stack + 1] = c end end
+        end
+        return nil
+    end
     function TB.cardKey(w)
         local a = try(function() return w:GetAddress() end)
         for _, k in ipairs(POP.CARDS) do
@@ -2345,11 +2362,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         return nil
     end
     function TB.grid()
-        local esb = TB.esb()
-        if not esb then return nil, "no ENEMYSLOTBOX" end
-        local n = nchild(esb)
-        local g = n >= 1 and child(esb, 0) or nil
-        if not (g and classOf(g) == "VerticalBox") then return nil, ("ENEMYSLOTBOX's first child is %s (%d children)"):format(g and classOf(g) or "none", n) end
+        local g = TB.esb()
+        if not g then return nil, "no grid of core's on the screen" end
+        local parent = try(function() return g:GetParent() end)
+        local n = parent and nchild(parent) or 0 -- the grid alone in its container (ENEMYSLOTBOX, or the game's SizeBox in its Forms grid)
         local rows = {}
         for i = 0, nchild(g) - 1 do
             local hb = child(g, i)
@@ -2413,7 +2429,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local wantS = table.concat(w1, ",") .. " | " .. table.concat(w2, ",")
         local got = TB.gridStr(rows)
         local okG = n == 1 and #rows == 2 and #rows[1] == 7 and #rows[2] == 7 and got == wantS and #want == 14
-        return okG, got .. (okG and "" or (" (want " .. wantS .. ", ENEMYSLOTBOX children " .. tostring(n) .. ")")), g
+        return okG, got .. (okG and "" or (" (want " .. wantS .. ", children in the grid's container " .. tostring(n) .. ")")), g
     end
     -- The grid's identity and layout (a reopen or a tab move must keep both).
     function TB.gridSig()
@@ -2641,7 +2657,12 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local sb = s and rootOf(s) and findIn(rootOf(s), "ScrollBox_54")
             if sb then pcall(function() sb:ScrollToStart() end) end
             local vis = try(function() return prop(s, "Overlay_0"):GetVisibility() end)
-            check(vis ~= nil and vis ~= 1 and vis ~= 2, "SCCONFIG %s: CONFIGURE shows the world settings (Overlay_0 visibility %s)", label, tostring(vis))
+            local okC = check(vis ~= nil and vis ~= 1 and vis ~= 2, "SCCONFIG %s: CONFIGURE shows the world settings (Overlay_0 visibility %s)", label, tostring(vis))
+            if not okC and s then
+                -- story 32 (diagnosis): the click didn't open the panel; CONFIGURE's own handler, so the run goes on (the FAIL stands)
+                pcall(function() s["BndEvt__CreateServer_Button_216_K2Node_ComponentBoundEvent_12_OnButtonClickedEvent__DelegateSignature"](s) end)
+                say("NOTE SCCONFIG %s: CONFIGURE's handler called from Lua: Overlay_0 %s", label, tostring(try(function() return prop(s, "Overlay_0"):GetVisibility() end)))
+            end
             return after(1.5), 4
         end)
     end
@@ -2878,6 +2899,15 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
 
     -- The eleventh open: the settings shown, then the real input (the first open of the parts that need the screen).
     if Z.has("tabs") or Z.has("rows") or Z.has("enemies") or Z.has("marks") then
+    if Z.has("tabs") then
+        -- look.lua's onScreen judges the nucleus look: since game update V8.3.3 story 7 Auto is the game's look (the mod names no theme
+        -- to core's worldTabs), so the tabs part opens Create World under the Theme setting nucleus and puts it back at its end.
+        sstep("sc: theme nucleus for the tabs part", function()
+            Z.tabsThemeWas = try(function() return ModRef:GetSharedVariable(CORE_NAME:lower() .. ".ui.theme") end)
+            ModRef:SetSharedVariable(CORE_NAME:lower() .. ".ui.theme", "nucleus")
+            say("CWTHEME set nucleus for the tabs part (was %s)", tostring(Z.tabsThemeWas))
+        end)
+    end
     openOnce(OPENS + 1)
     sstep("sc: delete leftovers", function()
         local n = 0
@@ -3165,7 +3195,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end end
         local rc, rt = card and absR(card), tile and absR(tile)
         local sameSize = rc and rt and math.abs((rc.r - rc.l) - (rt.r - rt.l)) <= 2 and math.abs((rc.b - rc.t) - (rt.b - rt.t)) <= 2
-        check(okG and sameSize == true, "GRIDOPEN ENEMYSLOTBOX holds one VerticalBox of 2 rows of 7: %s; a tile %s px, a card %s px",
+        check(okG and sameSize == true, "GRIDOPEN core's grid (one VerticalBox, alone in its container: ENEMYSLOTBOX, or the game's Forms grid since V8.3.3) of 2 rows of 7: %s; a tile %s px, a card %s px",
             gs, rt and string.format("%.0fx%.0f", rt.r - rt.l, rt.b - rt.t) or "?", rc and string.format("%.0fx%.0f", rc.r - rc.l, rc.b - rc.t) or "?")
         -- story 40: counts the opens this scenario did (ten and the eleventh in `screen`)
         check(Z.g1 ~= nil and Z.g1 == Z.g3 and Z.g1:sub(1, 5) ~= "none:" and (Z.gridGood or 0) >= Z.opened - (Z.opened > 1 and 1 or 0),
@@ -3670,6 +3700,17 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             return true
         end, 4, "tab: closed check"
     end)
+    shot("screen-back")
+    sstep("tab: before the reopen", function()
+        local s = screen()
+        local b = prop(s, "Button_216")
+        local r = b and absR(b)
+        local surf = s and rootOf(s) and findIn(rootOf(s), "NNStartSurface")
+        say("NOTE TABREOPEN before: CONFIGURE (Button_216) visibility %s enabled %s rect %s; Overlay_0 %s; NNStartSurface %s",
+            tostring(b and try(function() return b:GetVisibility() end)), tostring(b and try(function() return b:GetIsEnabled() end)),
+            r and string.format("%.0f,%.0f-%.0f,%.0f", r.l, r.t, r.r, r.b) or "none", tostring(try(function() return prop(s, "Overlay_0"):GetVisibility() end)),
+            tostring(surf and try(function() return surf:GetVisibility() end)))
+    end)
     configure("reopen")
     -- The tab CONFIGURE shows again is the game's choice (its bar); the hint bar must be that tab's: RESET TAB (item 3) greyed
     -- (HitTestInvisible, 3) on Supplies only.
@@ -3696,6 +3737,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         check(s ~= nil and (v == 1 or v == 2), "CWESC a real Escape on CONFIGURE: the panel closed through the hint bar's back (Overlay_0 %s), the screen open", tostring(v))
     end)
     configure("after escape")
+    sstep("sc: theme back after the tabs part", function()
+        ModRef:SetSharedVariable(CORE_NAME:lower() .. ".ui.theme", Z.tabsThemeWas == nil and "auto" or Z.tabsThemeWas)
+        say("CWTHEME the setting back to %s after the tabs part", tostring(Z.tabsThemeWas))
+    end)
     end -- part tabs (second half)
 
     -- The screen is closed by CONFIRM and Back, then opened once more (rows: SCREOPEN; marks and the enemies' tail follow it).

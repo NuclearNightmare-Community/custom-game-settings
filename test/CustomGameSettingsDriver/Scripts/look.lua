@@ -17,8 +17,8 @@
 --   themes() after the screen closed: CWTHEME, for the player's Theme setting (core's shared variable <core>.ui.theme)
 --     nightmare, nucleus and auto in turn, a real START GAME and CONFIGURE, then the game row's title face, the panel's
 --     worn background and one of this mod's rows' title face: nightmare the game's look (Medium, the worn panel, the
---     mod's row as the game's), nucleus and auto (this mod's choice) the nucleus look (SemiBold, flat, the mod's row
---     SemiBold too); a shot each; then CONFIRM and Back. The setting is put back as it was.
+--     mod's row as the game's), nucleus the nucleus look (SemiBold, flat, the mod's row SemiBold too), auto the game's look since
+--     V8.3.3 (story 32: the mod names no theme to core's worldTabs); a shot each; then CONFIRM and Back. The setting is put back.
 --   mm() after themes(), on the title menu (UI design system story 6, the combined run): Mod Manager's window opened
 --     once from its MANAGE MODS entry, a shot (sp-screen-mm.png) and ESC; MMSHOT lines, or one SKIP MMSHOT line without
 --     the entry.
@@ -367,15 +367,20 @@ return function(X)
         end)
         sstep("look: last row in view", function() return after(1.2), 4 end)
         sstep("look: last row check", function()
+            -- story 32: Slate scrolls the focused widget (the slider's bar) into view, not its row: our row's padding below the bar
+            -- may stay a few pixels past the body's edge (VM, V8.3.3: row 614-647 in a body ending at 645), so the bar is judged;
+            -- the preset area with SAVE WORLD PRESET sits above the game's bar since V8.3.3, so the body is clear of it either way
             local row = X.rowW("spread")
+            local bar = prop(X.sliderW("spread"), "Bar")
             local sb = named("ScrollBox_54")
-            local rr, br = rect(row), rect(sb)
+            local rr, fr, br = rect(row), rect(bar), rect(sb)
             local save = named("Create_1")
             local sr = save and rect(try(function() return save:GetParent() end))
             local off = sb and tonumber(try(function() return sb:GetScrollOffset() end)) or -1
-            check(Z.lastBar and rr ~= nil and br ~= nil and sr ~= nil and rr.t >= br.t - 1 and rr.b <= br.b + 1 and br.b <= sr.t + 1,
-                "FOCUSLAST keyboard focus on Enemies' last row (Damage Spread's slider) scrolls it into view: row %s inside the body %s (offset %s), the body above SAVE WORLD PRESET %s",
-                rs(rr), rs(br), tostring(off), rs(sr))
+            local clear = br ~= nil and sr ~= nil and (br.b <= sr.t + 1 or br.t >= sr.b - 1)
+            check(Z.lastBar and fr ~= nil and br ~= nil and fr.t >= br.t - 1 and fr.b <= br.b + 1 and clear,
+                "FOCUSLAST keyboard focus on Enemies' last row (Damage Spread's slider) scrolls it into view: its bar %s inside the body %s (row %s, offset %s), the body clear of SAVE WORLD PRESET %s",
+                rs(fr), rs(br), rs(rr), tostring(off), rs(sr))
             TB.fit("enemies-focused")
             if sb then pcall(function() sb:ScrollToStart() end) end
             return after(0.8), 3
@@ -386,7 +391,9 @@ return function(X)
     end
 
     -- CWTHEME: the player's Theme setting reaches Create World at each open.
-    local WANT = { nightmare = { face = "Medium", flat = false }, nucleus = { face = "SemiBold", flat = true }, auto = { face = "SemiBold", flat = true } }
+    -- Auto: the game's look since game update V8.3.3 story 7 (CHANGELOG [Unreleased]: "Still gone: Create World's Nucleus look on
+    -- Auto"; the mod names no theme to core's worldTabs), so Auto reads as nightmare; the Theme setting nucleus still restyles it.
+    local WANT = { nightmare = { face = "Medium", flat = false }, nucleus = { face = "SemiBold", flat = true }, auto = { face = "Medium", flat = false } }
     function L.themes()
         sstep("theme: read the setting", function()
             Z.themeWas = try(function() return ModRef:GetSharedVariable(THEME_KEY) end)
