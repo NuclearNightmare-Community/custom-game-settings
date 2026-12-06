@@ -74,7 +74,7 @@ $ScenarioKnobs = @{ 'scaled' = 'enemyDamage=17'; 'flip' = 'enemyDamage=25'; 'per
                    'spread' = 'spread=20'; 'spread-grab' = 'enemyDamage=25;spread=50'; 'signal-a' = ''; 'signal-b' = ''
                    'no-core' = ''; 'old-core' = ''; 'boss' = 'enemyDamage=25'; 'boss-default' = ''
                    'tokens-classified' = 'revives=2;classifiedTokens=2;classifiedTokensMax=3'
-                   'insta-kill' = 'kill.meek=1'; 'insta-kill-boss' = 'enemyDamage=25;kill.slugQueen=1'; 'tabspike' = ''; 'cardgc' = ''; 'keys' = ''; 'hints' = ''
+                   'insta-kill' = 'kill.meek=1'; 'insta-kill-boss' = 'enemyDamage=25;kill.slugQueen=1'; 'tabspike' = ''; 'cardgc' = ''; 'keys' = ''; 'hints' = ''; 'tree' = ''
                    'screen-opens' = ''; 'screen-tabs' = ''; 'screen-rows' = ''; 'screen-enemies' = ''; 'screen-marks' = ''; 'screen-theme' = '' } # story 40: the parts of screen, no knobs either
 # Story 8's signal takes its values only from the screen, the preset and the capture: no dev.lua at all (and no -Knobs).
 $NoDevLua = @('signal-a', 'signal-b')

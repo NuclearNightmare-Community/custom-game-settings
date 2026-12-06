@@ -407,7 +407,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.56.0 (pong 0.56.0 boot=1)'), $menu, (D 'ROW
     (DR 'OK POPPARENT Back with the popup open: the screen and the popup closed'),
     (D 'POPUP closed meek (closed parent)'),
     # Story 21: the tabs, the hints, the hidden duplicates, the rename, the light dismiss, the tooltip
-    (D 'TABS declared 4 tabs takeover=true hints=true'), (DR 'OK SCTABS open 1: MATCH selected, the box holds the bar and MATCH''s rows in order'),
+    (D 'TABS declared 4 game tabs hints=true'), (DR 'OK SCTABS open 1: the box holds the game''s four groups and then the seven rows in order'), (DR 'OK SCSHOWN open 1: only Expedition''s rows of ours are shown'),
     (DR 'OK TABOPEN CONFIGURE opened on MATCH'), (DR 'OK TABKEY E, E, Q, then a click on WORLD'), (D 'TABS select enemies how=keys'), (D 'TABS select world how=click'),
     (DR 'OK TABWRAP E on WORLD selects MATCH (MATCH)'), (DR 'OK TABSLOT game rows keep their slot values across tab moves'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
     (DR 'OK TABNIGHTMARE Nightmare on ENEMIES'), (DR 'OK TABPRESET DT7-A selected on WORLD, then MATCH'), (DR 'OK HIDDEN the two rows on no tab'),
@@ -759,7 +759,7 @@ Expect ($cardgc + @((DR "FAIL CARDIMG nucleus after-gc: every game card's image 
 # ---------------------------------------------------------------- UI design system story 40: the screen flow in parts
 # The screen fixture plus the eleventh open's SCTABS line (a part run alone has no open 1); screen needs only open 1's.
 function Ok([bool] $cond, [string] $name, $detail) { if ($cond) { $script:passed++ } else { $script:failed++; Write-Host "FAIL $name -- $detail" } }
-$screen11 = @($screen) + @(DR 'OK SCTABS open 11: MATCH selected, the box holds the bar and MATCH''s rows in order')
+$screen11 = @($screen) + @(DR 'OK SCTABS open 11: the box holds the game''s four groups and then the seven rows in order')
 Expect $screen11 'screen' 0 'screen: still passes with the eleventh open''s SCTABS line too' 'All checks passed'
 function Get-Expected([string] $scenario) {
     $p = Join-Path $tmp 'empty.log'

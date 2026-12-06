@@ -547,6 +547,19 @@ The `cardgc` scenario (VM only; UI design system story 36) opens Create World in
 The `tabspike` scenario (VM only) is story 21's spike, run against the shipped tabs: it only logs
 `SPIKE S1..S5 answer=<true|false> ...` (`check.ps1 -Scenario tabspike` requires the five lines, whatever the answers).
 
+#### Game update V8.3.3 (story 7): the game's own World Settings tabs
+
+V8.3.3's World Settings has four tabs of its own (Expedition, Crew, Enemies, Supplies: `UNNWorldSettingsBar`
+`NNWorldSettingsTabs`, outside the scrolling `ScrollBox_54`; its `Groups` are four `VerticalBox`es inside `VerticalBox_202`,
+named anew at every open, one shown, the others Collapsed). This mod's rows sit at the end of `VerticalBox_202` and
+`rows.lua`'s follower (`readTab`, every 100 ms while the screen is open) shows each on its tab only (`ROW_TAB`). The
+driver's `tree` scenario (VM only, 300 s) clicks each tab and presses E, logging `SNAP ... group` (the groups' visibility and
+labels), `SNAP ... rows` (the visibility of this mod's seven rows), the Forms grid and a shot per tab (`sp-tree-*.png`).
+`screen-opens` checks `SCTABS` (four groups, then the seven rows in order), `SCSTOCK` (the groups hold the game's 28 rows and the
+two Forms widgets once each), `SCONE` and `SCSHOWN` (only Cold Exposure and Frostbite Damage shown on the first tab).
+**Not re-baselined for V8.3.3:** the parts `tabs`, `rows`, `enemies`, `marks` and `theme` (and `screen`, `keys`, `hints`,
+`tabspike`) drive core's old tab bar (`TB`) and fail on V8.3.3 until a story rewrites them for the game's bar.
+
 #### The screen flow in parts (UI design system story 40)
 
 `screen` is one launch of about 24 minutes. The same flow is also split into six VM-only scenarios, one per area, that
@@ -558,7 +571,7 @@ requires, and a unit test compares the parts with `screen`.
 
 | Scenario | VM time | Checks (`check.ps1` requires each one in exactly this scenario; `screen` all of them) | Shots and audits |
 |---|---|---|---|
-| `screen-opens` | 380 s | the ten opens by real clicks: `SCTEN`, `SCNEWROWS`, `SCPICKTEN`, `GRIDOPENS`, `SCTABS open 1` | none |
+| `screen-opens` | 380 s | the ten opens by real clicks: `SCTEN`, `SCNEWROWS`, `SCPICKTEN`, `GRIDOPENS`, `SCTABS open 1`, `SCSHOWN open 1` | none |
 | `screen-tabs` | 180 s | the eleventh open's tab chrome: `TABOPEN`, `TABKEY`, `TABWRAP`, `TABSLOT`, `HIDDEN`, `TABTYPE`, `TABBACK`, `TABCLOSED`, `TABREOPEN`, `CWESC`, `TABFIT` of all four tabs, look.lua's `onScreen` (`TABCENTRE`, `TABRULE`, `FOOTRULE`, five `ROWLOOK`, `GRIDCENTRE`, `TILEFRAME`, `CARDIMG ENEMIES`, `FOCUSLAST`), `SCTABS open 11` | shots `screen-rows`, `screen-tab-match`, `screen-tab-enemies`, `screen-tab-survival`, `screen-tab-world`, `screen-grid-focus`; audits `cw-match`, `cw-enemies`, `cw-survival`, `cw-world` |
 | `screen-rows` | 290 s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
 | `screen-enemies` | 330 s | the grid (`GRIDOPEN`, `GRIDREOPEN`, `NOOTHERROW`, `GRIDTIP`, `GRIDCLICK`, `GRIDNAV`) and the popup (`POPHOVER`, `POPCLICK`, `POPFOCUS`, `POPFILL`, `POPENABLE`, `POPDMG`, `POPKILL`, three `POPCLOSE`, `POPREFUSE`, `POPOTHERROW`, `POPOTHER`, `POPBAT`, `POPPARENT`), `RENAME`, `DISMISS`, `TIP`, `TABPOPUP`, `KILLBOX` open, click and reopen | shots `screen-grid`, `screen-tip`, `screen-popup`, `screen-refused` |

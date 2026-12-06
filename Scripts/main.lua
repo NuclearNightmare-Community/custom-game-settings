@@ -161,14 +161,13 @@ local function start(core)
             end
             R = rows.new{ ui = ui, model = P, say = say, warnOnce = warnOnce, levels = presets.levels,
                           onOther = function(key) if Pop then Pop:open(key, nil) end end,
-                          -- story 21: the tabs follow the card takeover's install result at every open
                           onOpened = function(screen)
                               if Cd then Cd:opened(screen) end
-                              if R then R:setTakeover(Cd ~= nil and Cd:installed()) end
                           end,
                           onClosed = function() if Cd then Cd:closed() end end,
                           -- story 23: a reset changed the model: the cards' tooltips (the tiles' are rows.lua's own)
                           onModel = function() if Cd then guarded("CARDS tooltips", Cd.refreshTips, Cd) end end,
+                          ref = handles and core.ref or nil, deref = handles and core.deref or nil,
                           screen = function() return Cd and Cd:screen() or nil end }
             Pop = popup.new{ ui = ui, cards = Cd, rowsA = R, model = P, say = say, warnOnce = warnOnce, onChanged = changed,
                              ref = handles and core.ref or nil, deref = handles and core.deref or nil, free = handles and core.free or nil,
@@ -176,8 +175,8 @@ local function start(core)
             -- Both log their own failures; the pcall only guards against a bug in them.
             local okD, errD = pcall(R.declare, R)
             if not okD then say("error", "the rows could not be declared: %s", tostring(errD)) end
-            -- Story 21: the tabs and the key hints (the two duplicate rows out of the tabs while the takeover holds).
-            local okT, errT = pcall(R.declareTabs, R, cardsOk)
+            -- V8.3.3 story 7: the key hints and the follower that shows each row on its game tab.
+            local okT, errT = pcall(R.declareWorld, R)
             if not okT then say("error", "the tabs could not be declared: %s", tostring(errT)) end
             -- Story 22: the cards and the four tiles as 2 rows of 7 (logs its own failure; the tiles then stay in the row).
             local okG, errG = pcall(R.declareGrid, R)

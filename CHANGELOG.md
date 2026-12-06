@@ -2,6 +2,26 @@
 
 All notable changes to Custom Game Settings are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Game: Nuclear Nightmare V8.3.3 (build 27145386). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.56.0 or newer (`^0.56.0`, read as a minimum).
+
+### Changed
+
+- Game update V8.3.3 story 7 (F1): Create World's World Settings is the game's own four tabs now (Expedition, Crew, Enemies, Supplies; `UNNWorldSettingsBar`, its tab bar outside the scrolling rows), so this mod's own tab bar (MATCH / ENEMIES / SURVIVAL / WORLD, Nucleus's `game.tabs`) is gone and each of its rows shows on one game tab, under that tab's game rows: Cold Exposure and Frostbite Damage on Expedition, Reinforcement Tokens, Tokens per Classified and Max Classified Tokens on Crew, Enemy Damage and Damage Spread on Enemies (the enemy cards and tiles stay in the Forms of the Virus grid, their popup unchanged). A follower reads the game's selected tab every 100 ms while the screen is open (`rows.lua` `readTab`, `followTab`); nothing of the game's is moved, hidden or written. The presets (save, update, delete, select) work from any tab: they sit above the bar.
+- The key-hint bar shows A SELECT and Y RESET ROW (greyed on Supplies, which holds none of this mod's rows) and B BACK. The two game rows "Disable Leeches?" and "Disable Playable Enemy?" are no longer hidden (they sit in Enemies, beside the popup's Enabled box).
+- Verified on V8.3.3 (build 27145386, 2026-12-05): `presets` and `screen-opens` pass (VM), `mod.json` `game` names V8.3.3 and 27145386. `default` ended NOT SHOWN in four runs (see below), so the damage-at-Default check of V8.3.3 is not proven.
+- For players: the World Settings tabs are the game's; this mod's rows sit under the game's rows of the same tab. A few things from the old tab bar are gone until Nucleus can adopt the game's bar: X (RESET TAB), the dots after the ENEMIES and SURVIVAL labels, LB / RB (Q / E) for the tabs (the game's bar took no E in the one test; only the mouse was tried), and Create World's Nucleus look on Auto (it shows the game's look; the Theme setting still restyles it).
+
+### Removed
+
+- `rows.lua` `M.TABS`, `layout`, `GAME_CHILDREN`, `HIDDEN`, `TAB_KEYS` for the old tabs, the tab badges (`BADGE`, `tabCustom`) and `resetTab`; `declareTabs` and `setTakeover` are `declareWorld` (hint bar, follower). The log lines `TABS declared 4 tabs takeover=...`, `TABS takeover=...`, `TABS select <tab> how=...` and `TABS reset ...` became `TABS declared 4 game tabs hints=...` and `TABS select <tab>`; `MARKS` no longer prints `enemies=` and `survival=`.
+
+### Tests
+
+- Driver: the new VM scenario `tree` (clicks each game tab, logs `SNAP` lines for the groups, the Forms grid and which of this mod's rows are visible, takes a shot per tab, presses E), the `opens` part's checks rewritten for the groups (`SCTABS`, `SCSTOCK`, `SCONE`, `SCSHOWN`), and a `grounded` step in the match scenarios (the V8.3.3 pawn parachutes in; it waits 5 s for a steady height, about 13 s). The `screen` parts `tabs`, `rows`, `enemies`, `marks` and `theme` and the scenarios `keys`, `hints` and `tabspike` still drive the old tab bar and are not re-baselined for V8.3.3 (a story is proposed in the spec's result).
+- `default` NOT SHOWN (Meek: no hit in 120 s, twice in story 3 and twice here): the pawn is on the ground when the Meek spawns (z steady after 13 s), so the airborne start is not the cause. Unproven; recorded, not fixed.
+
 ## [0.5.6] - 2026-12-01
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.56.0 or newer (`^0.56.0`, read as a minimum).

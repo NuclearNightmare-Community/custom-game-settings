@@ -182,6 +182,8 @@ local SCENARIOS = {
     ["keys"] = { diff = 2, special = "keys", cases = {} },
     -- UI design system story 39: clickable hints that show the keyboard keys (the main menu only; real clicks, VM only; hints.lua).
     ["hints"] = { diff = 2, special = "hints", cases = {} },
+    -- Game update V8.3.3 story 7: the game's World Settings tabs, clicked one by one (measurement; VM only).
+    ["tree"] = { diff = 2, special = "tree", cases = {} },
     -- Story 8.
     ["spread"] = { diff = 2, special = "spread", n = 200, cases = {} },
     ["spread-grab"] = { diff = 0, cases = {} }, -- 20 grab cases, below
@@ -517,6 +519,28 @@ step("set-up", function()
     return after(3), 5
 end)
 
+-- Game update V8.3.3 story 7: a match starts with an airborne insertion (freefall, then the parachute, movement mode 1 all the
+-- way down: story 7's default run, z 39457 -> 38855 in 3 s while "walking"). The cases spawn the enemy in front of the player, so
+-- they wait until the pawn's height has held (within 30 units) for 5 s, logging its height and mode every 10 s; a pawn that is
+-- still moving after 170 s goes on (the cases then say NOTSHOWN as before).
+step("grounded", function()
+    local t0, zRef, zAt, lastLog = os.clock(), nil, nil, 0
+    return function()
+        local m = me()
+        if not m then return false end
+        local mode, z
+        pcall(function() mode = num(m.CharacterMovement.MovementMode) end)
+        pcall(function() z = m:K2_GetActorLocation().Z end)
+        local now = os.clock()
+        if now - lastLog >= 10 then lastLog = now say("GROUNDED mode=%s z=%s after %.0f s", tostring(mode), z and string.format("%.0f", z) or "?", now - t0) end
+        if z then
+            if zRef == nil or math.abs(z - zRef) > 30 then zRef, zAt = z, now end
+            if mode == 1 and now - zAt >= 5 then say("GROUNDED still z=%.0f after %.0f s", z, now - t0) return true end
+        end
+        if now - t0 > 170 then say("GROUNDED gave up: still moving after %.0f s (z=%s)", now - t0, z and string.format("%.0f", z) or "?") return true end
+        return false
+    end, 180, "the pawn on the ground"
+end)
 for i, c in ipairs(SC.cases) do
     c.label = ("%s #%d"):format(c.enemy.name, i)
     step("spawn " .. c.label, function()
@@ -1957,7 +1981,7 @@ end
 -- follows), then a preset: Cold cleared, Enemy Damage 17 saved as DT7-A on Hard, 40 typed, None (rows unchanged), the
 -- screen put on Easy, DT7-A (17 again, Default rows follow DT7-A's Hard), DT7-A deleted; CONFIRM, Back and one more
 -- open that starts Default on Normal. CustomGameSettings' own ROWS lines are judged by check.ps1. Never clicks Create.
-if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" or SC.special == "keys" or SC.special == "hints" or SC.special == "signal-a" or SC.special == "signal-b" then
+if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" or SC.special == "keys" or SC.special == "hints" or SC.special == "tree" or SC.special == "signal-a" or SC.special == "signal-b" then
     -- signal-b keeps the match steps (from "match world" on: the grab cases, cold and the computer's text) as its tail.
     local tail = {}
     if SC.special == "signal-b" then for i = MATCH_WORLD_IDX, #steps do tail[#tail + 1] = steps[i] end end
@@ -2508,9 +2532,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 local vb = vbOf()
                 if not vb then return false end
                 local l = listOf(vb)
-                if not TB.bar() then return false end
-                local st = TB.stash()
-                return ours(vb) + (st and ours(st) or 0) >= NROWS
+                if not findIn(rootOf(screen()), "NNWorldSettingsTabs") then return false end -- V8.3.3 story 7: the game's own bar
+                return ours(vb) >= NROWS
             end, 12, "open " .. n .. ": the tab bar and the " .. NROWS .. " rows attached"
         end)
         sstep("sc: settle attach " .. n, function() return after(1), 4 end) -- the insert pass runs on the opened tick
@@ -2518,31 +2541,50 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             Z.opened = Z.opened + 1 -- the opens done (story 40: GRIDREOPEN counts them)
             local vb = vbOf()
             if not check(vb ~= nil, "SCLIST open %d: %s found", n, VB) then Z.allOk = false return end
-            -- Story 21: the box holds the tab bar and MATCH's rows; every game row and every row of ours is once in the box
-            -- or core's stash.
+            -- V8.3.3 story 7: the box holds the game's four groups (VerticalBoxes whose names change at every open) and then the
+            -- seven rows of ours, each once; the groups hold the game's rows (28 Overlay rows and the Forms heading and grid); the
+            -- game's bar is once on the screen; only the first tab's rows of ours (Cold, Frostbite) are shown.
             local l = listOf(vb)
             local got = names(l)
-            local st = TB.stash()
-            local seen, games = {}, {}
-            for _, box in ipairs({ vb, st or false }) do
-                if box then
-                    for _, e in ipairs(listOf(box)) do
-                        if e.ours then seen[e.name] = (seen[e.name] or 0) + 1 else games[#games + 1] = e.name end
-                    end
+            local groups, ourNames, seen = 0, {}, {}
+            local gameKids = {}
+            for _, e in ipairs(l) do
+                if e.ours then
+                    seen[e.name] = (seen[e.name] or 0) + 1
+                    ourNames[#ourNames + 1] = e.name
+                elseif e.w and classOf(e.w) == "VerticalBox" and nameOf(e.w):find("^VerticalBox_%d+$") then
+                    groups = groups + 1
+                    for i = 0, nchild(e.w) - 1 do local c = child(e.w, i) if c then gameKids[#gameKids + 1] = nameOf(c) end end
                 end
             end
+            table.sort(gameKids)
+            local wantKids = { "NNWorldVirusForms", "NNWorldVirusGrid", "Overlay", "Overlay_11", "Overlay_12", "Overlay_13", "Overlay_14", "Overlay_15",
+                "Overlay_16", "Overlay_17", "Overlay_18", "Overlay_19", "Overlay_20", "Overlay_21", "Overlay_22", "Overlay_23", "Overlay_24", "Overlay_25",
+                "Overlay_27", "Overlay_28", "Overlay_29", "Overlay_30", "Overlay_31", "Overlay_32", "Overlay_33", "Overlay_34", "Overlay_35", "Overlay_36",
+                "Overlay_738", "Overlay_9" }
+            table.sort(wantKids)
             local one = true
             for _, k in ipairs(KNOBS) do if seen["r-" .. k] ~= 1 then one = false end end
-            if TB.bar() == nil then one = false end -- the bar once: in the box or pinned above it
-            local sortedG, sortedS = {}, {}
-            for _, g in ipairs(games) do sortedG[#sortedG + 1] = g end
-            for _, g in ipairs(Z.snap or {}) do sortedS[#sortedS + 1] = g end
-            table.sort(sortedG) table.sort(sortedS)
-            local stock = #games == 29 and table.concat(sortedG, ",") == table.concat(sortedS, ",") and Z.snapOurs == 0
-            local okOrder = TB.bar() ~= nil and names(TB.list()) == TB.ROWS.MATCH
-            check(okOrder, "SCTABS open %d: MATCH selected, the box holds the bar and MATCH's rows in order%s", n, okOrder and "" or (": got " .. got))
-            check(stock, "SCSTOCK open %d: the %d game rows each once in the box or core's stash (as read at Construct, none of ours there yet)", n, #games)
-            check(one, "SCONE open %d: one widget per row and one tab bar (%d ids)", n, NROWS)
+            local wantOurs = {}
+            for _, k in ipairs(KNOBS) do wantOurs[#wantOurs + 1] = "r-" .. k end
+            local bar = findIn(rootOf(screen()), "NNWorldSettingsTabs")
+            if bar == nil then one = false end
+            local okOrder = groups == 4 and #l >= 11 and table.concat(ourNames, ",") == table.concat(wantOurs, ",")
+                and names({ table.unpack(l, #l - 6) }) == table.concat(wantOurs, ",")
+            local stock = table.concat(gameKids, ",") == table.concat(wantKids, ",")
+            check(okOrder, "SCTABS open %d: the box holds the game's four groups and then the seven rows in order%s", n, okOrder and "" or (": got " .. got))
+            check(stock, "SCSTOCK open %d: the groups hold the game's %d rows and Forms widgets once each (got %s)", n, #wantKids, table.concat(gameKids, ","))
+            check(one, "SCONE open %d: one widget per row and the game's one tab bar (%d ids)", n, NROWS)
+            local shownBad = {}
+            for _, k in ipairs(KNOBS) do
+                local rw = rowW(k)
+                local v = rw and try(function() return rw:GetVisibility() end)
+                local want = (k == "cold" or k == "frostbite") and "shown" or "collapsed"
+                local have = (v == nil) and "none" or ((v == 1 or v == 2) and "collapsed" or "shown")
+                if have ~= want then shownBad[#shownBad + 1] = k .. "=" .. have end
+            end
+            local okShown = #shownBad == 0
+            check(okShown, "SCSHOWN open %d: only Expedition's rows (Cold Exposure, Frostbite Damage) of ours are shown%s", n, okShown and "" or (": " .. table.concat(shownBad, ",")))
             local w = rowW("enemyDamage")
             local p = w and pathOf(w)
             local new = p ~= nil and not Z.paths[p]
@@ -2558,7 +2600,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                     tostring(cb), tostring(ch), fmtv(cv), tostring(mb), tostring(mh), fmtv(mv))
             end
             if n == 1 or not okOrder then say("SCROWS open %d: %s", n, got) end
-            Z.allOk = Z.allOk and okOrder and stock and one and new
+            Z.allOk = Z.allOk and okOrder and stock and one and new and okShown
             -- Story 22 (GRIDREOPEN): the cards and the four tiles as 2 rows of 7 on every open, no duplicate tile.
             local okG, gs = TB.gridOk()
             if okG then Z.gridGood = (Z.gridGood or 0) + 1 else say("GRIDROWS open %d: %s", n, gs) end
@@ -2622,6 +2664,79 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 START = START, H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request }).cardgc()
         end
     end
+    elseif SC.special == "tree" then
+    -- Game update V8.3.3 story 7 (measurement): START GAME, CONFIGURE, then each of the game's four World Settings tabs by a
+    -- real click, with a SNAP of what each shows (the groups' visibility and labels, the Forms grid) and a shot.
+    click("START GAME tree", function() return prop(liveOf(MENU_SHORT), START) end)
+    sstep("sc: tree open", function() return function() return screen() ~= nil end, 20, "the create-world screen" end)
+    sstep("sc: tree settle", function() return after(3), 6 end)
+    configure("tree")
+    local function snap(label)
+        local function vis(w) local ok, v = pcall(function() return w:GetVisibility() end) return ok and tostring(v) or "?" end
+        local function txt(w) local ok, v = pcall(function() return w:GetText():ToString() end) return ok and v or "" end
+        local function walk(w, d, f)
+            if d > 14 then return end
+            f(w, d)
+            for i = 0, nchild(w) - 1 do local c = child(w, i) if c then walk(c, d + 1, f) end end
+        end
+        local root = rootOf(screen())
+        local shownGroup = 0
+        for _, b in ipairs(FindAllOf("NNWorldSettingsBar") or {}) do
+            if notDefault(b) then
+                for gi = 1, 4 do
+                    local g = try(function() return b.Groups[gi] end)
+                    if valid(g) then
+                        local labels = {}
+                        walk(g, 0, function(w) if classOf(w) == "TextBlock" then labels[#labels + 1] = txt(w) end end)
+                        say("SNAP %s group %d %s vis=%s labels=%s", label, gi, nameOf(g), vis(g), table.concat(labels, " | "))
+                        local v = try(function() return g:GetVisibility() end)
+                        if v ~= nil and v ~= 1 and v ~= 2 then shownGroup = gi end
+                    end
+                end
+            end
+        end
+        local grid = findIn(root, "NNWorldVirusGrid")
+        if grid then walk(grid, 0, function(w, d) say("SNAP %s grid %d %s %s vis=%s %s", label, d, nameOf(w), classOf(w), vis(w), classOf(w) == "TextBlock" and txt(w) or "") end) end
+        local ours = {}
+        for _, k in ipairs(KNOBS) do
+            local rw = rowW(k)
+            local v = rw and try(function() return rw:GetVisibility() end)
+            ours[#ours + 1] = k .. "=" .. tostring(v)
+        end
+        say("SNAP %s rows %s", label, table.concat(ours, ","))
+        local shownRows = {}
+        for _, k in ipairs(KNOBS) do
+            local rw = rowW(k)
+            local v = rw and try(function() return rw:GetVisibility() end)
+            if v ~= nil and v ~= 1 and v ~= 2 then shownRows[#shownRows + 1] = k end
+        end
+        Z.treeGroup, Z.treeRows = shownGroup, table.concat(shownRows, ",")
+        local o = findIn(root, "Overlay_738")
+        if o then say("SNAP %s Overlay_738 vis=%s", label, vis(o)) end
+        local sb = findIn(root, "ScrollBox_54")
+        if sb then local r = absR(sb) if r then say("SNAP %s ScrollBox_54 box=%.0f,%.0f,%.0f,%.0f", label, r.l, r.t, r.r, r.b) end end
+        local bar = findIn(root, "NNWorldSettingsTabs")
+        if bar then local r = absR(bar) if r then say("SNAP %s bar box=%.0f,%.0f,%.0f,%.0f", label, r.l, r.t, r.r, r.b) end end
+    end
+    sstep("sc: snap start", function() snap("start") return after(0.5), 3 end)
+    shot("tree-start")
+    -- Each game tab shows its group and exactly its rows of ours (the follower's 100 ms poll has had the 1.2 s of the click's settle).
+    local TREE_WANT = { [0] = "cold,frostbite", [1] = "revives,classifiedTokens,classifiedTokensMax", [2] = "enemyDamage,spread", [3] = "" }
+    for k = 0, 3 do
+        click("World tab " .. k, function() return findIn(rootOf(screen()), "NNWorldTab" .. k) end)
+        sstep("sc: snap " .. k, function()
+            snap("tab" .. k)
+            check(Z.treeGroup == k + 1 and Z.treeRows == TREE_WANT[k], "TREEROWS tab%d: group %s shown, rows of ours shown [%s] (want group %d, [%s])", k, tostring(Z.treeGroup), tostring(Z.treeRows), k + 1, TREE_WANT[k])
+            return after(0.5), 3
+        end)
+        shot("tree-tab" .. k)
+    end
+    -- Does the game's bar take the tab keys (Q / E) that core's own bar took?
+    click("World tab 0 again", function() return findIn(rootOf(screen()), "NNWorldTab0") end)
+    req("key E", function() return "key E" end, 1.2)
+    sstep("sc: snap E", function() snap("keyE") return after(0.5), 3 end)
+    shot("tree-keyE")
+    confirmBack("tree")
     elseif SC.special == "keys" then
     -- UI design system story 38 (keys.lua, next to this file): the keyboard map and the clickable hints.
     openOnce(1)
