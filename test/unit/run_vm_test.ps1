@@ -186,7 +186,7 @@ try {
     Ok ($r.Out -match 'old-core: Nucleus 0\.2\.0 from .*package-0\.2\.0-stale') 'old-core: the older package found (not the current one)' $r.Out
     Ok ($c.Prepared -and (@($c.Files) -contains 'NuclearNightmare\Binaries\Win64\ue4ss\Mods\Nucleus\Scripts\main.lua') -and (@($c.Files) -contains 'NuclearNightmare\Content\Paks\LogicMods\Nucleus.pak')) 'old-core: the older core and its pak staged' (@($c.Files) -join ', ')
     Ok ((@($c.ModsTxt) -join '|') -eq 'Nucleus : 1|CustomGameSettingsDriver : 1|CustomGameSettings : 1|BPModLoaderMod : 1|Keybinds : 1') 'old-core: core first in mods.txt' (@($c.ModsTxt) -join '|')
-    Ok ($r.Out -match 'forced: Nucleus 0\.2\.0 is installed, but CustomGameSettings needs \^0.59.1' -and $c.ScenarioTxt -eq 'old-core') 'old-core: CustomGameSettings deployed with -Force over the older core' $r.Out
+    Ok ($r.Out -match 'forced: Nucleus 0\.2\.0 is installed, but CustomGameSettings needs \^0.53.0' -and $c.ScenarioTxt -eq 'old-core') 'old-core: CustomGameSettings deployed with -Force over the older core' $r.Out
     Ok ($r.Out -notmatch 'core stub: Nucleus 0.59.1 staged') 'old-core: core''s current package not deployed' $r.Out
     Remove-Item $pkg, $newPkg -Recurse -Force
 
