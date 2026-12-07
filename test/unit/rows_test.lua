@@ -461,34 +461,16 @@ do -- game update V8.3.3 story 31: the game's tabs through core's worldTabs: eac
     U.game.worldTabs = nil
     ok(R:declareWorld(), "no game.worldTabs: the hint bar is still declared")
     eq(count("^ERROR TABS could not be declared: this core has no game.worldTabs$"), 1, "no game.worldTabs: one ERROR naming it")
-    -- BACK presses CONFIRM WORLD SETTINGS' own button (Create_3.OnClicked:Broadcast) on the live screen (story 47)
+    -- BACK is core's: back = { gameButton = "Create_3" } (story 51), no function of ours; core presses CONFIRM WORLD SETTINGS' own
+    -- button on the live screen (story 47's behaviour, now core's: ui.hints.gameButton)
     setup()
     R:declare()
     R:declareWorld()
-    local ran = 0
-    local handlerRan = 0
-    R.o.screen = function() return { [rows.BACK_FN] = function() handlerRan = handlerRan + 1 end,
-        Create_3 = { OnClicked = { Broadcast = function() ran = ran + 1 end } } } end
-    U.hintBar.back()
-    eq(ran, 1, "BACK: CONFIRM WORLD SETTINGS' button click (OnClicked broadcast) ran once")
-    eq(handlerRan, 0, "BACK: the Blueprint handler is not called directly (it leaves the START GAME page collapsed)")
-    eq(count("^HINTS back$"), 1, "BACK: one HINTS back line")
-    R.o.screen = function() return nil end
-    U.hintBar.back()
-    eq(count("^WARN HINTS BACK failed: the screen is not open$"), 1, "BACK without the screen: one WARN, no throw")
-    setup()
-    R:declare()
-    R:declareWorld()
-    R.o.screen = function() return {} end
-    U.hintBar.back()
-    eq(count("^WARN HINTS BACK failed: CONFIRM WORLD SETTINGS %(Create_3%) not found$"), 1, "BACK without the button: one WARN (warn-once), no throw")
-    setup()
-    R:declare()
-    R:declareWorld()
-    R.o.screen = function() return { Create_3 = { OnClicked = { Broadcast = function() error("boom", 0) end } } } end
-    ok(pcall(U.hintBar.back), "BACK with a failing broadcast: no throw")
-    eq(count("^WARN HINTS BACK failed: boom$"), 1, "BACK with a failing broadcast: one WARN naming the error")
-    eq(count("^HINTS back$"), 0, "BACK with a failing broadcast: no HINTS back line")
+    eq(type(U.hintBar.back), "table", "BACK: a gameButton table, not a function of ours")
+    eq(U.hintBar.back.gameButton, "Create_3", "BACK: the game's own CONFIRM WORLD SETTINGS button")
+    eq(U.hintBar.back.fallback, nil, "BACK: no fallback (core logs one WARN when it can't press)")
+    eq(rows.BACK.gameButton, "Create_3", "rows.BACK names Create_3")
+    eq(R.back, nil, "the mod's own back handler is gone")
     -- a core without hint bars: one WARN, false
     setup()
     R:declare()
