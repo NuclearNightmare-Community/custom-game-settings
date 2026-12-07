@@ -22,7 +22,7 @@ Game: Nuclear Nightmare V8.3.3 (build 27145386). UE4SS: v3.0.1-1181-g83330635. N
 - Verified on V8.3.3 (build 27145386, 2026-12-05): `presets` and `screen-opens` pass (VM), `mod.json` `game` names V8.3.3 and 27145386. `default` ended NOT SHOWN in four runs (see below), so the damage-at-Default check of V8.3.3 is not proven.
 - For players: the World Settings tabs are the game's; this mod's rows sit under the game's rows of the same tab. Three things from the old tab bar were gone for this change and came back with story 31 (below): X (RESET TAB), the dots after the tab labels, and LB / RB (Q / E) for the tabs. Still gone: Create World's Nucleus look on Auto (it shows the game's look; the Theme setting still restyles it).
 
-- Release scripts story 2: `build.ps1` and `deploy.ps1` regenerate `Scripts/need.lua` from `mod.json` `dependsOn` with the workspace's `tools/release/need.ps1` (`Update-NeedLua` in `deploy-lib.ps1`; a clone without the workspace leaves the file as it is and fails if it is missing), and `deploy_test` checks the file against the generator. `check.ps1` also accepts a READY `need=` with the caret kept.
+- Release scripts story 2: `build.ps1` and `deploy.ps1` regenerate `Scripts/need.lua` from `mod.json` `dependsOn` with the workspace's `tools/release/need.ps1` (`Update-NeedLua` in `deploy-lib.ps1`; a clone without the workspace leaves the file as it is and fails if it is missing), and `deploy_test` checks the file against the generator.
 
 ### Removed
 

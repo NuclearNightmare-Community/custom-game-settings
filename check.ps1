@@ -193,7 +193,7 @@ $always = @(
 $preCoreWarn = "\[$C\] WARN running on $K \d+\.\d+\.\d+ before 0\.4\.0 \(dev only\): no UI\s*$" # 0.4.0: the first core with the UI
 $running = @(
     "\[$C\] CONNECT ok $K \d+\.\d+\.\d+ "
-    "#1|\[$C\] READY version=$([regex]::Escape($manifest.version)) $K=\d+\.\d+\.\d+ need=(?:\^|>=)?\d+\.\d+\.\d+\s*$"
+    "#1|\[$C\] READY version=$([regex]::Escape($manifest.version)) $K=\d+\.\d+\.\d+ need=\d+\.\d+\.\d+\s*$"
     "!\[$C\] ERROR"
     # The only WARNs allowed: the dev core mode's own line (judged below) and core's HUD timing under our tag (soft).
     # tree, keys, hints and the marks part (screen, screen-marks): core's own one-time WARN when the reset confirm opens over World Settings (screen.lua, warnOnce): focus ends on the
@@ -686,8 +686,8 @@ if ($Scenario -in @('ready', 'host', 'hand', 'presets', 'signal') + @(if ($isScr
         else { Fail "core $($connected[0]) satisfies $range but a pre-core WARN was logged ($anyPre)" }
     }
     # READY's need: dependsOn's minimum, or 0.3.0 only in the dev core mode (with its WARN).
-    $readyLine = @($lines | Where-Object { $_ -match "\[$C\] READY .* need=(?:\^|>=)?\d+\.\d+\.\d+" })[0]
-    if ($readyLine -and $readyLine -match 'need=(?:\^|>=)?(\d+\.\d+\.\d+)') {
+    $readyLine = @($lines | Where-Object { $_ -match "\[$C\] READY .* need=\d+\.\d+\.\d+" })[0]
+    if ($readyLine -and $readyLine -match 'need=(\d+\.\d+\.\d+)') {
         $gotNeed = $Matches[1]
         if ($gotNeed -eq $needVer) { Pass "READY need=$gotNeed is dependsOn's minimum" }
         elseif ($gotNeed -eq '0.3.0' -and $anyPre -ge 1) { Pass 'READY need=0.3.0 in the dev core mode (pre-core WARN present)' }
