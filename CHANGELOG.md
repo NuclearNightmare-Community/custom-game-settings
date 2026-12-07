@@ -35,25 +35,20 @@ Game: Nuclear Nightmare V8.3.3 (build 27145386). UE4SS: v3.0.1-1181-g83330635. N
 - Driver: the new VM scenario `tree` (clicks each game tab, logs `SNAP` lines for the groups, the Forms grid and which of this mod's rows are visible, takes a shot per tab, presses E), the `opens` part's checks rewritten for the groups (`SCTABS`, `SCSTOCK`, `SCONE`, `SCSHOWN`), and a `grounded` step in the match scenarios (the V8.3.3 match starts on the cargo plane, about 40 s cruise and 20 s descent; the step waits for the real landing, z under 10000, and then 5 s of steady height, giving up after 170 s). The `screen` parts `tabs`, `rows`, `enemies`, `marks` and `theme` and the scenarios `keys`, `hints` and `tabspike` still drive the old tab bar and are not re-baselined for V8.3.3 (a story is proposed in the spec's result).
 - Driver waits for the real landing (game update V8.3.3 story 23): the `grounded` step passed during the cargo plane's cruise (z steady about 38000 for 5 s), so the Meek spawned 700 units away on the plane and `default` ended NOTSHOWN. The step now also requires z under 10000. VM (V8.3.3): `default`, `flip`, `per-enemy`, `clash` and `scaled` pass, with `GROUNDED still z=` between -368 and 181 (about 75 to 93 s). Two earlier runs landed far from the usual spot (flip z=2725, clash z=-549) and ended NOTSHOWN with a real landing, so the Meek not hitting there has another cause (unproven; the same scenarios passed on rerun).
 
-
-## [0.5.6] - 2026-12-01
-
-Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.56.0 or newer (`^0.56.0`, read as a minimum).
-
 ### Added
 
 - UI design system story 39 (clickable hints that show the keyboard keys, from Nucleus 0.56.0). The key-hint bar on Create World and the enemy popup's bar are buttons: a click on **RESET ROW** resets the row that last held focus (`core.ui.row.resetFocused`; the popup's for its window), a click on **RESET TAB** opens core's reset confirm for the tab bar (`core.ui.game.tabs.askReset`), both on the next game-thread tick. On MATCH and WORLD both stay in the bar, greyed, and a click runs nothing. While the keyboard is the current device the two items show the chips **Del** and **Shift+Del**; while the pad is current they show the pad's Y and X glyphs as before. A fault in either action is one WARN. Needs Nucleus 0.56.0, so `dependsOn` is `^0.56.0`; the version stays 0.5.x, so a lobby with 0.5.5 players keeps its net compatibility (no wire change).
 - Tests: `rows_test` (the chips, an enabled click on the next tick, a greyed click, a throwing action), `popup_test` (the popup's Del chip and click), the driver's scenario `hints` (VM only: a click on each enabled hint, a click on a greyed one, screenshots of the bar with the keyboard and the pad current).
 
-## [0.5.5] - 2026-11-30
-
-Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.54.0 or newer (`^0.54.0`, read as a minimum).
+For players: Hints can be clicked and show their keyboard key.
 
 ### Added
 
 - UI design system story 40 (no shipped code change): the driver's screen scenario (about 24 minutes in the VM) also runs as six smaller VM-only scenarios by area, screen-opens, screen-tabs, screen-rows, screen-enemies, screen-marks and screen-theme, which together do exactly its checks (screen is still the whole flow in one launch); scenarios.psd1 is now the one table of scenario names, VM-only reasons and limits; README table: which scenario covers which checks and shots. check.ps1 -ShowExpected prints a scenario's required lines.
 - UI design system story 38 (one keyboard map, from Nucleus 0.54.0). On Create World and in the enemy popup the keyboard resets a row with **Delete** (the focused row, when its dot shows) and a tab with **Shift+Delete** (core's confirm), tabs are **Q / E** (they type while a slider's box types); the printable X and Y no longer reset anything (the pad's X and Y do as before). The mod's code needed no change: core's key loop and window map do this; the version and the minimum core move. The key hints' chips and clicks are story 39.
 - Tests: the driver's scenario `keys` (VM only: Q / E, Shift+Delete with nothing to reset, the printable X, Y and R doing nothing, Delete, Shift+Delete and its confirm, Q / E typed into a slider's box), and the marks scenario's keys now Delete and Shift+Delete.
+
+For players: UI design system story 40 (no shipped code change): the driver's screen scenario (about 24 minutes in the VM) also runs as six smaller VM-only scenarios by a...
 
 ## [0.5.4] - 2026-11-29
 
