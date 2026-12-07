@@ -95,6 +95,11 @@ M.HINTS_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", labe
 -- Story 19: the same bar with RESET ROW and RESET TAB disabled (core 0.50.0's hint item flag), for tabs with nothing to reset.
 M.HINTS_NO_RESET = { { key = "a", label = "SELECT" }, { key = "y", kb = "del", label = "RESET ROW", disabled = true },
                      { key = "x", kb = "shiftdel", label = "RESET TAB", disabled = true }, { key = "lbrb", label = "TABS" } }
+-- Story 51 (core ui.hints.gameButton): B BACK on the hint bar presses CONFIRM WORLD SETTINGS' own button (Create_3), as a click
+-- on it does: core resolves it on the live screen at the press, proves it alive and drawn, and broadcasts OnClicked under pcall
+-- (one WARN per bar if it can't). The game's click path closes the panel and shows the START GAME page (Overlay_2) again
+-- (story 47); presets.lua hooks the handler it runs (BACK_FN, onPanelClosed). Replaces the mod's own broadcast (A:back).
+M.BACK = { gameButton = "Create_3" }
 M.BACK_FN = "BndEvt__CreateServer_Create_3_K2Node_ComponentBoundEvent_10_OnButtonClickedEvent__DelegateSignature"
 
 -- The labels (mod.json's settings labels; modjson_test checks they agree).
@@ -359,7 +364,8 @@ function A:declareWorld()
         self.o.warnOnce("rows-tabs-core", "TABS this core has no hint bars; no key hints")
     else
         local okC, errC = pcall(function()
-            self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = function() self:back() end,
+            self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = M.BACK, -- story 51: core presses the game's own button
+                                          
                                           place = { host = M.HOST, container = M.HINT_BOX, at = "end" } }
         end)
         if not okC then self:say("error", "HINTS could not be declared: %s", tostring(errC)) end
@@ -400,22 +406,6 @@ function A:declareGrid()
     self:say("info", "GRID declared rows=%d container=%s align=%s frame=%s", M.GRID_ROWS, M.ENEMY_BOX, M.GRID_ALIGN, tostring(M.GRID_FRAME))
     self:refreshMarks()
     return true
-end
-
--- Story 21, changed by game update V8.3.3 story 47: B BACK on the hint bar presses CONFIRM WORLD SETTINGS' own button
--- (Create_3's OnClicked broadcast), as a click on it does: the panel closes, the values stay, and the game's click path
--- shows the START GAME page (Overlay_2, CONFIGURE's parent) again. Calling the Blueprint handler (M.BACK_FN) alone
--- closes the panel and leaves that page collapsed, so Create World draws nothing and CONFIGURE takes no click (story 46).
--- The handler is what the button's OnClicked runs (Overlay_0 hidden) and what presets.lua hooks (onPanelClosed). Never raises.
-function A:back()
-    local ok, err = pcall(function()
-        local s = self.o.screen and self.o.screen()
-        if s == nil then error("the screen is not open", 0) end
-        local btn = s.Create_3
-        if btn == nil then error("CONFIRM WORLD SETTINGS (Create_3) not found", 0) end
-        btn.OnClicked:Broadcast()
-    end)
-    if ok then self:say("info", "HINTS back") else self.o.warnOnce("rows-back", "HINTS BACK failed: %s", tostring(err)) end
 end
 
 -- ---------------------------------------------------------------- story 23: dots, badges, hints, reset

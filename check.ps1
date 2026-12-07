@@ -374,7 +374,7 @@ $screenPart = [ordered]@{
         "\[$D\] OK TABWRAP "
         "\[$D\] OK TABTYPE "
         "\[$D\] OK TABBACK .*the START GAME page shown \(Overlay_2 [04]\), CONFIGURE and its parents shown yes\s*$"   # story 47: what is drawn, not only the panel's flag
-        "#1|\[$C\] HINTS back\s*$"   # TABBACK's click only: a real Escape closes the panel through the game's own handling (story 46), no back runs
+        "!\[$C\] WARN hint bar 'hints' back: "   # story 51: core pressed Create_3 (TABBACK's drawn-state check proves the click), no WARN that it could not
         "\[$D\] OK TABCLOSED "
         "\[$D\] OK TABREOPEN "
         "\[$D\] OK CWESC "   # a real Escape on CONFIGURE closes the panel (the game's own handling; story 47 reworded it)

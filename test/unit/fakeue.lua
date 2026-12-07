@@ -599,7 +599,7 @@ function F.ui()
         create = function(o)
             call("hints.create", o)
             local onWindow = type(o.place) == "table" and o.place.screen ~= nil and o.back == nil -- story 23: the popup's
-            assert(type(o.id) == "string" and (onWindow or (type(o.back) == "function" and type(o.place) == "table" and o.place.container ~= nil)),
+            assert(type(o.id) == "string" and (onWindow or ((type(o.back) == "function" or (type(o.back) == "table" and type(o.back.gameButton) == "string")) and type(o.place) == "table" and o.place.container ~= nil)),
                 "hints.create: id, back, place = { host, container, at } (or place = { screen } on a window)")
             U.checkHintItems(o.items)
             if onWindow then U.windowHints = o else U.hintBar = o end

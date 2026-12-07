@@ -431,7 +431,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK TABWRAP E on Supplies selects Expedition (expedition)'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
     (DR 'OK TABNIGHTMARE Nightmare on Enemies'), (DR 'OK TABPRESET DT7-A selected on Supplies, then Expedition'),
     (DR 'OK RENAME the Playable Enemy tile reads ''PLAYABLE / ENEMY'''), (DR 'OK DISMISS a click outside the popup'), (DR 'OK TIP Meek, Stalker'),
-    (DR 'OK TABBACK a real click on B BACK: the panel closed (Overlay_0 2), the screen open, the values kept (Enemy Damage '', was ''), the START GAME page shown (Overlay_2 4), CONFIGURE and its parents shown yes'), (D 'HINTS back'), (DR 'OK TABCLOSED E with CONFIGURE closed: no switch (supplies)'),
+    (DR 'OK TABBACK a real click on B BACK: the panel closed (Overlay_0 2), the screen open, the values kept (Enemy Damage '', was ''), the START GAME page shown (Overlay_2 4), CONFIGURE and its parents shown yes'), (DR 'OK TABCLOSED E with CONFIGURE closed: no switch (supplies)'),
     (DR 'OK TABREOPEN CONFIGURE again on the same screen'),
     (DR 'OK CWESC a real Escape on CONFIGURE: the game closed the panel (Overlay_0 1), the screen open, CONFIGURE and its parents shown yes'), # story 47
     # Story 22: the grid
