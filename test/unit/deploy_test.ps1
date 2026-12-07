@@ -54,6 +54,16 @@ $mainLua = Get-Content (Join-Path $repo 'Scripts\main.lua') -Raw
 $needLua = Get-Content (Join-Path $repo 'Scripts\need.lua') -Raw
 Ok ($mainLua -match 'pcall\(require, "need"\)' -and $mainLua -notmatch 'local NEED = "') 'main.lua: NEED comes from the generated need.lua, no literal'
 Ok ($needLua -match 'need = "\^0\.59\.1"') 'need.lua: dependsOn minimum (^0.59.1)'
+# Scripts/need.lua is what tools/release/need.ps1 writes for mod.json (same text as the generator, written here the same way).
+$needWant = "-- Generated from mod.json dependsOn by tools/release/need.ps1 (the build and deploy step runs it). Do not edit.`n" +
+    "return { core = `"$($m.dependsOn[0].id)`", need = `"$($m.dependsOn[0].version)`" }`n"
+Eq ([IO.File]::ReadAllText((Join-Path $repo 'Scripts\need.lua')).Replace("`r`n", "`n")) $needWant 'need.lua: equals the generator output for mod.json dependsOn'
+Ok ($ModScripts -contains 'need.lua') 'ModScripts: need.lua is installed and packaged'
+$needTool = Find-NeedTool $repo
+if ($needTool) {
+    & pwsh -NoProfile -NonInteractive -File $needTool -Repo $repo -Check *> $null
+    Eq $LASTEXITCODE 0 'need.ps1 -Check: need.lua is in sync with mod.json'
+}
 Ok ($mainLua -match 'local VERSION = "0.5.6"') 'main.lua: VERSION = mod.json version'
 Ok ($mainLua -match 'local PRE_NEED = "0\.3\.0"') 'main.lua: PRE_NEED = deploy.ps1''s -PreCore range minimum'
 Ok ((Get-Content (Join-Path $repo 'deploy.ps1') -Raw) -match "\`$PreCoreRange = '\^0\.3\.0'") 'deploy.ps1: -PreCore accepts ^0.3.0'
@@ -321,6 +331,56 @@ try {
     Ok ($LASTEXITCODE -ne 0) 'build: a missing script fails'
 } finally {
     Remove-Item $btmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# ---------------------------------------------------------------- Update-NeedLua / Find-NeedTool, in a fake workspace
+$ntmp = Join-Path ([IO.Path]::GetTempPath()) "cgs-need-test-$PID"
+try {
+    $ws = Join-Path $ntmp 'ws'
+    $modRepo = Join-Path $ws 'mods\x'
+    $stub = Join-Path $ws 'tools\release\need.ps1' # a stub generator: writes a marker, so "the tool ran" is visible
+    New-Item -ItemType Directory -Force (Join-Path $modRepo 'Scripts'), (Split-Path $stub) | Out-Null
+    Set-Content $stub 'param([string] $Repo, [switch] $Check, [string] $CoreId) [IO.File]::WriteAllText((Join-Path $Repo "Scripts/need.lua"), "regenerated`n"); exit 0'
+    Set-Content (Join-Path $modRepo 'mod.json') '{ "id": "a.x", "dependsOn": [ { "id": "nuclearnightmare-community.nucleus", "version": "^1.2.3" } ] }'
+    $needLua = Join-Path $modRepo 'Scripts\need.lua'
+    & git -C $modRepo init -q 2>$null
+    & git -C $modRepo -c user.email=t@t -c user.name=t commit -q --allow-empty -m init 2>$null
+    Eq (Find-NeedTool $modRepo) $stub 'Find-NeedTool: <ws>/mods/<name> finds <ws>/tools/release/need.ps1'
+    Set-Content $needLua 'stale'
+    Update-NeedLua $modRepo
+    Eq ((Get-Content $needLua -Raw).Trim()) 'regenerated' 'Update-NeedLua: tool found -> regenerates a stale need.lua'
+    & git -C $modRepo -c user.email=t@t -c user.name=t worktree add -q (Join-Path $modRepo '.worktrees\w') -b wt 2>$null
+    $wt = Join-Path $modRepo '.worktrees\w'
+    Eq (Find-NeedTool $wt) $stub 'Find-NeedTool: from a worktree too'
+    Remove-Item $needLua
+    Update-NeedLua $modRepo
+    Ok (Test-Path $needLua) 'Update-NeedLua: tool found -> creates a missing need.lua'
+    Set-Content $stub 'exit 3'
+    Throws { Update-NeedLua $modRepo } 'need.ps1 failed' 'Update-NeedLua: a failing tool throws'
+    Remove-Item $stub
+    Eq (Find-NeedTool $modRepo) $null 'Find-NeedTool: no tool in the workspace -> $null'
+    Set-Content $needLua 'stale'
+    Update-NeedLua $modRepo
+    Eq ((Get-Content $needLua -Raw).Trim()) 'stale' 'Update-NeedLua: tool absent -> leaves need.lua untouched'
+    Remove-Item $needLua
+    Throws { Update-NeedLua $modRepo } 'Scripts/need.lua is missing' 'Update-NeedLua: tool absent, need.lua missing, core dependsOn -> throws'
+    # a repo outside <ws>/mods/ never finds a tool, and a mod without a core dependsOn needs no file
+    $other = Join-Path $ntmp 'other\y'
+    New-Item -ItemType Directory -Force (Join-Path $other 'Scripts') | Out-Null
+    & git -C $other init -q 2>$null
+    Set-Content (Join-Path $other 'mod.json') '{ "id": "a.y", "dependsOn": [] }'
+    Eq (Find-NeedTool $other) $null 'Find-NeedTool: a repo outside a mods folder -> $null'
+    Update-NeedLua $other
+    Ok (-not (Test-Path (Join-Path $other 'Scripts\need.lua'))) 'Update-NeedLua: no core dependsOn -> no need.lua, no error'
+    Set-Content (Join-Path $other 'mod.json') '{ "id": "a.y" }'
+    Update-NeedLua $other
+    Ok $true 'Update-NeedLua: no dependsOn key at all -> no error'
+    $plain = Join-Path $ntmp 'plain'
+    New-Item -ItemType Directory -Force $plain | Out-Null
+    Set-Content (Join-Path $plain 'mod.json') '{ "id": "a.z", "dependsOn": [ { "id": "nuclearnightmare-community.nucleus", "version": ">=1.0.0" } ] }'
+    Throws { Update-NeedLua $plain } 'Scripts/need.lua is missing' 'Update-NeedLua: not a git repo -> no tool, missing need.lua throws'
+} finally {
+    Remove-Item $ntmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host ("deploy_test: {0} passed, {1} failed" -f $script:passed, $script:failed)
