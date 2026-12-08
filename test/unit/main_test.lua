@@ -10,6 +10,12 @@ local ok, eq = H.ok, H.eq
 local MAIN = ROOT .. "/Scripts/main.lua"
 local realLoadfile, realLoad, realOpen = loadfile, load, io.open
 local W, S -- the fake world; S.dev is the text of dev.lua (nil: no file)
+-- version and need come from mod.json, so a cleanup or a release does not break these checks
+local MJ = assert(realOpen(ROOT .. "/mod.json", "rb")):read("a")
+local VER = MJ:match('"version": "(%d+%.%d+%.%d+)"')
+local NEEDV = MJ:match('"dependsOn".-"version": "[%^>=]*(%d+%.%d+%.%d+)"')
+local function pat(s) return (s:gsub("%.", "%%.")) end
+local VERNUM = (function() local _, mi, pa = VER:match("^(%d+)%.(%d+)%.(%d+)$"); return tonumber(mi) * 1000 + tonumber(pa) end)()
 
 local function newLog(tag)
     local L = { debugEnabled = false }
@@ -116,11 +122,11 @@ do
     boot()
     eq(#S.connects, 1, "connect called once")
     local c = S.connects[1]
-    ok(c.mod == "CustomGameSettings" and c.need == "0.59.1", "connect{ mod = 'CustomGameSettings', need = '0.59.1' }", tostring(c.mod) .. " " .. tostring(c.need))
+    ok(c.mod == "CustomGameSettings" and c.need == NEEDV, "connect{ mod = 'CustomGameSettings', need = '0.53.0' }", tostring(c.mod) .. " " .. tostring(c.need))
     eq(#W.printed, 0, "nothing printed during main.lua")
     eq(#W.loadMapHooks, 0, "no hook before connect succeeds")
     -- old core: connect logs the one ERROR line itself; onFail adds nothing and registers nothing.
-    c.onFail("Nucleus 0.3.0 is older than CustomGameSettings needs (0.59.1). Update Nucleus.")
+    c.onFail("Nucleus 0.3.0 is older than CustomGameSettings needs (0.53.0). Update Nucleus.")
     eq(#W.printed, 0, "onFail adds no line (connect logged the cause)")
     eq(#W.loadMapHooks, 0, "onFail: no hook registered")
 end
@@ -138,7 +144,7 @@ do
     ready(core)
     eq(#W.loadMapHooks, 1, "one LoadMap hook after connect")
     eq(count("^%[CustomGameSettings%] WORLD host=false standalone=true map=NewMainMenu$"), 1, "the menu world evaluated at ready")
-    eq(count("^%[CustomGameSettings%] READY version=0%.5%.6 Nucleus=0%.59%.1 need=0%.59%.1$"), 1, "READY line")
+    eq(count("^%[CustomGameSettings%] READY version=" .. pat(VER) .. " Nucleus=0%.59%.1 need=" .. pat(NEEDV) .. "$"), 1, "READY line")
     local iw, ir
     for i, l in ipairs(W.printed) do if l:find("WORLD", 1, true) then iw = iw or i end if l:find("READY", 1, true) then ir = i end end
     ok(iw and ir and iw < ir, "WORLD for the current world comes before READY")
@@ -256,35 +262,35 @@ do
     eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.3%.0 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore: one pre-core WARN")
     eq(count("WARN"), 1, "preCore: no other WARN")
     ok(core.log.debugEnabled == true, "debug = true turns DEBUG lines on")
-    eq(count("READY version=0%.5%.6 Nucleus=0%.3%.0 need=0%.3%.0$"), 1, "preCore: READY names need 0.3.0")
+    eq(count("READY version=" .. pat(VER) .. " Nucleus=0%.3%.0 need=0%.3%.0$"), 1, "preCore: READY names need 0.3.0")
     W.loadMapHooks[1](nil, W.param(W.menu))
     eq(count("DEBUG WORLD again map=NewMainMenu"), 1, "debug: the repeat is a DEBUG line")
 end
 do -- dev.lua without preCore (what deploy -Test -PreCore writes on core 0.4.x) on core 0.59.1: connects, no pre-core WARN.
     boot{ dev = "return { debug = true }" }
-    eq(S.connects[1].need, "0.59.1", "dev.lua without preCore: need 0.59.1")
+    eq(S.connects[1].need, NEEDV, "dev.lua without preCore: need 0.53.0")
     ok(ready(newCore("0.59.1")), "dev.lua without preCore on core 0.59.1: connects")
     eq(count("running on"), 0, "dev.lua without preCore: no pre-core WARN")
-    eq(count("READY version=0%.5%.6 Nucleus=0%.59%.1 need=0%.59%.1$"), 1, "dev.lua without preCore: READY need 0.59.1")
+    eq(count("READY version=" .. pat(VER) .. " Nucleus=0%.59%.1 need=" .. pat(NEEDV) .. "$"), 1, "dev.lua without preCore: READY need 0.53.0")
 end
 do -- preCore on core 0.59.1 needs 0.3.0, a minimum 0.59.1 meets (core's rule since 0.5.0): connect accepts (DW-86).
     boot{ dev = "return { debug = true, preCore = true }" }
     ok(ready(newCore("0.59.1")), "preCore on core 0.59.1: connect accepts")
     eq(count("ERROR"), 0, "preCore on core 0.59.1: no ERROR line")
-    eq(count("READY version=0%.5%.6 Nucleus=0%.59%.1 need=0%.3%.0$"), 1, "preCore on core 0.59.1: READY names need 0.3.0")
+    eq(count("READY version=" .. pat(VER) .. " Nucleus=0%.59%.1 need=0%.3%.0$"), 1, "preCore on core 0.59.1: READY names need 0.3.0")
     eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.59%.1 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore on core 0.59.1: the pre-core WARN")
 end
-do -- normal need 0.59.1 on core 0.3.0: refused with core's line (the old-core scenario).
+do -- normal need 0.53.0 on core 0.3.0: refused with core's line (the old-core scenario).
     boot()
-    ok(not ready(newCore("0.3.0")), "core 0.3.0, need 0.59.1: refused")
-    eq(count("^%[CustomGameSettings%] ERROR Nucleus 0%.3%.0 is older than CustomGameSettings needs %(0%.59%.1%)%. Update Nucleus%. CustomGameSettings will not run%.$"), 1, "old core: core's one line")
+    ok(not ready(newCore("0.3.0")), "core 0.3.0, need 0.53.0: refused")
+    eq(count("^%[CustomGameSettings%] ERROR Nucleus 0%.3%.0 is older than CustomGameSettings needs %(" .. pat(NEEDV) .. "%)%. Update Nucleus%. CustomGameSettings will not run%.$"), 1, "old core: core's one line")
     eq(ours(), 1, "old core: exactly one line")
     eq(#W.loadMapHooks, 0, "old core: no hook")
 end
 do -- A broken dev.lua: ignored, one WARN after connect, normal need; nothing printed before connect.
     boot{ dev = "return {" }
     eq(#W.printed, 0, "broken dev.lua: nothing before connect")
-    eq(S.connects[1].need, "0.59.1", "broken dev.lua: need 0.59.1")
+    eq(S.connects[1].need, NEEDV, "broken dev.lua: need 0.53.0")
     ready(newCore())
     eq(count("^%[CustomGameSettings%] WARN dev%.lua could not be read"), 1, "broken dev.lua: one WARN")
     boot{ dev = "return 7" }
@@ -294,7 +300,7 @@ do -- A broken dev.lua: ignored, one WARN after connect, normal need; nothing pr
     ready(newCore())
     eq(count("WARN dev%.lua did not return a table"), 1, "dev.lua can't reach os (empty environment)")
     boot{ dev = "return { preCore = 'yes' }" }
-    eq(S.connects[1].need, "0.59.1", "preCore must be the boolean true")
+    eq(S.connects[1].need, NEEDV, "preCore must be the boolean true")
 end
 do -- A failed connect with a broken dev.lua stays one line (the dev problem is never printed).
     boot{ dev = "return {" }
@@ -501,9 +507,9 @@ do -- a full core: no net line; the host publishes under mod.json's own id at th
     W.fire(UFF5, W.p(nil))
     local keys = {}
     for _, kv in ipairs(core.net.published) do keys[#keys + 1] = kv[1] .. "=" .. tostring(kv[2]) end
-    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=5006,nuclearnightmare-community.custom-game-settings.compat=5000",
+    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=" .. VERNUM .. ",nuclearnightmare-community.custom-game-settings.compat=5000",
         "publish: ver, compat and the set knob under mod.json's id")
-    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=5006 compat=5000$"), 1, "publish: one NET line")
+    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=" .. VERNUM .. " compat=5000$"), 1, "publish: one NET line")
 end
 for _, missing in ipairs({ "net.publish", "net.read", "net.presence", "net.compatible", "net.versionsCompatible" }) do
     boot{ dev = 'return { knobs = "enemyDamage=25" }' }
