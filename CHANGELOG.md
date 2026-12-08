@@ -4,7 +4,7 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
-Game: Nuclear Nightmare V8.3.3 (build 27145386). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.59.1 or newer (`^0.59.1`, read as a minimum).
+Game: Nuclear Nightmare V8.3.4 (build 27195472). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.59.1 or newer (`^0.59.1`, read as a minimum).
 
 ### Changed
 
@@ -47,6 +47,11 @@ For players: Hints can be clicked and show their keyboard key.
 - Tests: the driver's scenario `keys` (VM only: Q / E, Shift+Delete with nothing to reset, the printable X, Y and R doing nothing, Delete, Shift+Delete and its confirm, Q / E typed into a slider's box), and the marks scenario's keys now Delete and Shift+Delete.
 
 For players: UI design system story 40 (no shipped code change): the driver's screen scenario (about 24 minutes in the VM) also runs as six smaller VM-only scenarios by a...
+
+### Verified
+
+- Re-verified on V8.3.4 (build 27195472, 2026-12-08; game-update V8.3.4 story 3): default, presets (host-lock VM runs) and screen-opens in the VM; Tower Island. `mod.json` `game` names V8.3.4 and 27195472. For players: none.
+
 
 ## [0.5.4] - 2026-11-29
 
