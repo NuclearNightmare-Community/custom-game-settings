@@ -4,7 +4,7 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
-Game: Nuclear Nightmare V8.3.4 (build 27195472). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.59.1 or newer (`^0.59.1`, read as a minimum).
+Game: Nuclear Nightmare V8.3.5 (build 27253792). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.59.1 or newer (`^0.59.1`, read as a minimum).
 
 ### Changed
 
@@ -50,6 +50,7 @@ For players: UI design system story 40 (no shipped code change): the driver's sc
 
 ### Verified
 
+- Re-verified on V8.3.5 (build 27253792, 2026-12-10; game-update V8.3.5 story 3): the default, presets and screen-opens scenarios in the VM (presets passed on the second run after one menu-open timeout on the first: 53 of 53); Tower Island. `mod.json` `game` names V8.3.5 and 27253792. For players: none.
 - Re-verified on V8.3.4 (build 27195472, 2026-12-08; game-update V8.3.4 story 3): default, presets (host-lock VM runs) and screen-opens in the VM; Tower Island. `mod.json` `game` names V8.3.4 and 27195472. For players: none.
 
 
