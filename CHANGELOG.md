@@ -8,6 +8,8 @@ Game: Nuclear Nightmare V8.3.5 (build 27253792). UE4SS: v3.0.1-1181-g83330635. N
 
 ### Changed
 
+- `mod.json` `game.unverified` is `allow`: the mod keeps running on game builds it hasn't been verified on yet (V8.3.6, build 27286658, came out 2026-12-10) instead of being held back. For players: the mod keeps working right after a game update, before it has been re-checked.
+
 - Game update V8.3.3 story 51 (story 48's fix story 2, Nucleus main `334d0d2`, feature `ui.hints.gameButton`): the World Settings hint bar's B BACK is `back = { gameButton = "Create_3" }`: core presses CONFIRM WORLD SETTINGS' own button on the live screen (proves it alive and drawn, broadcasts `OnClicked` under pcall, one WARN per bar if it can't) instead of this mod's own broadcast, so `A:back` and its `HINTS back` log line are gone (core's debug line `hint bar 'hints' back: pressed the game's button` replaces it, and `check.ps1` now fails on core's WARN that it could not press). Same behaviour as story 47: the panel closes, the values stay, the START GAME page shows again. `dependsOn` and `Scripts/need.lua` stay at `^0.59.1`, read as a minimum: this needs a Nucleus that has `ui.hints.gameButton` (main `334d0d2`, the next Nucleus release; the dev build stamps it); on a core without it the bar is refused and the hint bar is missing, one ERROR (`HINTS could not be declared`). `CWESC` already says what Escape does (the game closes the panel, story 47).
 - For players: nothing you see changes; B BACK on the World Settings panel still returns to START GAME with CONFIGURE working. Needs the next Nucleus release.
 
