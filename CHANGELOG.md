@@ -4,6 +4,8 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-10
+
 Game: Nuclear Nightmare V8.3.5 (build 27253792). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.59.1 or newer (`^0.59.1`, read as a minimum).
 
 ### Changed
