@@ -4,6 +4,10 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
+### Verified
+
+- Re-verified on V8.3.6 (build 27286658, 2026-12-10; game update V8.3.6 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.6 and 27286658. For players: none.
+
 ## [0.6.0] - 2026-12-10
 
 Game: Nuclear Nightmare V8.3.5 (build 27253792). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.59.1 or newer (`^0.59.1`, read as a minimum).
