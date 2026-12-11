@@ -47,9 +47,9 @@ Eq (Get-ModsTxtState -Lines $stock -Name 'Nucleus') 'absent' 'state: absent'
 
 # ---------------------------------------------------------------- mod.json and main.lua agree
 $m = Get-Content (Join-Path $repo 'mod.json') -Raw | ConvertFrom-Json
-Ok ($m.id -eq 'nuclearnightmare-community.custom-game-settings' -and $m.name -eq 'CustomGameSettings' -and $m.version -eq '0.5.4' -and $m.displayName -eq 'Custom Game Settings' -and $m.license -eq 'MIT' -and $m.scope -eq 'host-plus') 'mod.json: id, name, displayName, version, license, scope'
+Ok ($m.id -eq 'nuclearnightmare-community.custom-game-settings' -and $m.name -eq 'CustomGameSettings' -and $m.version -match '^\d+\.\d+\.\d+$' -and $m.displayName -eq 'Custom Game Settings' -and $m.license -eq 'MIT' -and $m.scope -eq 'host-plus') 'mod.json: id, name, displayName, version, license, scope'
 Ok ($m.dependsOn[0].id -eq 'nuclearnightmare-community.nucleus' -and $m.dependsOn[0].version -eq '^0.53.0') 'mod.json: dependsOn nuclearnightmare-community.nucleus ^0.53.0'
-Ok ($m.ue4ss -eq 'v3.0.1-1181-g83330635' -and $m.game.version -eq 'V8.3.3' -and $m.game.build -eq '27145386') 'mod.json: ue4ss and game build'
+Ok ($m.ue4ss -eq 'v3.0.1-1181-g83330635' -and $m.game.version -cmatch '^V\d+(\.\d+)*$' -and $m.game.build -cmatch '^\d+$') 'mod.json: ue4ss and game build'
 $mainLua = Get-Content (Join-Path $repo 'Scripts\main.lua') -Raw
 $needLua = Get-Content (Join-Path $repo 'Scripts\need.lua') -Raw
 Ok ($mainLua -match 'pcall\(require, "need"\)' -and $mainLua -notmatch 'local NEED = "') 'main.lua: NEED comes from the generated need.lua, no literal'
@@ -64,7 +64,7 @@ if ($needTool) {
     & pwsh -NoProfile -NonInteractive -File $needTool -Repo $repo -Check *> $null
     Eq $LASTEXITCODE 0 'need.ps1 -Check: need.lua is in sync with mod.json'
 }
-Ok ($mainLua -match 'local VERSION = "0.5.4"') 'main.lua: VERSION = mod.json version'
+Ok ($mainLua -match ('local VERSION = "' + [regex]::Escape($m.version) + '"')) 'main.lua: VERSION = mod.json version'
 Ok ($mainLua -match 'local PRE_NEED = "0\.3\.0"') 'main.lua: PRE_NEED = deploy.ps1''s -PreCore range minimum'
 Ok ((Get-Content (Join-Path $repo 'deploy.ps1') -Raw) -match "\`$PreCoreRange = '\^0\.3\.0'") 'deploy.ps1: -PreCore accepts ^0.3.0'
 

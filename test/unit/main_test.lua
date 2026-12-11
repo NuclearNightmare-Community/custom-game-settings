@@ -16,6 +16,7 @@ local VER = MJ:match('"version": "(%d+%.%d+%.%d+)"')
 local NEEDV = MJ:match('"dependsOn".-"version": "[%^>=]*(%d+%.%d+%.%d+)"')
 local function pat(s) return (s:gsub("%.", "%%.")) end
 local VERNUM = (function() local _, mi, pa = VER:match("^(%d+)%.(%d+)%.(%d+)$"); return tonumber(mi) * 1000 + tonumber(pa) end)()
+local COMPAT = tonumber(VER:match("^%d+%.(%d+)")) * 1000 -- core's default netCompat for 0.x: "0.<minor>.0"
 
 local function newLog(tag)
     local L = { debugEnabled = false }
@@ -507,9 +508,9 @@ do -- a full core: no net line; the host publishes under mod.json's own id at th
     W.fire(UFF5, W.p(nil))
     local keys = {}
     for _, kv in ipairs(core.net.published) do keys[#keys + 1] = kv[1] .. "=" .. tostring(kv[2]) end
-    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=" .. VERNUM .. ",nuclearnightmare-community.custom-game-settings.compat=5000",
+    eq(table.concat(keys, ","), "nuclearnightmare-community.custom-game-settings.enemyDamage=25,nuclearnightmare-community.custom-game-settings.ver=" .. VERNUM .. ",nuclearnightmare-community.custom-game-settings.compat=" .. COMPAT,
         "publish: ver, compat and the set knob under mod.json's id")
-    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=" .. VERNUM .. " compat=5000$"), 1, "publish: one NET line")
+    eq(count("^%[CustomGameSettings%] NET published enemyDamage=25 ver=" .. VERNUM .. " compat=" .. COMPAT .. "$"), 1, "publish: one NET line")
 end
 for _, missing in ipairs({ "net.publish", "net.read", "net.presence", "net.compatible", "net.versionsCompatible" }) do
     boot{ dev = 'return { knobs = "enemyDamage=25" }' }

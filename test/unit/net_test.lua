@@ -179,7 +179,8 @@ do
     m = net.manifest(f:read("a"))
     f:close()
     eq(m.id, "nuclearnightmare-community.custom-game-settings", "manifest: the repo's own id")
-    eq(m.version, "0.5.4", "manifest: the repo's own version")
+    local mj = assert(io.open(ROOT .. "/mod.json", "r")); local mjText = mj:read("a"); mj:close()
+    eq(m.version, mjText:match('"version"%s*:%s*"([^"]+)"'), "manifest: the repo's own version (as mod.json)")
 end
 
 -- ---------------------------------------------------------------- the source: pure
