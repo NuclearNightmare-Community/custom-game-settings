@@ -6,7 +6,7 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ### Verified
 
-- Re-verified on V8.3.6 (build 27286658, 2026-12-10; game update V8.3.6 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.6 and 27286658. For players: none.
+- NOT verified on V8.3.6 (build 27286658, 2026-12-10; game update V8.3.6 story 3): the default scenario ran in the VM on Tower Island and its driver passed 3 of 3, but the READY check expects version 0.6.0 and the mod logs 0.5.4 (`Scripts/main.lua` VERSION literal not bumped at the 0.6.0 release; not caused by the game patch). `mod.json` `game` stays V8.3.5 / 27253792 until the literal is fixed and `default` passes. For players: none.
 
 ## [0.6.0] - 2026-12-10
 

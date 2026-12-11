@@ -6,7 +6,7 @@
   "categories": ["gameplay"],
   "version": "0.6.0",
   "scope": "host-plus",
-  "game": { "version": "V8.3.6", "build": "27286658", "unverified": "allow" },
+  "game": { "version": "V8.3.5", "build": "27253792", "unverified": "allow" },
   "ue4ss": "v3.0.1-1181-g83330635",
   "dependsOn": [ { "id": "nuclearnightmare-community.nucleus", "version": "^0.53.0" } ],
   "settings": {
