@@ -481,6 +481,7 @@ foreach ($pl in 'POPHOVER', 'POPCLICK', 'POPFOCUS', 'POPFILL', 'POPENABLE', 'POP
 foreach ($gl in 'GRIDOPENS', 'GRIDOPEN', 'GRIDREOPEN', 'NOOTHERROW', 'GRIDTIP', 'GRIDCLICK', 'GRIDNAV') {
     Expect (Without $screen "OK $gl ") 'screen' 1 "screen: no $gl -> fails" $gl
 }
+Expect (Without $screen 'OK HELPNOQ crew') 'screen' 1 'screen: no HELPNOQ crew -> fails' 'HELPNOQ crew'
 Expect (Without $screen 'GRID declared') 'screen' 1 'screen: the grid never declared -> fails' 'GRID declared'
 # Story 23: every mark check is required; a MARKS WARN fails; the tab reset line once.
 foreach ($ml in 'MARKROW', 'MARKCLICK', 'MARKY', 'MARKCARD', 'MARKTILE', 'MARKBADGE', 'TABRESET', 'TABCOUNT', 'TABCANCEL', 'TABRESET0', 'HINTTAB', 'POPMARK', 'MARKPRESET', 'MARKLEFT') {
