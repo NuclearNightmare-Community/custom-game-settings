@@ -191,7 +191,7 @@ try {
     # Story 4's scenarios and their knobs.
     foreach ($s4 in @(@('cold', 'cold=50'), @('cold-zero', 'cold=0'), @('frostbite', 'frostbite=3'), @('frostbite-zero', 'frostbite=0'),
                       @('tokens-more', 'revives=4'), @('tokens-fewer', 'revives=2'), @('cold-whiteout', 'cold=50'),
-                      @('tokens-classified', 'revives=2;classifiedTokens=2'),
+                      @('tokens-classified', 'revives=2;classifiedTokens=2;classifiedTokensMax=3'),
                       @('insta-kill', 'kill.meek=1'), @('insta-kill-boss', 'enemyDamage=25;kill.slugQueen=1'))) {
         $d = Deploy @('-Test', '-Scenario', $s4[0])
         $dev = Get-Content (Join-Path $dest 'Scripts\dev.lua') -Raw

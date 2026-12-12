@@ -245,7 +245,7 @@ $story4 = @{
                          "!\[$C\] TOKENS bonus ", "!\[$C\] TOKENS classified ", "!\[$C\] TOKENS reopened ",
                          "\[$D\] TERMINAL open active=true original=\S+\s*$")
     # Story 12: two objectives after both tokens are used: +2 reopens, +2 again (no cap), closed again at used 6.
-    'tokens-classified' = @("\[$C\] MATCH start knobs=revives=2 classifiedTokens=2\s*$",
+    'tokens-classified' = @("\[$C\] MATCH start knobs=revives=2 classifiedTokens=2\s*$", "!\[$C\] WARN knobs:",
                          "#1|\[$C\] TOKENS start limit=8 N=2 count=6\s*$", "#1|\[$C\] TOKENS classified k=2 baseline=\d+\s*$",
                          "#1|\[$C\] TOKENS disabled at used=2 N=2 via=\S+\s*$",
                          "#2|\[$C\] TOKENS bonus ",
