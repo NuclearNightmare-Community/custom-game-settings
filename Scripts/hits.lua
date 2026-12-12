@@ -1023,12 +1023,11 @@ function A:publish(values)
     if not ok then o.say("warn", "NET publish failed: %s; modded clients keep the game's grab decisions this match", tostring(err)) end
 end
 
--- classifiedOpts(values) -> { k, cap } for tokens.start, or nil while Tokens per Classified is Default or 0 (then
--- Max Classified Tokens does nothing either).
+-- classifiedOpts(values) -> { k } for tokens.start, or nil while Tokens per Classified is Default or 0.
 function M.classifiedOpts(values)
     local k = values and values.classifiedTokens
     if type(k) ~= "number" or k <= 0 then return nil end
-    return { k = k, cap = values.classifiedTokensMax }
+    return { k = k }
 end
 
 -- The game state's UpdateClassifieds callback (story 12; host only): a classified objective completed. The poll

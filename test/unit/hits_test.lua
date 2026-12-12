@@ -1059,10 +1059,10 @@ do -- the hook is registered with the game state's; Default and 0 do nothing
     classified() T.poll()
     eq(next(T.gs._w), nil, "classified Default: nothing written")
     eq(count("^TOKENS"), 0, "classified Default: no TOKENS line")
-    setup{ knobs = "classifiedTokens=0;classifiedTokensMax=3", cm = 3 }
+    setup{ knobs = "classifiedTokens=0", cm = 3 }
     classified() T.poll()
     eq(next(T.gs._w), nil, "classified 0: nothing written")
-    eq(count("^TOKENS"), 0, "classified 0: no TOKENS line (the cap alone does nothing)")
+    eq(count("^TOKENS"), 0, "classified 0: no TOKENS line")
     eq(T.H.st.tok, nil, "classified 0: no token state")
     -- revives alone: the story 4 lines, byte for byte, and no bonus.
     setup{ knobs = "revives=2", cm = 3 }
@@ -1093,19 +1093,19 @@ do -- the poll alone (no callback from UE4SS): awarded within one poll; two obje
     T.poll()
     eq(count("^TOKENS bonus "), 1, "poll: not awarded again")
 end
-do -- the scenario's path: N 2, k 2, cap 3: both tokens used -> Disable; +2 reopens; +1 capped; closes at used 5
-    setup{ knobs = "revives=2;classifiedTokens=2;classifiedTokensMax=3", cm = 3 }
-    eq(count("^TOKENS classified k=2 cap=3 baseline=0$"), 1, "scenario: the classified line", dump())
+do -- the scenario's path: N 2, k 2: both tokens used -> Disable; +2 reopens; +2 again; closes at used 6
+    setup{ knobs = "revives=2;classifiedTokens=2", cm = 3 }
+    eq(count("^TOKENS classified k=2 baseline=0$"), 1, "scenario: the classified line", dump())
     radio("ReinforceSpecficPlayer") radio("ReinforceSpecficPlayer")
     eq(T.gs._f["Disable Reinforcement"], true, "scenario: Disable at used 2")
     classified()
     eq(T.gs._f["Disable Reinforcement"], false, "scenario: Disable cleared by the bonus")
     eq(8 - T.gs._f.TimesUsedReinforcements, 2, "scenario: the computer shows 2")
     classified()
-    eq(8 - T.gs._f.TimesUsedReinforcements, 3, "scenario: the computer shows 3 (capped)")
-    eq(count("^TOKENS bonus classified=2 %+1 .* capped at 3$"), 1, "scenario: +1 capped", dump())
-    for i = 1, 3 do radio("ReinforceSpecficPlayer") end
-    eq(count("^TOKENS disabled at used=5 N=5 via=ReinforceSpecficPlayer$"), 1, "scenario: closes at used 5", dump())
+    eq(8 - T.gs._f.TimesUsedReinforcements, 4, "scenario: the computer shows 4 (no cap)")
+    eq(count("^TOKENS bonus classified=2 %+2 .*$"), 1, "scenario: +2 again", dump())
+    for i = 1, 4 do radio("ReinforceSpecficPlayer") end
+    eq(count("^TOKENS disabled at used=6 N=6 via=ReinforceSpecficPlayer$"), 1, "scenario: closes at used 6", dump())
 end
 do -- client, before start, imposter, lobby Disable: nothing acts
     setup{ knobs = "classifiedTokens=2", cm = 3, host = false }

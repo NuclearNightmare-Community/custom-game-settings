@@ -29,11 +29,11 @@
 --   tokens-more     Classified Minium 0 (limit 2), N 4: the computer's text shows 4; four reinforcements accepted,
 --                   then Disable Reinforcement set (and not before).
 --   tokens-fewer    Classified Minium 3 (limit 8), N 2: after two, Disable set and the text shows 0.
---   tokens-classified  (story 12) Classified Minium 3, N 2, Tokens per Classified 2, Max Classified Tokens 3: two
+--   tokens-classified  (story 12) Classified Minium 3, N 2, Tokens per Classified 2: two
 --                   reinforcements, Disable set; a classified objective completed on the host (a real intel pickup's
 --                   PrimaryInteraction, else the game state's UpdateClassifieds(value + 1); CLASSIFIED says which):
---                   count 6, Disable cleared, the text 2; a second one: +1 only (capped), the text 3; three more
---                   reinforcements, then Disable at used 5 and the text 0.
+--                   count 6, Disable cleared, the text 2; a second one: +2 again (no cap), the text 4; four more
+--                   reinforcements, then Disable at used 6 and the text 0.
 --   A reinforcement goes through V8.2's native terminal first (RadioTerminal:OpenTerminal(radio, pawn), then
 --   OnReinforcement(), closed with CloseTerminal() whenever it is open at the end). check.ps1 requires only that the
 --   terminal opened (TERMINAL open active=true). A living solo host has nobody queued, so OnReinforcement() moves
@@ -96,7 +96,7 @@
 --   spread-grab     Nightmare, Enemy Damage 25, Spread 50: 20 Meek grabs, Health set to 26 before each (test only):
 --                   each survivable, each leaving Health >= 1 (at most 25 taken).
 --   signal-a        (VM, real input; launch 1 of signal) the create-world screen: Nightmare by real clicks on the
---                   Difficulty picker, Enemy Damage 25, Damage Spread 20, Stalker 200, Tokens per Classified 2 and Max Classified Tokens 3 typed, Cold Exposure 0 and
+--                   Difficulty picker, Enemy Damage 25, Damage Spread 20, Stalker 200, Tokens per Classified 2 typed, Cold Exposure 0 and
 --                   Frostbite Damage 0 dragged to the slider's start, Reinforcement Tokens 8 dragged (typed if the drag
 --                   lands elsewhere); saved as preset DT8-SIGNAL (leftover DT8-* deleted first). No dev.lua.
 --   signal-b        (VM; launch 2, saves kept) DT8-SIGNAL selected, every row checked, a friends-only solo match
@@ -159,8 +159,8 @@ local SCENARIOS = {
     ["frostbite-zero"] = { diff = 2, special = "frost", want = 0, tol = 0.05, cases = {} },
     ["tokens-more"] = { diff = 2, special = "tokens", cm = 0, limit = 2, n = 4, cases = {} },
     ["tokens-fewer"] = { diff = 2, special = "tokens", cm = 3, limit = 8, n = 2, cases = {} },
-    -- Story 12: revives=2 classifiedTokens=2 classifiedTokensMax=3 (deploy.ps1): two objectives give +2, then +1 (capped).
-    ["tokens-classified"] = { diff = 2, special = "tokens", cm = 3, limit = 8, n = 2, classified = { adds = { 2, 1 } }, cases = {} },
+    -- Story 12: revives=2 classifiedTokens=2 (deploy.ps1): two objectives give +2 each (story 16: no cap).
+    ["tokens-classified"] = { diff = 2, special = "tokens", cm = 3, limit = 8, n = 2, classified = { adds = { 2, 2 } }, cases = {} },
     -- Story 6: the main menu only (no match, no WHITEOUT line).
     ["presets"] = { diff = 2, special = "presets", cases = {} },
     -- Story 7: the rows on the create-world screen (the main menu only; real input, VM only).
@@ -1006,7 +1006,7 @@ elseif SC.special == "tokens" then
     end
     for i = 1, SC.n do addReinforce(i, SC.n) end
     -- Story 12 (tokens-classified): after the N tokens are used, each classified objective completed on the host gives
-    -- k back (capped): Disable cleared, the count lowered, the computer's text up; then the bonus tokens are used and
+    -- k back (never capped): Disable cleared, the count lowered, the computer's text up; then the bonus tokens are used and
     -- Disable comes back at N + bonus. An objective is completed through a real intel actor's host-side interaction
     -- (BP_ClassifiedMaterial_C:PrimaryInteraction on the host: its authority branch calls the game state's
     -- UpdateClassifieds(value + 1)); if the counter doesn't rise, through the game state's UpdateClassifieds(value + 1).
@@ -1972,8 +1972,8 @@ end
 -- Real input through run.ps1 -Target vm (tools/vm/vm-sp.ps1: click, drag, type, key, shot). Ten opens by real clicks on
 -- START GAME and Back: the 21 rows in VerticalBox_202 in the wanted order against the game's own order (read in a
 -- Construct hook, before core attaches anything): the knob rows at children 2-8 right after Overlay_28 (story 12's
--- Tokens per Classified and Max Classified Tokens 4th and 5th, right after Reinforcement Tokens; their Default boxes
--- empty with the hints 0 and "no cap", SCNEWROWS), the per-enemy
+-- Tokens per Classified 4th, right after Reinforcement Tokens; its Default box
+-- empty with the hint 0, SCNEWROWS), the per-enemy
 -- rows right after Overlay_738, the game rows in their stock order, one widget per row; then CONFIGURE and real clicks
 -- on the Difficulty picker's next and previous arrows (the value changes and comes back), CONFIRM and Back. An eleventh
 -- open: CONFIGURE, a screenshot, a drag on Enemy Damage, 57 / 999 / empty typed into its box, a custom Cold, 2.3 typed
@@ -1999,9 +1999,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     local H_TEXT = "BndEvt__CreateServer_EditableText_K2Node_ComponentBoundEvent_32_OnEditableTextChangedEvent__DelegateSignature"
     local H_DIFF = "BndEvt__CreateServer_MultipleSelectBox_6_K2Node_ComponentBoundEvent_5_OnSelectionChanged__DelegateSignature"
     local H_BACK = "BndEvt__CreateServer_Back_K2Node_ComponentBoundEvent_2_OnButtonClickedEvent__DelegateSignature"
-    local KNOBS = { "enemyDamage", "spread", "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" }
+    local KNOBS = { "enemyDamage", "spread", "revives", "classifiedTokens", "cold", "frostbite" }
     -- Story 16: the per-enemy rows moved into the popup. Story 22: the four enemies are tiles in ENEMYSLOTBOX (no row).
-    local NROWS = #KNOBS -- the knob rows (7)
+    local NROWS = #KNOBS -- the knob rows (6)
     local OTHER = { "leech", "infectedDog", "infectedPlayer", "monster" }
     local Z = { snap = nil, snaps = 0, snapOurs = nil, paths = {}, abort = false, allOk = true, opened = 0 }
     -- UI design system story 40: whether this scenario runs a part of the flow (SC.parts; none: every part, as `screen`).
@@ -2200,7 +2200,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     TB.TABS = { "expedition", "crew", "enemies", "supplies" }
     TB.IDX = {}
     for i, t in ipairs(TB.TABS) do TB.IDX[t] = i end
-    TB.OURS = { expedition = "r-cold,r-frostbite", crew = "r-revives,r-classifiedTokens,r-classifiedTokensMax", enemies = "r-enemyDamage,r-spread", supplies = "" }
+    TB.OURS = { expedition = "r-cold,r-frostbite", crew = "r-revives,r-classifiedTokens", enemies = "r-enemyDamage,r-spread", supplies = "" }
     -- The game's own children of the four groups (28 rows, the Forms heading and grid; Overlay_738, the old card row, collapsed by
     -- the game), sorted: measured on V8.3.3 (story 31's SCSTOCK, dumps/v8.3.3-build27145386/custom-game-settings/screen-opens.vm.log).
     TB.GAME_ROWS = { "NNWorldVirusForms", "NNWorldVirusGrid", "Overlay", "Overlay_11", "Overlay_12", "Overlay_13", "Overlay_14", "Overlay_15",
@@ -2635,12 +2635,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local _, box, hint = sstate("enemyDamage")
             check(new and box == "" and hint == "25", "SCNEW open %d: a new row widget, Enemy Damage empty with the hint 25 (box '%s', hint %s)", n, tostring(box), tostring(hint))
             if n == 1 then
-                -- Story 12: the two new rows start Default: Tokens per Classified at 0, Max Classified Tokens at 40 ("no cap").
+                -- Story 12: the row starts Default: Tokens per Classified at 0.
                 local cv, cb, ch = sstate("classifiedTokens")
-                local mv, mb, mh = sstate("classifiedTokensMax")
-                check(cb == "" and ch == "0" and near(cv, 0) and mb == "" and mh == "no cap" and near(mv, 40),
-                    "SCNEWROWS Tokens per Classified Default (box '%s', hint %s, bar %s; want empty, 0, 0) and Max Classified Tokens Default (box '%s', hint %s, bar %s; want empty, no cap, 40)",
-                    tostring(cb), tostring(ch), fmtv(cv), tostring(mb), tostring(mh), fmtv(mv))
+                check(cb == "" and ch == "0" and near(cv, 0),
+                    "SCNEWROWS Tokens per Classified Default (box '%s', hint %s, bar %s; want empty, 0, 0)",
+                    tostring(cb), tostring(ch), fmtv(cv))
             end
             if n == 1 or not okOrder then say("SCROWS open %d: %s", n, got) end
             Z.allOk = Z.allOk and okOrder and stock and one and new and okShown
@@ -2788,7 +2787,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local shownRows, homeBad = {}, {}
         local homes = TB.homes()
         local grp = TB.groups()
-        local HOME = { cold = 1, frostbite = 1, revives = 2, classifiedTokens = 2, classifiedTokensMax = 2, enemyDamage = 3, spread = 3 }
+        local HOME = { cold = 1, frostbite = 1, revives = 2, classifiedTokens = 2, enemyDamage = 3, spread = 3 }
         for _, k in ipairs(KNOBS) do
             local rw = rowW(k)
             if rw ~= nil and TB.drawn(rw) and homes[k] ~= nil and TB.drawn(grp[homes[k]]) then shownRows[#shownRows + 1] = k end
@@ -2805,7 +2804,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     sstep("sc: snap start", function() snap("start") return after(0.5), 3 end)
     shot("tree-start")
     -- Each game tab shows its group and exactly its rows of ours (core's worldTabs shows them with the group: no poll of ours).
-    local TREE_WANT = { [0] = "cold,frostbite", [1] = "revives,classifiedTokens,classifiedTokensMax", [2] = "enemyDamage,spread", [3] = "" }
+    local TREE_WANT = { [0] = "cold,frostbite", [1] = "revives,classifiedTokens", [2] = "enemyDamage,spread", [3] = "" }
     for k = 0, 3 do
         click("World tab " .. k, function() return findIn(rootOf(screen()), "NNWorldTab" .. k) end)
         sstep("sc: snap " .. k, function()
@@ -3871,7 +3870,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     local MAPSAVE = "/Game/Graphics/MainMenu/MapSelect_Save.MapSelect_Save_C"
     -- The values the screen gets, in the rows' own text (the box shows what the model holds).
     local WANT = { { "enemyDamage", "25" }, { "spread", "20" }, { "revives", "8" }, { "classifiedTokens", "2" },
-                   { "classifiedTokensMax", "3" }, { "cold", "0" }, { "frostbite", "0" }, { "dmg.stalker", "200" } }
+                   { "cold", "0" }, { "frostbite", "0" }, { "dmg.stalker", "200" } }
     local KMIN = { enemyDamage = 0, spread = 0, revives = 0, cold = 0, frostbite = 0, ["dmg.stalker"] = 0 }
     local KMAX = { enemyDamage = 200, spread = 50, revives = 20, cold = 400, frostbite = 20, ["dmg.stalker"] = 500 }
     local G = { fixRevives = false, sessionAt = nil }
@@ -4028,11 +4027,10 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         sigPopup("stalker")
         typeRow("dmg.stalker", "200")
         sigClose("stalker")
-        -- Story 12: Tokens per Classified and Max Classified Tokens, restored after the restart (SIGROWS in launch 2); on Crew with
+        -- Story 12: Tokens per Classified, restored after the restart (SIGROWS in launch 2); on Crew with
         -- Reinforcement Tokens (one drag to a value: 8).
         sigTab("crew")
         typeRow("classifiedTokens", "2")
-        typeRow("classifiedTokensMax", "3")
         dragRow("revives", 8)
         sstep("sig: dragged revives", function()
             local val, box = sstate("revives")
