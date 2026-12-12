@@ -98,17 +98,23 @@ do
     local v = { cold = 50, spread = 20, revives = 0, frostbite = 0.5, ["dmg.apex"] = 0 }
     eq(knobs.describe((knobs.parse(knobs.encode(v)))), knobs.describe(v), "encode then parse round-trips")
 end
-do -- story 12: Tokens per Classified (0..4) and Max Classified Tokens (0..40), right after revives
-    local v, p = knobs.parse("classifiedTokensMax=3;classifiedTokens=2;revives=2;cold=50")
-    ok(v.classifiedTokens == 2 and v.classifiedTokensMax == 3 and #p == 0, "the two keys parse")
-    eq(knobs.encode(v), "revives=2;classifiedTokens=2;classifiedTokensMax=3;cold=50", "encode: right after revives, in KNOBS order")
-    v, p = knobs.parse("classifiedTokens=5;classifiedTokensMax=41")
-    ok(v.classifiedTokens == nil and v.classifiedTokensMax == nil and #p == 2, "out of range: Default, one problem each")
-    v = knobs.parse("classifiedTokens=1.4;classifiedTokensMax=0")
-    ok(v.classifiedTokens == 1 and v.classifiedTokensMax == 0, "rounded to the step; 0 kept")
+do -- story 12: Tokens per Classified (0..4), right after revives; story 16 removed Max Classified Tokens
+    local v, p = knobs.parse("classifiedTokens=2;revives=2;cold=50")
+    ok(v.classifiedTokens == 2 and #p == 0, "the key parses")
+    eq(knobs.encode(v), "revives=2;classifiedTokens=2;cold=50", "encode: right after revives, in KNOBS order")
+    v, p = knobs.parse("classifiedTokens=5")
+    ok(v.classifiedTokens == nil and #p == 1, "out of range: Default, one problem")
+    v = knobs.parse("classifiedTokens=1.4")
+    ok(v.classifiedTokens == 1, "rounded to the step")
+    -- Story 16: the removed key is skipped silently, never kept or encoded.
+    v, p = knobs.parse("classifiedTokens=2;classifiedTokensMax=3")
+    ok(v.classifiedTokens == 2 and v.classifiedTokensMax == nil and #p == 0, "legacy classifiedTokensMax: ignored, no problem")
+    v, p = knobs.parse("classifiedTokensMax=99;revives=2")
+    ok(v.revives == 2 and #p == 0, "legacy classifiedTokensMax out of range: still no problem")
+    eq(knobs.encode({ classifiedTokens = 2, classifiedTokensMax = 3 }), "classifiedTokens=2", "encode drops the legacy key")
     local all = {}
     for _, k in ipairs(knobs.KNOBS) do all[k.key] = k.max end
-    ok(#knobs.KNOBS == 29 and #knobs.KNOBS <= knobs.MAX_ENTRIES, "29 knobs (21 + 8 Insta-kill boxes) fit MAX_ENTRIES")
+    ok(#knobs.KNOBS == 28 and #knobs.KNOBS <= knobs.MAX_ENTRIES, "28 knobs (20 + 8 Insta-kill boxes) fit MAX_ENTRIES")
     ok(#knobs.encode(all) + 128 * 3 + 8 <= knobs.MAX_TEXT, "every knob at its max and a 128-byte encoded name fit a sidecar line", #knobs.encode(all))
 end
 do -- story 14: the Insta-kill boxes, "kill.<row>" = 1 or Default

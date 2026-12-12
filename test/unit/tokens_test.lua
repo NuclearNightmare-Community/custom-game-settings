@@ -187,23 +187,19 @@ do -- release at a back-off: the count back to stock (used), once
 end
 
 -- ---------------------------------------------------------------- story 12: the classified bonus
-do -- award: the pure function
-    local add, base, capped = tokens.award(nil, 3, 2, 0, nil)
-    ok(add == 0 and base == 3 and not capped, "award: no baseline yet -> the reading is the baseline, nothing awarded")
-    add, base = tokens.award(0, 2, 2, 0, nil)
+do -- award: the pure function (never capped, story 16)
+    local add, base = tokens.award(nil, 3, 2)
+    ok(add == 0 and base == 3, "award: no baseline yet -> the reading is the baseline, nothing awarded")
+    add, base = tokens.award(0, 2, 2)
     ok(add == 4 and base == 2, "award: 0 -> 2 with k 2 -> +4 (two objectives in one reading)")
-    add, base = tokens.award(2, 2, 2, 4, nil)
+    add, base = tokens.award(2, 2, 2)
     ok(add == 0 and base == 2, "award: no rise -> nothing")
-    add, base = tokens.award(5, 1, 2, 4, nil)
+    add, base = tokens.award(5, 1, 2)
     ok(add == 0 and base == 1, "award: a lower value resets the baseline, nothing awarded")
-    add, base, capped = tokens.award(0, 1, 2, 2, 3)
-    ok(add == 1 and base == 1 and capped, "award: a rise past the cap awards only the rest")
-    add, base, capped = tokens.award(1, 2, 2, 3, 3)
-    ok(add == 0 and base == 2 and capped, "award: at the cap -> 0, capped")
-    add, base, capped = tokens.award(0, 1, 2, 0, 2)
-    ok(add == 2 and not capped, "award: exactly reaching the cap is not capped")
+    add, base = tokens.award(0, 10, 4)
+    ok(add == 40 and base == 10, "award: ten objectives at k 4 -> +40, no cap")
 end
-local function cls(k, cap) return { k = k, cap = cap } end
+local function cls(k) return { k = k } end
 -- The game's own UpdateClassifieds (value + 1), then the award and the re-check (as the hook does).
 local function objective(t, g, f, op, how, by)
     f.ClassifiedDynamicValue = f.ClassifiedDynamicValue + (by or 1)
@@ -229,7 +225,7 @@ do -- Stock tokens: revives Default, CM 3 (limit 8), k=2, used 3, one objective
     ok(t ~= nil, "stock: a token state")
     eq(w.TimesUsedReinforcements, nil, "stock: the count is not written at the start")
     eq(count("^TOKENS start limit=8 N=stock count=3$"), 1, "stock: the start line", dump())
-    eq(count("^TOKENS classified k=2 cap=none baseline=0$"), 1, "stock: the classified line", dump())
+    eq(count("^TOKENS classified k=2 baseline=0$"), 1, "stock: the classified line", dump())
     objective(t, g, f, op)
     eq(f.TimesUsedReinforcements, 1, "stock: count 3 -> 1")
     eq(8 - f.TimesUsedReinforcements, 7, "stock: the computer shows 7")
@@ -319,7 +315,7 @@ do -- Unreadable value: no award, one WARN; a later good reading becomes the bas
     local op = o()
     local g, f, w = gs{ ["Classified Minium"] = 3, ClassifiedDynamicValue = 1.5 }
     local t = tokens.start(g, 2, op, cls(2))
-    eq(count("^TOKENS classified k=2 cap=none baseline=nil$"), 1, "unreadable at start: no baseline", dump())
+    eq(count("^TOKENS classified k=2 baseline=nil$"), 1, "unreadable at start: no baseline", dump())
     tokens.classified(t, g, "poll", op)
     eq(count("^WARN TOKENS ClassifiedDynamicValue reads 1%.5"), 1, "unreadable: one WARN", dump())
     f.ClassifiedDynamicValue = "x"
@@ -344,40 +340,30 @@ do -- Imposter / lobby Disable at the start: the knob does nothing, one info lin
     eq(next(w2), nil, "lobby Disable: nothing written")
     eq(count("^TOKENS the lobby disabled reinforcements: untouched$"), 1, "lobby Disable: one line")
 end
-do -- The cap (the approved change): k=2, cap 3: +2, then +1 capped, then +0 capped at 3
+do -- No cap (story 16): k=2, three objectives refund 6, then the tokens close at used 8
     local op = o()
     local g, f, w = gs{ ["Classified Minium"] = 0, ClassifiedDynamicValue = 0 }
-    local t = tokens.start(g, 2, op, cls(2, 3))
-    eq(count("^TOKENS classified k=2 cap=3 baseline=0$"), 1, "cap: the classified line names the cap", dump())
+    local t = tokens.start(g, 2, op, cls(2))
+    eq(count("^TOKENS classified k=2 baseline=0$"), 1, "no cap: the classified line", dump())
     reinforce(t, g, f, op) reinforce(t, g, f, op)
-    eq(f["Disable Reinforcement"], true, "cap: Disable at used 2")
+    eq(f["Disable Reinforcement"], true, "no cap: Disable at used 2")
     objective(t, g, f, op)
-    eq(2 - f.TimesUsedReinforcements, 2, "cap: 2 left after the first objective")
-    eq(f["Disable Reinforcement"], false, "cap: reopened")
+    eq(2 - f.TimesUsedReinforcements, 2, "no cap: 2 left after the first objective")
+    eq(f["Disable Reinforcement"], false, "no cap: reopened")
     objective(t, g, f, op)
-    eq(2 - f.TimesUsedReinforcements, 3, "cap: 3 left after the second (capped at +1)")
-    eq(count("^TOKENS bonus classified=2 %+1 count=%-1 left=3 via=UpdateClassifieds capped at 3$"), 1, "cap: the second line +1 capped", dump())
-    local before = w.TimesUsedReinforcements
-    objective(t, g, f, op, "poll")
-    eq(w.TimesUsedReinforcements, before, "cap: at the cap nothing is written")
-    eq(count("^TOKENS bonus classified=3 %+0 capped at 3$"), 1, "cap: one +0 capped line", dump())
-    tokens.classified(t, g, "poll", op)
-    eq(count("capped at 3$"), 2, "cap: the +0 line once per rise, not per reading")
-    for i = 1, 3 do reinforce(t, g, f, op, "poll") end
-    eq(count("^TOKENS disabled at used=5 N=5 via=poll$"), 1, "cap: disabled at used 5", dump())
-    -- Cap 0: every rise is +0 capped.
-    local op2 = o()
-    local g2, f2, w2 = gs{ ["Classified Minium"] = 3, ClassifiedDynamicValue = 0 }
-    local t2 = tokens.start(g2, nil, op2, cls(2, 0))
-    objective(t2, g2, f2, op2)
-    eq(w2.TimesUsedReinforcements, nil, "cap 0: nothing written")
-    eq(count("^TOKENS bonus classified=1 %+0 capped at 0$"), 1, "cap 0: one +0 line", dump())
+    eq(2 - f.TimesUsedReinforcements, 4, "no cap: 4 left after the second")
+    objective(t, g, f, op)
+    eq(2 - f.TimesUsedReinforcements, 6, "no cap: 6 left after the third (refunds 6, never capped)")
+    eq(count("capped"), 0, "no cap: no line says capped", dump())
+    eq(count("^TOKENS bonus classified=3 %+2 count=%-4 left=6 via=UpdateClassifieds$"), 1, "no cap: the third line", dump())
+    for i = 1, 6 do reinforce(t, g, f, op, "poll") end
+    eq(count("^TOKENS disabled at used=8 N=8 via=poll$"), 1, "no cap: disabled at used 8", dump())
 end
 do -- floats from knobs.parse (2.0) log as integers; a k that isn't a whole number > 0 does nothing
     local op = o()
     local g, f = gs{ ["Classified Minium"] = 3, ClassifiedDynamicValue = 0 }
-    local t = tokens.start(g, 2.0, op, cls(2.0, 3.0))
-    eq(count("^TOKENS classified k=2 cap=3 baseline=0$"), 1, "floats: integer line", dump())
+    local t = tokens.start(g, 2.0, op, cls(2.0))
+    eq(count("^TOKENS classified k=2 baseline=0$"), 1, "floats: integer line", dump())
     objective(t, g, f, op, "poll")
     eq(count("^TOKENS bonus classified=1 %+2 count=4 left=4 via=poll$"), 1, "floats: integer bonus line", dump())
     local op2 = o()

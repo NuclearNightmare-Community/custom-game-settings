@@ -131,12 +131,10 @@ runtime refuse core 0.3.0.
   revived (the revive's multicast carries the count). Other unmodded clients show the stock limit until
   `Disable Reinforcement` closes their computer. At a back-off, the count goes back to stock (`used`) once,
   with one `TOKENS released at back-off used=` line, and the tokens are left alone for the rest of that match.
-- **Tokens per Classified** (`classifiedTokens`, k, 0-4) and **Max Classified Tokens** (`classifiedTokensMax`, cap,
-  0-40; story 12): the game never gives tokens back for intel. On the host, every rise of the game state's
+- **Tokens per Classified** (`classifiedTokens`, k, 0-4; story 12; its Max Classified Tokens cap was removed in
+  story 16 of game update V8.3.6, a stored `classifiedTokensMax` is ignored silently): the game never gives tokens back for intel. On the host, every rise of the game state's
   `ClassifiedDynamicValue` (the counter the game's own `UpdateClassifieds` server event sets, once per completed
-  classified objective) lowers `TimesUsedReinforcements` by k per objective, at most cap in total per match (a rise
-  that would pass it gives only the rest; at the cap it gives 0 and logs `TOKENS bonus classified=<v> +0 capped at
-  <cap>`). Tokens are added to the pool, so the computer can show more than N or more than the stock limit. With
+  classified objective) lowers `TimesUsedReinforcements` by k per objective, never capped. Tokens are added to the pool, so the computer can show more than N or more than the stock limit. With
   Reinforcement Tokens set, the bonus raises the effective N (the computer shows `N + bonus - used`, Disable closes at
   that total, a `Classified Minium` change re-writes with it), and a bonus that reopens tokens clears the
   `Disable Reinforcement` CustomGameSettings itself wrote (`TOKENS reopened ...`), never one the lobby or another writer set.
@@ -145,8 +143,7 @@ runtime refuse core 0.3.0.
   `BP_FirstPersonGameState_C:UpdateClassifieds` and the 250 ms poll, so a callback the pinned UE4SS doesn't run only
   delays an award by one poll; the baseline is the value at the match start (no award for it), a lower value only
   resets it. One line per award: `TOKENS bonus classified=<value> +<n> count=<c> left=<left|stock> via=<UpdateClassifieds|poll>`
-  (`capped at <cap>` appended when the cap cut it). Default or 0: nothing is written or logged (Max Classified
-  Tokens alone does nothing). Host only, nothing published: clients' computers may show a stale count (as with
+  Default or 0: nothing is written or logged. Host only, nothing published: clients' computers may show a stale count (as with
   Reinforcement Tokens). Imposter mode and a lobby that disabled reinforcements are left alone; a back-off stops the
   awards and puts the count back to stock. Seen in game (V8.2.3, VM solo host, Tower Island, 2026-11-19,
   `tokens-classified`): the pinned UE4SS runs the `UpdateClassifieds` callback, both for a real intel pickup's
@@ -249,7 +246,7 @@ On the create-world screen (START GAME, then CONFIGURE) the mod adds seven rows 
 next to the game's enemy cards:
 
 - **Knob rows**, right after Difficulty: Enemy Damage (0-200), Damage Spread (0-50), Reinforcement Tokens (0-20),
-  Tokens per Classified (0-4), Max Classified Tokens (0-40), Cold Exposure (0-400), Frostbite Damage (0-20, step 0.5).
+  Tokens per Classified (0-4), Cold Exposure (0-400), Frostbite Damage (0-20, step 0.5).
 - **Enemy tiles** (story 22; story 16's Other enemies row until then): one text tile each for the four enemies
   without a card (`LEECH`, `INFECTED DOG`, `INFECTED PLAYER`, `PLAYABLE ENEMY`, two lines where the name has two
   words; the game has no picture for them), at the end of the game's card row (`ENEMYSLOTBOX`), opening the enemy
@@ -263,12 +260,11 @@ next to the game's enemy cards:
 - **Default** is an empty box. Its hint (and the slider) shows the value the screen's own Difficulty gives:
   Enemy Damage 100 / 50 / 25 / 17 and Cold Exposure 200 / 133 / 100 / 50 for Nightmare / Hard / Normal / Easy,
   Reinforcement Tokens 2 / 4 / 6 / 8 by Classified Minimum, Damage Spread 0, Frostbite Damage 1, every enemy 100,
-  Tokens per Classified 0; Max Classified Tokens' hint is "no cap" and its Default slider sits at 40, its max. A typed 40 is a real cap of 40 that looks like Default; clear the box for no cap.
+  Tokens per Classified 0.
   A Default row follows the Difficulty and Classified Minimum pickers, a preset select and the screen's first state;
   a row with a value keeps it. Dragging or typing makes a row custom; clearing its box makes it Default again.
 - **The "?"** shows the game's own tooltip: what the knob does, its defaults per difficulty, its range, and
-  "Empty = follow Difficulty" (Tokens per Classified: "Empty = 0 (the game gives none)"; Max Classified Tokens:
-  "Empty = no cap").
+  "Empty = follow Difficulty" (Tokens per Classified: "Empty = 0 (the game gives none)").
 - **Values** live in the presets model (story 6): a slider change writes it (`ROWS change <key>=<value|default>
   rows=<what a capture would encode>`), and every change from outside (an open: all Default; a preset select) is
   pushed back into the sliders. Save, update and the session capture read the model as before; a slider change
@@ -300,7 +296,7 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
 |---|---|
 | MATCH | Difficulty, Classified Minimum Difficulty, Lobby Time, and the game's other match rows (`Overlay_28, _29, _27, _32, _30, _9, _11, _23, _19`) |
 | ENEMIES | the enemy cards and the four enemy tiles (2 rows of 7, story 22), Enemy Damage, Damage Spread, Enemy Random Frequency, and the game's other enemy rows (`Overlay_738`, our rows, `Overlay_33, Overlay, Overlay_12, Overlay_14`) |
-| SURVIVAL | `Overlay_18`, Reinforcement Tokens, Tokens per Classified, Max Classified Tokens, Cold Exposure, Frostbite Damage, then `Overlay_21, _25, _13, _15` |
+| SURVIVAL | `Overlay_18`, Reinforcement Tokens, Tokens per Classified, Cold Exposure, Frostbite Damage, then `Overlay_21, _25, _13, _15` |
 | WORLD | `Overlay_31, _36, _35, _34, _16, _24, _20` |
 
 - CONFIGURE opens on MATCH every time. A click on a tab, or LB / RB (Q / E on a keyboard), switches; LB / RB wrap
@@ -464,7 +460,7 @@ cases (test only, logged).
 | `frostbite-zero` | Normal, `frostbite=0` | only `HIT enemy=frostbite ... applied=0`; no HP lost in 20 s |
 | `tokens-more` | Normal, Classified Minimum 0 (limit 2), `revives=4` | `TOKENS start limit=2 N=4 count=-2`; the computer's text 4; four reinforcements accepted, `Disable Reinforcement` only after the 4th |
 | `tokens-fewer` | Normal, Classified Minimum 3 (limit 8), `revives=2` | `TOKENS start limit=8 N=2 count=6`; Disable after the 2nd, the text 0 |
-| `tokens-classified` (story 12) | Normal, Tower Island, Classified Minimum 3 (limit 8), `revives=2;classifiedTokens=2;classifiedTokensMax=3`; two reinforcements, then two classified objectives completed on the host (a real intel pickup's `PrimaryInteraction`, its authority branch calling `UpdateClassifieds(value + 1)`; else the game state's `UpdateClassifieds(value + 1)`; `CLASSIFIED #<j> done via=intel|UpdateClassifieds`), then three more reinforcements | `TOKENS classified k=2 cap=3`; `disabled at used=2`; `TOKENS bonus ... +2 count=6 left=2` and `TOKENS reopened`, the text 2; `TOKENS bonus ... +1 count=5 left=3 ... capped at 3`, the text 3; `disabled at used=5 N=5`, the text 0. `check.ps1` prints which path awarded each bonus (`via=UpdateClassifieds` or `via=poll`) and how each objective was completed. Neither `tokens-more` nor `tokens-fewer` may log `TOKENS bonus` or `TOKENS classified` |
+| `tokens-classified` (story 12) | Normal, Tower Island, Classified Minimum 3 (limit 8), `revives=2;classifiedTokens=2`; two reinforcements, then two classified objectives completed on the host (a real intel pickup's `PrimaryInteraction`, its authority branch calling `UpdateClassifieds(value + 1)`; else the game state's `UpdateClassifieds(value + 1)`; `CLASSIFIED #<j> done via=intel|UpdateClassifieds`), then four more reinforcements | `TOKENS classified k=2`; `disabled at used=2`; `TOKENS bonus ... +2 count=6 left=2` and `TOKENS reopened`, the text 2; `TOKENS bonus ... +2 count=4 left=4`, the text 4; `disabled at used=6 N=6`, the text 0. `check.ps1` prints which path awarded each bonus (`via=UpdateClassifieds` or `via=poll`) and how each objective was completed. Neither `tokens-more` nor `tokens-fewer` may log `TOKENS bonus` or `TOKENS classified` |
 | `cold-whiteout` (opt-in, never in a default list) | Nightmare, `cold=50`, White Outs on; the driver calls `NNBlizzardController:RequestBlizzard()` and samples 60 s outdoors in the storm phase | `WHITEOUT disabled=false`; `COLD` applied is 0.25 x raw (+-10%); the rise is above a quarter of Nightmare's stock range. No storm, or a rise inside that range: not shown |
 
 #### In the VM (`-Target vm`)
@@ -615,7 +611,7 @@ Default Cold row follows DT7-A's Hard: hint 133; `SCPRESET`, `SCPRESETDIFF`; scr
 deleted, CONFIRM and Back, then one more real START GAME open whose Enemy Damage and Cold boxes are empty with
 Normal's hints 25 and 100 (`SCREOPEN`), and Back. `check.ps1 -Scenario screen -Target vm` needs the running checks,
 the driver's PASS, `SCTEN`, `SCPICKTEN` and `SCNEWROWS` (story 12's rows Default on the first open: Tokens per
-Classified empty with the hint 0, Max Classified Tokens empty with the hint "no cap" and its slider at 40), one `ROWS declared 8`, Enemy Damage's `ROWS change` lines in the order
+Classified empty with the hint 0), one `ROWS declared 6`, Enemy Damage's `ROWS change` lines in the order
 dragged value, 57, 200, default, 17, 40 (with `rows=enemyDamage=57` after 57: what a capture would encode),
 `ROWS change cold=150` and `ROWS change frostbite=2.5`, the Nightmare and Hard `ROWS follow` lines, one with
 `classified=1 ... revives=4`, the Easy one before the select and DT7-A's Hard one right after it, the `DT7-A` save
@@ -650,7 +646,7 @@ unloading with the screen open) isn't driven: a hot reload restarts the driver t
 |---|---|---|
 | `spread` | host or VM; Normal, `spread=20`, Enemy Damage Default. The driver spawns an idle Meek (its controller unpossessed) and makes 200 standard hits at full Health by calling the hooked static `NNEnemyAttackContext:ApplyLockedDamage(<the Meek>, 25)` after `TryBeginAttack` locked the player, refilling between hits (`SPREADMODE direct`). If its one probe call doesn't lower Health, a spawned Meek attacks for real instead (`SPREADMODE real`: it grabs about every 7 s, so about 25 min, refilled half a second after each hit, the `BecomeInfected` timer a grab starts cleared (`INFECTCLEAR`, test only); the step gives up at 1950 s with NOTSHOWN, inside the host limit of 2400 s) | at least 200 `HIT enemy=meek` lines (kind `hit`, or `survivable` on the real route: `rolled` is the roll either way), all `scaled=25`; their `rolled` values: mean 25 +- 1, sample standard deviation 4..6, none outside 15..35 (failures name the mean, the sd or the value). A `HIT enemy=frostbite` line must have `rolled` = `scaled`; with `spread=20` alone none is logged, so that part is a soft check (`warn:`) |
 | `spread-grab` | host or VM; Nightmare, `enemyDamage=25;spread=50`. Before each of 20 Meek grabs the driver sets Health to 26 (`SETHP`, test only) | at least 20 `GRAB enemy=meek hp=26 E=25 game=e decision=s flip=101`, none `decision=e`; at least 20 survivable Meek hits at `hp=26`, each `applied` <= 25, and at least one roll above 25 applied as exactly 25 (the cap engaged); the driver's 20 OK lines (Health >= 1 after each); no death |
-| `signal` | VM only (`-Target vm`; refused on the host), two launches of the same VM copy, its saves kept between them; no `dev.lua` in either. Launch 1 (`signal-a`): START GAME by a real click, leftover `DT8-*` presets deleted, CONFIGURE, Nightmare by real clicks on the Difficulty picker, Enemy Damage 25, Damage Spread 20, Stalker 200, Tokens per Classified 2 and Max Classified Tokens 3 typed, Cold Exposure 0 and Frostbite Damage 0 dragged to the slider's start, Reinforcement Tokens 8 dragged (typed if the drag lands elsewhere), every row checked, saved as `DT8-SIGNAL`, CONFIRM, Back. Launch 2 (`signal-b`) runs only after launch 1's PASS: START GAME, CONFIGURE, `DT8-SIGNAL` selected, every row checked, then (test only, logged `SIGHOST`) Tower Island in the `MapType` save slot, `FriendsOnly` true, no lobby countdown and no White Outs; CONFIRM and a real click on Create (the handler only if no session started in 15 s; never when `FriendsOnly` doesn't read true). In the match: a Meek grab at full Health, a Stalker grab, 60 s outdoors, the computer's text; then back to the menu and `DT8-SIGNAL` deleted | launch 1: `DEVLUA absent`, SIGDIFF, a `ROWS change` line per value, at least two OK SIGDRAG and two OK SIGTYPE, SIGROWS, `PRESETS save ... name=DT8-SIGNAL knobs=enemyDamage=25 spread=20 revives=8 classifiedTokens=2 classifiedTokensMax=3 cold=0 frostbite=0 dmg.stalker=200`. Launch 2: `DEVLUA absent`, SIGFOUND (presets across a restart), the select and `PRESETS capture` with those eight values, a friends-only `CreateSteamSession` (OK SIGSESSION), exactly one `MATCH start knobs=` with exactly those values (a difference names the knob), the Meek taking 15..35 and the Stalker (`scaled=50`) 30..70 at full Health, the last `COLD` line `applied=0` (raw 0: not shown) and the driver's flat meter, `TOKENS start ... N=8` and the computer's text `Reinforcement Tokens 8` (SIGTOKENS). The end clean-up (SIGCLEAN) is soft; leftovers go at the next launch 1 |
+| `signal` | VM only (`-Target vm`; refused on the host), two launches of the same VM copy, its saves kept between them; no `dev.lua` in either. Launch 1 (`signal-a`): START GAME by a real click, leftover `DT8-*` presets deleted, CONFIGURE, Nightmare by real clicks on the Difficulty picker, Enemy Damage 25, Damage Spread 20, Stalker 200, Tokens per Classified 2 typed, Cold Exposure 0 and Frostbite Damage 0 dragged to the slider's start, Reinforcement Tokens 8 dragged (typed if the drag lands elsewhere), every row checked, saved as `DT8-SIGNAL`, CONFIRM, Back. Launch 2 (`signal-b`) runs only after launch 1's PASS: START GAME, CONFIGURE, `DT8-SIGNAL` selected, every row checked, then (test only, logged `SIGHOST`) Tower Island in the `MapType` save slot, `FriendsOnly` true, no lobby countdown and no White Outs; CONFIRM and a real click on Create (the handler only if no session started in 15 s; never when `FriendsOnly` doesn't read true). In the match: a Meek grab at full Health, a Stalker grab, 60 s outdoors, the computer's text; then back to the menu and `DT8-SIGNAL` deleted | launch 1: `DEVLUA absent`, SIGDIFF, a `ROWS change` line per value, at least two OK SIGDRAG and two OK SIGTYPE, SIGROWS, `PRESETS save ... name=DT8-SIGNAL knobs=enemyDamage=25 spread=20 revives=8 classifiedTokens=2 cold=0 frostbite=0 dmg.stalker=200`. Launch 2: `DEVLUA absent`, SIGFOUND (presets across a restart), the select and `PRESETS capture` with those eight values, a friends-only `CreateSteamSession` (OK SIGSESSION), exactly one `MATCH start knobs=` with exactly those values (a difference names the knob), the Meek taking 15..35 and the Stalker (`scaled=50`) 30..70 at full Health, the last `COLD` line `applied=0` (raw 0: not shown) and the driver's flat meter, `TOKENS start ... N=8` and the computer's text `Reinforcement Tokens 8` (SIGTOKENS). The end clean-up (SIGCLEAN) is soft; leftovers go at the next launch 1 |
 | `no-core`, `old-core` | VM only, the menu only (above, "Scenarios"); the driver waits for the menu world and 20 s | the existing one-line rules, plus the driver's `OK MENU` and `END result=PASS` (no driver `FAIL`) |
 
 `run.ps1` exit codes are unchanged (0 passed, 1 failed, 2 not shown), plus 3: `old-core` skipped (no older core package on
@@ -722,14 +718,13 @@ replaces neither.
 1. Main menu: START GAME, then CONFIGURE. Set Difficulty to **Nightmare** with the picker's arrows. Look: the empty
    Enemy Damage box's hint reads 100, Cold Exposure's 200.
 2. Type **25** into Enemy Damage and **20** into Damage Spread; drag Cold Exposure and Frostbite Damage to the far left
-   (**0** each); set Reinforcement Tokens to **8** (drag or type); type **2** into Tokens per Classified and **3** into
-   Max Classified Tokens; type **200** into Damage: Stalker (further down, after
+   (**0** each); set Reinforcement Tokens to **8** (drag or type); type **2** into Tokens per Classified; type **200** into Damage: Stalker (further down, after
    the enemy slots). Look: each box shows its number, each slider sits at it.
 3. Type the name `MY-SIGNAL` and save the world preset. Quit the game completely.
-4. Launch again, START GAME, CONFIGURE, pick `MY-SIGNAL` in the preset selector. Look: Difficulty Nightmare and all eight
+4. Launch again, START GAME, CONFIGURE, pick `MY-SIGNAL` in the preset selector. Look: Difficulty Nightmare and all seven
    rows as you set them (an empty box would be Default).
 5. Pick **Friends-Only**, then create the world (solo). In `ue4ss/UE4SS.log` the line
-   `[CustomGameSettings] MATCH start knobs=enemyDamage=25 spread=20 revives=8 classifiedTokens=2 classifiedTokensMax=3 cold=0 frostbite=0 dmg.stalker=200` must appear,
+   `[CustomGameSettings] MATCH start knobs=enemyDamage=25 spread=20 revives=8 classifiedTokens=2 cold=0 frostbite=0 dmg.stalker=200` must appear,
    with nothing else in it.
 6. Stand outside for a minute: the freeze meter doesn't rise (Cold Exposure 0), and you lose no Health to frostbite.
 7. Let a Meek grab you at full Health: you survive, losing about 25 (15 to 35). Heal to full, then let a Stalker grab you: it costs about 50 (30 to
@@ -898,10 +893,10 @@ Verdict PASS, no miss, no driver FAIL; `docs/game-internals.md` in the workspace
 
 ## Settings
 
-`mod.json` declares the seven knobs (`enemyDamage`, `spread`, `revives`, story 12's `classifiedTokens` and
-`classifiedTokensMax`, `cold`, `frostbite`) and the 14 per-enemy
+`mod.json` declares the six knobs (`enemyDamage`, `spread`, `revives`, story 12's `classifiedTokens`,
+`cold`, `frostbite`) and the 14 per-enemy
 rows (`dmg.<enemy>`), each `{ type number, min, max, step, default null, label, scope, changeable menu, source
-presets }`. `null` is Default (follow Difficulty; Tokens per Classified 0, Max Classified Tokens no cap). Story 14's
+presets }`. `null` is Default (follow Difficulty; Tokens per Classified 0). Story 14's
 eight Insta-kill boxes (`kill.<enemy>`, each right after its enemy's row) are `{ type bool, default false, label
 "Insta-Kill: <Enemy>", scope, changeable menu, source presets }` (core's schema type `bool`); in the knob syntax a
 ticked box is `kill.<enemy>=1`, and 0 or Default is unticked. Their values come from the game's world presets (stories 6 and 7),

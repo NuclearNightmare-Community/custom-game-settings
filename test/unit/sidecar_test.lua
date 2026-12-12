@@ -21,7 +21,11 @@ do
     -- Story 12: a sidecar written before the two new keys reads them as Default; one written with them reads them.
     local e = sc.parse(HDR .. "0\tOld\trevives=2;cold=50\n1\tNew\trevives=2;classifiedTokens=2;classifiedTokensMax=3\n")
     ok(e[1] and e[1].values.classifiedTokens == nil and e[1].values.revives == 2, "an old entry: the new keys Default")
-    ok(e[2] and e[2].values.classifiedTokens == 2 and e[2].values.classifiedTokensMax == 3, "a new entry: both keys read")
+    ok(e[2] and e[2].values.classifiedTokens == 2 and e[2].values.classifiedTokensMax == nil, "a new entry: Tokens per Classified read, the removed Max Classified Tokens dropped")
+    -- Story 16: a legacy classifiedTokensMax is skipped silently, and a re-save drops it.
+    local _, lp = sc.parse(HDR .. "0\tLegacy\tclassifiedTokens=2;classifiedTokensMax=3\n")
+    eq(#lp, 0, "legacy classifiedTokensMax: no problem string")
+    eq(sc.serialize(e, "CustomGameSettings"):find("classifiedTokensMax", 1, true), nil, "re-save drops the legacy key")
 end
 
 -- ---------------------------------------------------------------- story 14: the Insta-kill boxes in the sidecar

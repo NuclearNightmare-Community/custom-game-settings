@@ -37,7 +37,6 @@ local ROWS = {
     { "spread", "Damage Spread", 0, 50, 1, "host" },
     { "revives", "Reinforcement Tokens", 0, 20, 1, "host" },
     { "classifiedTokens", "Tokens per Classified", 0, 4, 1, "host" },
-    { "classifiedTokensMax", "Max Classified Tokens", 0, 40, 1, "host" },
     { "cold", "Cold Exposure", 0, 400, 1, "host" },
     { "frostbite", "Frostbite Damage", 0, 20, 0.5, "host" },
     { "dmg.meek", "Damage: Meek", 0, 500, 5, "both" },
@@ -65,8 +64,8 @@ local ROWS = {
 }
 local S = m.settings
 ok(type(S) == "table" and S.__keys, "settings is an object")
-eq(#S.__keys, 29, "29 settings (21 rows, 8 Insta-kill boxes)")
-eq(#ROWS, 29, "(the expected table has 29 rows)")
+eq(#S.__keys, 28, "28 settings (20 rows, 8 Insta-kill boxes)")
+eq(#ROWS, 28, "(the expected table has 28 rows)")
 local ALLOWED = { type = 1, min = 1, max = 1, step = 1, default = 1, label = 1, scope = 1, changeable = 1, source = 1, __keys = 1 }
 local BOOL = { type = 1, default = 1, label = 1, scope = 1, changeable = 1, source = 1, __keys = 1 }
 for i, r in ipairs(ROWS) do

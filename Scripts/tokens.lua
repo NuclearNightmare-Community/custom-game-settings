@@ -8,9 +8,9 @@
 -- sets Disable Reinforcement once (never when the lobby already set it), which closes every computer, modded or not.
 -- The pinned UE4SS never runs post callbacks on these Blueprint events, so the re-check runs in their callbacks
 -- (after the body) and in the host poll.
--- Story 12 (Tokens per Classified, classifiedTokens = k; Max Classified Tokens, classifiedTokensMax = cap): every rise
+-- Story 12 (Tokens per Classified, classifiedTokens = k; no cap): every rise
 -- of the game state's ClassifiedDynamicValue (set once per completed classified objective by the host's own
--- UpdateClassifieds) lowers the count by k per objective, up to cap in total per match (the bonus). The bonus raises
+-- UpdateClassifieds) lowers the count by k per objective (the bonus). The bonus raises
 -- the effective N to n + bonus (with revives Default: the stock limit + bonus), so the computer shows
 -- n + bonus - used. With revives set, a bonus that reopens tokens clears the Disable Reinforcement CustomGameSettings itself
 -- wrote (never one another writer set); with revives Default CustomGameSettings never writes Disable and the game's own gate
@@ -33,21 +33,12 @@ function M.used(count, limit, n) return count - (limit - n) end
 -- count(limit, n, used): the count that makes the computer show n - used and close at n.
 function M.count(limit, n, used) return limit - n + used end
 
--- award(last, value, k, given, cap) -> add, baseline, capped: the bonus for one reading of ClassifiedDynamicValue.
+-- award(last, value, k) -> add, baseline: the bonus for one reading of ClassifiedDynamicValue.
 -- last is the value seen last (nil: none yet; this reading becomes the baseline, no award), k the tokens per
--- objective, given the bonus awarded so far this match, cap the most it may reach (nil: no cap). A rise awards
--- (value - last) * k, clamped to what the cap leaves (capped = true when the clamp cut it); a lower value only resets
--- the baseline.
-function M.award(last, value, k, given, cap)
-    if last == nil or value <= last then return 0, value, false end
-    local want = (value - last) * k
-    local add = want
-    if cap ~= nil then
-        local room = cap - given
-        if room < 0 then room = 0 end
-        if add > room then add = room end
-    end
-    return add, value, add < want
+-- objective. A rise awards (value - last) * k, never capped; a lower value only resets the baseline.
+function M.award(last, value, k)
+    if last == nil or value <= last then return 0, value end
+    return (value - last) * k, value
 end
 
 -- nEff(t): the effective N, n (revives Default: the stock limit) plus the classified bonus.
@@ -79,8 +70,7 @@ end
 
 -- start(gs, n, o, cls) -> the match's token state, or nil when the knobs do nothing this match (Default, imposter,
 -- the lobby disabled reinforcements, or an unreadable value: one line each). o.say(level, fmt, ...),
--- o.warnOnce(key, ...). cls (story 12): nil, or { k = tokens per classified objective (> 0), cap = the most bonus per
--- match, nil for no cap }; with n nil and cls set the count stays stock and only the bonus lowers it.
+-- o.warnOnce(key, ...). cls (story 12): nil, or { k = tokens per classified objective (> 0) }; with n nil and cls set the count stays stock and only the bonus lowers it.
 function M.start(gs, n, o, cls)
     if n == nil and cls == nil then return nil end
     if n ~= nil then
@@ -88,13 +78,13 @@ function M.start(gs, n, o, cls)
         n = int(n)
         if not n or n < 0 then o.warnOnce("tokens:n", "TOKENS N=%s is not a whole number >= 0; tokens stay stock", tostring(given)) return nil end
     end
-    local k, cap
+    local k
     if cls ~= nil then
         -- Whole numbers (knobs.parse hands floats such as 2.0): the counts and the lines stay integers.
-        k, cap = int(cls.k), cls.cap ~= nil and int(cls.cap) or nil
-        if not k or k <= 0 or (cls.cap ~= nil and (not cap or cap < 0)) then
-            o.warnOnce("tokens:k", "TOKENS classified k=%s cap=%s are not whole numbers (k > 0, cap >= 0); no classified bonus", tostring(cls.k), tostring(cls.cap))
-            k, cap = nil, nil
+        k = int(cls.k)
+        if not k or k <= 0 then
+            o.warnOnce("tokens:k", "TOKENS classified k=%s is not a whole number > 0; no classified bonus", tostring(cls.k))
+            k = nil
             if n == nil then return nil end
         end
     end
@@ -116,9 +106,9 @@ function M.start(gs, n, o, cls)
         o.say("info", "TOKENS start limit=%d N=stock count=%d", limit, count)
     end
     if k then
-        t.k, t.cap = k, cap
+        t.k = k
         t.last = classifiedValue(gs, o) -- the baseline: no award for objectives done before the start
-        o.say("info", "TOKENS classified k=%d cap=%s baseline=%s", t.k, t.cap ~= nil and tostring(t.cap) or "none", tostring(t.last))
+        o.say("info", "TOKENS classified k=%d baseline=%s", t.k, tostring(t.last))
     end
     M.check(t, gs, "start", o)
     return t
@@ -175,7 +165,7 @@ function M.classified(t, gs, how, o)
     local v = classifiedValue(gs, o)
     if v == nil then return end
     local rose = t.last ~= nil and v > t.last
-    local add, baseline, capped = M.award(t.last, v, t.k, t.bonus, t.cap)
+    local add, baseline = M.award(t.last, v, t.k)
     if not rose then t.last = baseline return end
     local count = int(read(gs, "TimesUsedReinforcements"))
     if not count then
@@ -184,16 +174,13 @@ function M.classified(t, gs, how, o)
         return
     end
     t.last = baseline
-    if add == 0 then
-        o.say("info", "TOKENS bonus classified=%d +0 capped at %d", v, t.cap)
-        return
-    end
+    if add == 0 then return end
     local c = count - add
     write(gs, "TimesUsedReinforcements", c)
     t.bonus = t.bonus + add
     local used = M.used(c, t.limit, nEff(t))
-    o.say("info", "TOKENS bonus classified=%d +%d count=%d left=%s via=%s%s", v, add, c,
-        t.n ~= nil and tostring(nEff(t) - used) or "stock", how, capped and (" capped at " .. tostring(t.cap)) or "")
+    o.say("info", "TOKENS bonus classified=%d +%d count=%d left=%s via=%s", v, add, c,
+        t.n ~= nil and tostring(nEff(t) - used) or "stock", how)
     if t.n ~= nil and t.disabled and used < nEff(t) then
         if t.wrote then
             t.disabled, t.wrote = false, false

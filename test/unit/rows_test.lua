@@ -21,9 +21,9 @@ for _, r in ipairs(knobs.ROWS) do ENEMY[#ENEMY + 1] = "dmg." .. r end
 -- ---------------------------------------------------------------- pure data
 do
     -- Story 16: the seven knob rows only (the per-enemy rows moved into the popup); story 22: no Other enemies row.
-    eq(#rows.ORDER, 7, "7 slider rows")
-    eq(table.concat(rows.ORDER, ","), "enemyDamage,spread,revives,classifiedTokens,classifiedTokensMax,cold,frostbite", "the knob rows, in the screen's order (story 12's two right after Reinforcement Tokens)")
-    eq(rows.ROWS_DECLARED, 7, "7 rows declared: the knob rows (story 22: no Other enemies row)")
+    eq(#rows.ORDER, 6, "6 slider rows")
+    eq(table.concat(rows.ORDER, ","), "enemyDamage,spread,revives,classifiedTokens,cold,frostbite", "the knob rows, in the screen's order (Tokens per Classified right after Reinforcement Tokens)")
+    eq(rows.ROWS_DECLARED, 6, "6 rows declared: the knob rows (story 22: no Other enemies row)")
     local f = assert(io.open(ROOT .. "/mod.json", "r"))
     local m = J.decode(f:read("a"))
     f:close()
@@ -66,8 +66,6 @@ do
             ok(help:find("Empty = 100.", 1, true), key .. ": help says Empty = 100")
         elseif key == "classifiedTokens" then
             ok(help:find("Default: 0 on every difficulty.", 1, true) and help:find("Empty = 0 (the game gives none).", 1, true), key .. ": help says Default 0 and Empty = 0", help)
-        elseif key == "classifiedTokensMax" then
-            ok(help:find("Default: no cap.", 1, true) and help:find("Empty = no cap.", 1, true), key .. ": help says Default no cap and Empty = no cap", help)
         elseif key == "revives" then
             ok(help:find("Empty = follow Classified Minimum.", 1, true) and not help:find("follow Difficulty", 1, true), key .. ": help says Empty = follow Classified Minimum")
         else
@@ -97,7 +95,7 @@ do -- the defaults per difficulty (EDiffculty 0..3 = Nightmare, Hard, Normal, Ea
         eq(d.spread, 0, "index " .. i .. ": spread 0")
         eq(d.frostbite, 1, "index " .. i .. ": frostbite 1")
         eq(d.classifiedTokens, 0, "index " .. i .. ": classifiedTokens 0")
-        eq(d.classifiedTokensMax, 40, "index " .. i .. ": classifiedTokensMax sits at 40 (no cap)")
+        eq(d.classifiedTokensMax, nil, "index " .. i .. ": no classifiedTokensMax default (removed)")
         for _, k in ipairs(ENEMY) do eq(d[k], 100, "index " .. i .. ": " .. k .. " 100") end
     end
     local d = rows.defaults(0, 3)
@@ -144,14 +142,14 @@ local function values()
     for _, key in ipairs(rows.ORDER) do t[#t + 1] = tostring(sl(key).value) end
     return table.concat(t, " ")
 end
-local ALL_NIL = ("nil "):rep(7):sub(1, -2)
-local NORMAL_HINTS = "25 0 6 0 no cap 100 1"
+local ALL_NIL = ("nil "):rep(6):sub(1, -2)
+local NORMAL_HINTS = "25 0 6 0 100 1"
 local function writes() local n = 0 for _, l in ipairs(D.log) do if l:find("^write ") then n = n + 1 end end return n end
 
 do -- declare: 7 knob rows with sliders and (story 22) the four enemy tiles in ENEMYSLOTBOX, once
     setup()
     ok(R:declare(), "declare returns true")
-    eq(#U.order, 7, "7 rows declared")
+    eq(#U.order, 6, "6 rows declared")
     for i, key in ipairs(rows.ORDER) do
         local rh = U.rows["r-" .. key]
         eq(U.order[i], "r-" .. key, "row " .. i .. " is " .. key .. " (creation order = screen order)")
@@ -181,10 +179,8 @@ do -- declare: 7 knob rows with sliders and (story 22) the four enemy tiles in E
         eq(b.tooltip, string.upper(rows.ENEMY[key]) .. "\nClick for options", key .. ": its tooltip is the name and Click for options (story 21: nothing custom, no summary)")
     end
     eq(hints(), NORMAL_HINTS, "declare: the hints are Normal's")
-    eq(count("^ROWS declared 7$"), 1, "one ROWS declared 7 line")
+    eq(count("^ROWS declared 6$"), 1, "one ROWS declared 6 line")
     eq(U.shown("s-classifiedTokens"), 0, "Tokens per Classified: Default sits at 0")
-    eq(U.shown("s-classifiedTokensMax"), 40, "Max Classified Tokens: Default sits at the max (40)")
-    eq(sl("classifiedTokensMax").hint, "no cap", "Max Classified Tokens: the hint says no cap")
     local n = #U.calls
     ok(R:declare(), "declare again: true")
     eq(#U.calls, n, "declare again: no core call")
@@ -245,7 +241,7 @@ do -- the matrix: open, drag or type, clear, CustomGameSettings, Classified, pre
     S:open()
     U.open(F.tree({ "Overlay_10", "Overlay_28", "Overlay_738", "Overlay_33" }))
     eq(values(), ALL_NIL, "open: every box empty")
-    eq(hints(), NORMAL_HINTS, "open on Normal: hints 25 / 0 / 6 / 0 / no cap / 100 / 1")
+    eq(hints(), NORMAL_HINTS, "open on Normal: hints 25 / 0 / 6 / 0 / 100 / 1")
     ok(count("^WARN") == 0, "open: no WARN", table.concat(logs, " | "))
     local w0 = writes()
 
@@ -385,7 +381,7 @@ do -- game update V8.3.3 story 31: the game's tabs through core's worldTabs: eac
     local per = {}
     for _, key in ipairs(rows.ORDER) do per[rows.ROW_TAB[key]] = (per[rows.ROW_TAB[key]] or "") .. key .. "," end
     eq(per.expedition, "cold,frostbite,", "Expedition: Cold Exposure and Frostbite Damage")
-    eq(per.crew, "revives,classifiedTokens,classifiedTokensMax,", "Crew: the three token rows")
+    eq(per.crew, "revives,classifiedTokens,", "Crew: Reinforcement Tokens and Tokens per Classified only")
     eq(per.enemies, "enemyDamage,spread,", "Enemies: Enemy Damage and Damage Spread")
     eq(per.supplies, nil, "Supplies: none of ours")
     -- the follower and the tree walk are gone
@@ -525,7 +521,7 @@ do -- story 23: the pure parts: the keys per game tab, the grid's position map, 
     for _, r in ipairs(knobs.KILL_ROWS) do if not seen["kill." .. r] then all = false end end
     ok(all, "TAB_KEYS enemies: every dmg.<enemy> and kill.<enemy>")
     eq(table.concat(rows.TAB_KEYS.expedition, ","), "cold,frostbite", "TAB_KEYS expedition: its two knobs")
-    eq(table.concat(rows.TAB_KEYS.crew, ","), "revives,classifiedTokens,classifiedTokensMax", "TAB_KEYS crew: its three knobs")
+    eq(table.concat(rows.TAB_KEYS.crew, ","), "revives,classifiedTokens", "TAB_KEYS crew: its two knobs")
     eq(rows.TAB_KEYS.supplies, nil, "TAB_KEYS: nothing for Supplies (the game's own rows)")
     eq(#rows.GRID_KEYS, 14, "GRID_KEYS: 14 positions")
     for i = 1, 10 do eq(rows.GRID_KEYS[i], cards.CARDS[i], "GRID_KEYS[" .. i .. "] is cards.CARDS[" .. i .. "]") end

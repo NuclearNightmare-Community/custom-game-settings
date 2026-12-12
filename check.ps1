@@ -46,11 +46,11 @@
     solo falls back (synthetic, then spectator) and dp-revive proves that route. The terminal refusing past the
     stock limit is a driver FAIL (the story is blocked).
   Story 12 (difficulty v1, the same way):
-    tokens-classified  Classified Minium 3 (limit 8), N 2, Tokens per Classified 2, Max Classified Tokens 3: TOKENS start
-                    limit=8 N=2 count=6 and "TOKENS classified k=2 cap=3"; "disabled at used=2 N=2"; exactly two TOKENS bonus
-                    lines: +2 (count=6 left=2) and +1 (count=5 left=3, "capped at 3"), each via UpdateClassifieds or poll
-                    (which one is printed); "TOKENS reopened at used=2 N=4"; "disabled at used=5 N=5"; the driver's two
-                    CLASSIFIED done lines (via intel or UpdateClassifieds, printed) and its PASS (text 2, then 3, then 0).
+    tokens-classified  Classified Minium 3 (limit 8), N 2, Tokens per Classified 2: TOKENS start
+                    limit=8 N=2 count=6 and "TOKENS classified k=2"; "disabled at used=2 N=2"; exactly two TOKENS bonus
+                    lines: +2 (count=6 left=2) and +2 (count=4 left=4), each via UpdateClassifieds or poll
+                    (which one is printed); "TOKENS reopened at used=2 N=4"; "disabled at used=6 N=6"; the driver's two
+                    CLASSIFIED done lines (via intel or UpdateClassifieds, printed) and its PASS (text 2, then 4, then 0).
   Story 14 (difficulty v1, the Insta-kill boxes; the same way):
     insta-kill      Normal, kill.meek=1: no GRAB or HIT line for the Stalker (unticked: stock) and the driver saw its 25
                     and the player moving again; exactly one "GRAB enemy=meek hp=100 E=25 game=s decision=e flip=0.01
@@ -77,7 +77,7 @@
   Story 7 (run.ps1 -Scenario screen -Target vm, the main menu only, real input):
     screen          everything 'ready' needs, the driver's END result=PASS with no driver FAIL line, its SCTEN line (ten
                     opens, the rows in order) and SCPICKTEN (the Difficulty picker changed by real clicks on every open);
-                    exactly one "ROWS declared 7" (the knob rows; story 22: no Other enemies row) and SCNEWROWS (story 12's rows Default: hints 0 and "no cap"); Enemy Damage's "ROWS change" lines in the order dragged value (the
+                    exactly one "ROWS declared 6" (the knob rows; story 22: no Other enemies row) and SCNEWROWS (story 12's row Default: hint 0); Enemy Damage's "ROWS change" lines in the order dragged value (the
                     driver's SCDRAG), 57, 200, default, 17, 40, with the model text "rows=enemyDamage=57" after 57 (what a
                     capture would encode); "ROWS change cold=150"; "ROWS change frostbite=2.5" (2.3 typed, step 0.5) and
                     SCSTEP; a ROWS follow line for Nightmare (enemyDamage=100 cold=200) and one for Hard (50, 133); a
@@ -125,9 +125,9 @@
     signal          (run.ps1 -Scenario signal -Target vm: two launches; -Log is launch 2's, -FirstLog launch 1's) launch 1:
                     the running checks, the driver's PASS, no dev.lua (DEVLUA absent), Nightmare by real clicks (SIGDIFF),
                     a ROWS change line per value, at least two OK SIGDRAG and two OK SIGTYPE lines, SIGROWS, and "PRESETS
-                    save ... name=DT8-SIGNAL knobs=<the eight values>". Launch 2: everything a match scenario needs, no
-                    dev.lua, DT8-SIGNAL found (SIGFOUND), selected with the eight values, SIGROWS, a friends-only session
-                    (OK SIGSESSION), "PRESETS capture" and exactly one "MATCH start" with exactly the eight values (a
+                    save ... name=DT8-SIGNAL knobs=<the seven values>". Launch 2: everything a match scenario needs, no
+                    dev.lua, DT8-SIGNAL found (SIGFOUND), selected with the seven values, SIGROWS, a friends-only session
+                    (OK SIGSESSION), "PRESETS capture" and exactly one "MATCH start" with exactly the seven values (a
                     difference names the knob), a Meek HIT at hp=100 taking 15..35 and a Stalker HIT scaled=50 taking
                     30..70, the last COLD line applied=0 (raw 0: not shown), the driver's Temperature check, "TOKENS start
                     ... N=8" and SIGTOKENS. No launch 2 log after a passing launch 1 fails.
@@ -244,16 +244,16 @@ $story4 = @{
                          "!\[$C\] TOKENS disabled at used=(?!2 )", "!\[$C\] TOKENS minimum changed ", "!\[$C\] COLD ",
                          "!\[$C\] TOKENS bonus ", "!\[$C\] TOKENS classified ", "!\[$C\] TOKENS reopened ",
                          "\[$D\] TERMINAL open active=true original=\S+\s*$")
-    # Story 12: two objectives after both tokens are used: +2 reopens, +1 is capped (cap 3), closed again at used 5.
-    'tokens-classified' = @("\[$C\] MATCH start knobs=revives=2 classifiedTokens=2 classifiedTokensMax=3\s*$",
-                         "#1|\[$C\] TOKENS start limit=8 N=2 count=6\s*$", "#1|\[$C\] TOKENS classified k=2 cap=3 baseline=\d+\s*$",
+    # Story 12: two objectives after both tokens are used: +2 reopens, +2 again (no cap), closed again at used 6.
+    'tokens-classified' = @("\[$C\] MATCH start knobs=revives=2 classifiedTokens=2\s*$", "!\[$C\] WARN knobs:",
+                         "#1|\[$C\] TOKENS start limit=8 N=2 count=6\s*$", "#1|\[$C\] TOKENS classified k=2 baseline=\d+\s*$",
                          "#1|\[$C\] TOKENS disabled at used=2 N=2 via=\S+\s*$",
                          "#2|\[$C\] TOKENS bonus ",
                          "#1|\[$C\] TOKENS bonus classified=\d+ \+2 count=6 left=2 via=(UpdateClassifieds|poll)\s*$",
                          "#1|\[$C\] TOKENS reopened at used=2 N=4: Disable Reinforcement cleared via=(UpdateClassifieds|poll)\s*$",
-                         "#1|\[$C\] TOKENS bonus classified=\d+ \+1 count=5 left=3 via=(UpdateClassifieds|poll) capped at 3\s*$",
-                         "\[$C\] TOKENS used=5 left=0 count=8 via=\S+\s*$", "#1|\[$C\] TOKENS disabled at used=5 N=5 via=\S+\s*$",
-                         "!\[$C\] TOKENS disabled at used=(?!2 |5 )", "!\[$C\] TOKENS minimum changed ", "!\[$C\] COLD ",
+                         "#1|\[$C\] TOKENS bonus classified=\d+ \+2 count=4 left=4 via=(UpdateClassifieds|poll)\s*$",
+                         "\[$C\] TOKENS used=6 left=0 count=8 via=\S+\s*$", "#1|\[$C\] TOKENS disabled at used=6 N=6 via=\S+\s*$",
+                         "!\[$C\] TOKENS disabled at used=(?!2 |6 )", "!\[$C\] TOKENS minimum changed ", "!\[$C\] COLD ",
                          "#2|\[$D\] CLASSIFIED #\d done via=(intel|UpdateClassifieds) value \d+ -> \d+\s*$",
                          "\[$D\] TERMINAL open active=true original=\S+\s*$")
 }
@@ -278,8 +278,8 @@ $story3['insta-kill'] = @("\[$C\] MATCH start knobs=kill\.meek=1\s*$",
     "\[$D\] OK insta-kill Meek #2 grab played the execution montage ", "\[$D\] OK insta-kill Meek #2 the grab's hit killed",
     "#1|\[$D\] INSTAKILL Meek #2 death expected ")
 $story3['insta-kill-boss'] = @("\[$C\] MATCH start knobs=enemyDamage=25 kill\.slugQueen=1\s*$") + @($bossHit.Values)
-# signal: the eight values the screen gets, in CustomGameSettings' knob order (knobs.lua).
-$K8 = @(@('enemyDamage', '25'), @('spread', '20'), @('revives', '8'), @('classifiedTokens', '2'), @('classifiedTokensMax', '3'), @('cold', '0'), @('frostbite', '0'), @('dmg.stalker', '200'))
+# signal: the seven values the screen gets, in CustomGameSettings' knob order (knobs.lua).
+$K8 = @(@('enemyDamage', '25'), @('spread', '20'), @('revives', '8'), @('classifiedTokens', '2'), @('cold', '0'), @('frostbite', '0'), @('dmg.stalker', '200'))
 $K8Text = ($K8 | ForEach-Object { "$($_[0])=$($_[1])" }) -join ' '
 $K8Rx = [regex]::Escape($K8Text)
 $expect = @{
@@ -519,7 +519,7 @@ function Get-ScreenPatterns([string[]] $parts, [bool] $alone) {
 if ($isScreen) {
     $sp = Get-ScreenPatterns $screenRun ($screenRun.Count -eq 1)
     $expect[$Scenario] = $running + @($menuWorld) + @($driverOk | Where-Object { $_ -notmatch 'WHITEOUT' }) + @(
-        "#1|\[$C\] ROWS declared 7\s*$"
+        "#1|\[$C\] ROWS declared 6\s*$"
         "!\[$C\] MATCH start "
     ) + @($sp.Always) + $(if ($screenNotShown) { @() } else { @($sp.Rest) })
 }
@@ -893,7 +893,7 @@ if ($Scenario -in 'boss', 'boss-default', 'insta-kill-boss') {
 }
 
 if ($Scenario -eq 'signal' -and -not $launch2Missing -and -not $signalNotShown) {
-    # MATCH start: exactly the eight values from the screen (a difference names the knob; a knob not set there too).
+    # MATCH start: exactly the seven values from the screen (a difference names the knob; a knob not set there too).
     $m = @($lines | Where-Object { $_ -match "\[$C\] MATCH start knobs=(.*?)\s*$" } | ForEach-Object { $null = $_ -match "\[$C\] MATCH start knobs=(.*?)\s*$"; $Matches[1] })
     if ($m.Count) {
         $got = @{}

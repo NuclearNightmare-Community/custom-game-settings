@@ -3,7 +3,7 @@
 --   * pure data and functions, unit-tested without the game: LABELS and HELP per knob key (the labels are mod.json's,
 --     the ranges and steps knobs.lua's), ORDER (the screen's order) and defaults(diff, cm), the value each knob has
 --     on a difficulty (EDiffculty 0..3 = Nightmare, Hard, Normal, Easy; tokens follow Classified Minimum instead);
---   * the adapter (new): seven game-style knob rows, each holding a slider with a number box, declared once per Lua
+--   * the adapter (new): six game-style knob rows, each holding a slider with a number box, declared once per Lua
 --     state through core's public UI (core.ui.row, core.ui.slider, core.ui.place; core 0.15.0). Story 16: the
 --     fourteen per-enemy rows and their Insta-kill boxes moved into the popup (popup.lua, which writes the model through
 --     onChange below). Story 22 (core 0.39.0): the four enemies without a card (Leech, Infected Dog, Infected Player,
@@ -38,10 +38,9 @@ M.HOST, M.BOX, M.LIKE = "createServer", "VerticalBox_202", "Overlay_28"
 M.ENEMY_BOX = "ENEMYSLOTBOX"  -- story 22: the game's card row; the four tiles at its end, the grid over it
 M.NORMAL = 2                  -- an unknown difficulty index uses Normal
 M.MAX_HELP_LINES, M.MAX_HELP_BYTES, M.MAX_LABEL = 8, 512, 64
-M.NO_CAP, M.NO_CAP_AT = "no cap", 40 -- Max Classified Tokens' Default: its hint, and where its slider sits
 
-M.KNOB_KEYS = { "enemyDamage", "spread", "revives", "classifiedTokens", "classifiedTokensMax", "cold", "frostbite" }
--- Every slider row in the screen's order: the seven knob rows. Story 16: the fourteen per-enemy rows (and their
+M.KNOB_KEYS = { "enemyDamage", "spread", "revives", "classifiedTokens", "cold", "frostbite" }
+-- Every slider row in the screen's order: the six knob rows. Story 16: the fourteen per-enemy rows (and their
 -- Insta-kill boxes) moved into the popup (popup.lua), opened from the enemy cards and (story 22) the enemy tiles.
 M.ORDER = {}
 for _, k in ipairs(M.KNOB_KEYS) do M.ORDER[#M.ORDER + 1] = k end
@@ -78,9 +77,9 @@ M.WORLD_TABS = { "expedition", "crew", "enemies", "supplies" }
 M.TAB_INDEX = {}
 for i, t in ipairs(M.WORLD_TABS) do M.TAB_INDEX[t] = i end
 M.TAB_ID, M.HINTS_ID, M.HINT_BOX, M.FIRST = "tabs", "hints", "VerticalBox_1", "expedition"
--- Which tab each of the seven knob rows is shown on (the research's grouping, mapped onto the game's: cold and frostbite with the
+-- Which tab each of the six knob rows is shown on (the research's grouping, mapped onto the game's: cold and frostbite with the
 -- Expedition's weather and clock, the tokens with the Crew's reinforcements, the damage rows with the Enemies).
-M.ROW_TAB = { cold = "expedition", frostbite = "expedition", revives = "crew", classifiedTokens = "crew", classifiedTokensMax = "crew",
+M.ROW_TAB = { cold = "expedition", frostbite = "expedition", revives = "crew", classifiedTokens = "crew",
               enemyDamage = "enemies", spread = "enemies" }
 -- Story 31: the badge after a tab's label while a key on it is custom ("•", the game font draws it), on each tab that has keys.
 M.BADGE = "\u{2022}"
@@ -107,7 +106,7 @@ M.ENEMY = { meek = "Meek", mimic = "Mimic", psycho = "Psycho", husk = "Husk", wa
             slugQueen = "Slug Queen", apex = "Apex Predator", worm = "Worm", leech = "Leech", bat = "Bat",
             infectedDog = "Infected Dog", infectedPlayer = "Infected Player", monster = "Playable Enemy" }
 M.LABELS = { enemyDamage = "Enemy Damage", spread = "Damage Spread", revives = "Reinforcement Tokens",
-             classifiedTokens = "Tokens per Classified", classifiedTokensMax = "Max Classified Tokens",
+             classifiedTokens = "Tokens per Classified",
              cold = "Cold Exposure", frostbite = "Frostbite Damage" }
 for _, r in ipairs(knobs.ROWS) do M.LABELS["dmg." .. r] = "Damage: " .. M.ENEMY[r] end
 for _, r in ipairs(knobs.KILL_ROWS) do M.LABELS["kill." .. r] = "Insta-Kill: " .. M.ENEMY[r] end
@@ -146,9 +145,6 @@ M.HELP = {
         "Empty = follow Classified Minimum." }, "\n"),
     classifiedTokens = table.concat({ "Reinforcement tokens given back per completed classified objective.",
         "Default: 0 on every difficulty.", range("classifiedTokens"), "Empty = 0 (the game gives none)." }, "\n"),
-    classifiedTokensMax = table.concat({ "The most tokens Tokens per Classified gives back in a match.",
-        "Does nothing unless Tokens per Classified is above 0.",
-        "Default: no cap.", range("classifiedTokensMax"), "Empty = no cap." }, "\n"),
     cold = table.concat({ "How fast players freeze, in % of Normal's rate. 0 = never freezes.",
         "Default: Nightmare 200, Hard 133, Normal 100, Easy 50.", range("cold"), FOLLOW }, "\n"),
     frostbite = table.concat({ "HP lost per second at a full freeze meter.",
@@ -178,7 +174,7 @@ end
 -- The keys each game tab's rows hold (hints: RESET ROW is enabled only where a tab has keys). Supplies holds only the game's own rows.
 M.TAB_KEYS = {
     expedition = { "cold", "frostbite" },
-    crew = { "revives", "classifiedTokens", "classifiedTokensMax" },
+    crew = { "revives", "classifiedTokens" },
     enemies = { "enemyDamage", "spread" },
 }
 for _, r in ipairs(knobs.ROWS) do table.insert(M.TAB_KEYS.enemies, "dmg." .. r) end
@@ -227,15 +223,13 @@ function M.defaults(diff, cm)
         spread = 0,
         frostbite = 1,
         classifiedTokens = 0,
-        classifiedTokensMax = M.NO_CAP_AT, -- no cap: a Default slider sits at the max (its hint says "no cap")
     }
     for _, r in ipairs(knobs.ROWS) do t["dmg." .. r] = 100 end
     return t, problems
 end
 
--- hint(key, v): the text a Default box shows for the default v ("no cap" for Max Classified Tokens).
+-- hint(key, v): the text a Default box shows for the default v.
 function M.hint(key, v)
-    if key == "classifiedTokensMax" then return M.NO_CAP end
     return num(v)
 end
 
@@ -281,7 +275,7 @@ function A:onChange(key, v)
     self:refreshMarks() -- story 23: every dot, card dot and badge follows the model
 end
 
--- Declares the seven knob rows and sliders once per Lua state (core rebuilds them on every open), then story 22's four
+-- Declares the six knob rows and sliders once per Lua state (core rebuilds them on every open), then story 22's four
 -- tiles in the game's card row. Returns true when all were declared; a failure is one ERROR line and the
 -- rows declared so far stay.
 function A:declare()
