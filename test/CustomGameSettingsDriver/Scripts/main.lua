@@ -2976,6 +2976,16 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                 end
             end
         end
+        if not best then
+            local names = {}
+            for _, cls in ipairs({ "TextBlock", "SizeBox" }) do
+                for _, w in ipairs(FindAllOf(cls) or {}) do
+                    local n = try(function() return w:GetFName():ToString() end)
+                    if type(n) == "string" and n:find("Help", 1, true) then names[#names + 1] = n .. (valid(w) and "" or "(invalid)") end
+                end
+            end
+            say("HELPDIAG no help text widget; widgets named Help*: [%s]", table.concat(names, ","))
+        end
         local s = best and try(function() return best:GetText():ToString() end)
         return type(s) == "string" and s or nil
     end
