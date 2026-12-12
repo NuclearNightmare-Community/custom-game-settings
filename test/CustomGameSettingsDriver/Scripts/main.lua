@@ -2979,18 +2979,40 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local s = best and try(function() return best:GetText():ToString() end)
         return type(s) == "string" and s or nil
     end
-    local function questionMarks()
+    -- Visible "?" texts inside the rows of ours on tab (the game's own rows keep theirs, as in the stock game).
+    local function questionMarks(tab)
+        local rects = {}
+        for id in (TB.OURS[tab] or ""):gmatch("[^,]+") do
+            local r = absR(rowW((id:gsub("^r%-", ""))))
+            if r then rects[#rects + 1] = r end
+        end
         local n = 0
         for _, w in ipairs(FindAllOf("TextBlock") or {}) do
-            if valid(w) and try(function() return w:GetText():ToString() end) == "?" and try(function() return w:IsVisible() end) == true then n = n + 1 end
+            if valid(w) and try(function() return w:GetText():ToString() end) == "?" and try(function() return w:IsVisible() end) == true then
+                local r = absR(w)
+                local cx, cy = r and (r.l + r.r) / 2, r and (r.t + r.b) / 2
+                for _, rr in ipairs(rects) do
+                    if cx and cx >= rr.l and cx <= rr.r and cy >= rr.t and cy <= rr.b then n = n + 1 break end
+                end
+            end
         end
-        return n
+        return n, #rects
     end
     local HELPSTART = { cold = "How fast players freeze", frostbite = "HP lost per second", revives = "Reinforcement tokens the team",
                         classifiedTokens = "Reinforcement tokens given back", enemyDamage = "HP taken from a standard enemy hit", spread = "Random spread of every enemy hit" }
     local function helpCheck(tab, key, other)
         TB.inView("help " .. key, function() return rowW(key) end)
-        req("help: pointer on " .. key, function() local x, y = pointOf(rowW(key), 0.15, 0.5) if x then return string.format("move %d %d", x, y) end end, 1.5)
+        sstep("help: pointer on " .. key, function()
+            local r = absR(rowW(key))
+            local x, y = pointOf(rowW(key), 0.15, 0.5)
+            if not x then
+                say("HELPDIAG %s: no point on %s (row %s, rect %s)", tab, key, tostring(rowW(key) ~= nil), r and string.format("%.0f,%.0f-%.0f,%.0f", r.l, r.t, r.r, r.b) or "nil")
+                return
+            end
+            say("SCREQ help: pointer on %s: move %d %d", key, x, y)
+            return request(string.format("move %d %d", x, y)), 40, "help pointer " .. key
+        end)
+        sstep("help: settle " .. key, function() return after(1.5), 5 end)
         sstep("help: pointer check " .. key, function()
             local t = helpText()
             check(t ~= nil and t:sub(1, #HELPSTART[key]) == HELPSTART[key], "HELPLINE %s: the pointer on %s shows its help: %q", tab, key, tostring(t))
@@ -2999,8 +3021,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         sstep("help: focus check " .. other, function()
             local t = helpText()
             check(t ~= nil and t:sub(1, #HELPSTART[other]) == HELPSTART[other], "HELPLINE %s: keyboard focus on %s takes the line over: %q", tab, other, tostring(t))
-            local q = questionMarks()
-            check(q == 0, "HELPNOQ %s: no \"?\" is drawn (%d visible)", tab, q)
+            local q, rows = questionMarks(tab)
+            check(q == 0 and rows > 0, "HELPNOQ %s: no \"?\" is drawn on our %d rows (%d visible)", tab, rows, q)
         end)
         -- hand the keyboard back (the slider's box would take the tab keys as text)
         sstep("help: focus back", function() local b = prop(screen(), "Button_216") if b then pcall(function() b:SetKeyboardFocus() end) end return after(0.6), 3 end)
