@@ -21,7 +21,7 @@
 -- groups (place.tab, no follower), with "•" after the EXPEDITION, CREW and ENEMIES labels, X to reset a tab and LB/RB (Q/E)
 -- for the tabs, all through core's worldTabs bar (rows.lua); NEED is generated into Scripts/need.lua.
 local ME, CORE = "CustomGameSettings", "Nucleus"
-local VERSION = "0.6.0"
+local VERSION = "0.7.0"
 local PRE_NEED = "0.3.0" -- dev only (deploy.ps1 -Test -PreCore writes Scripts/dev.lua): core before 0.4.0, no UI
 local UI_CORE = "0.4.0" -- the first core with the UI (the dev core mode's WARN names it)
 

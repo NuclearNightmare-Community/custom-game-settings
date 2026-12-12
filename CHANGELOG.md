@@ -4,6 +4,8 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
 ### Verified
 
 - Re-verified on V8.3.6 (build 27286658, 2026-12-10; game update V8.3.6 story 3): the default scenario on the host, Tower Island, all checks passed (`READY version=0.6.0 Nucleus=0.54.0`). `mod.json` `game` names V8.3.6 and 27286658. For players: none.
