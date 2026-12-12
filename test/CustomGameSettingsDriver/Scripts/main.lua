@@ -3000,45 +3000,40 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         end
         return true
     end
-    -- Visible "?" texts inside the rows of ours on tab (the game's own rows keep theirs, as in the stock game).
-    local function questionMarks(tab)
-        local rects = {}
-        for id in (TB.OURS[tab] or ""):gmatch("[^,]+") do
-            local r = absR(rowW((id:gsub("^r%-", ""))))
-            if r and r.r > r.l and r.b > r.t then rects[#rects + 1] = r end
-        end
-        local n = 0
-        for _, w in ipairs(FindAllOf("TextBlock") or {}) do
-            if valid(w) and try(function() return w:GetText():ToString() end) == "?" and shown(w) then
-                local r = absR(w)
-                if r and not (r.r > r.l and r.b > r.t) then r = nil end -- never arranged (a stale widget): not on screen
-                local cx, cy = r and (r.l + r.r) / 2, r and (r.t + r.b) / 2
-                for _, rr in ipairs(rects) do
-                    if cx and cx >= rr.l and cx <= rr.r and cy >= rr.t and cy <= rr.b then n = n + 1 break end
-                end
-            end
-        end
-        return n, #rects
-    end
     local HELPSTART = { cold = "How fast players freeze", frostbite = "HP lost per second", revives = "Reinforcement tokens the team",
                         classifiedTokens = "Reinforcement tokens given back", enemyDamage = "HP taken from a standard enemy hit", spread = "Random spread of every enemy hit" }
-    local function helpCheck(tab, key, other)
-        TB.inView("help " .. key, function() return rowW(key) end)
-        -- Enemies: our rows sit below the card grid, never painted (rect 0,0-0,0) until scrolled to; ScrollWidgetIntoView needs
-        -- geometry, so scroll to the end (our rows are the last in the group).
-        sstep("help: scroll end " .. tab, function()
-            local sc = screen()
-            local sb = sc and rootOf(sc) and findIn(rootOf(sc), "ScrollBox_54")
-            if sb then pcall(function() sb:ScrollToEnd() end) end
-            return after(0.8), 3
-        end)
-        sstep("help: pointer on " .. key, function()
-            local r = absR(rowW(key))
-            local x, y = pointOf(rowW(key), 0.15, 0.5)
-            if not x then
-                say("HELPDIAG %s: no point on %s (row %s, rect %s)", tab, key, tostring(rowW(key) ~= nil), r and string.format("%.0f,%.0f-%.0f,%.0f", r.l, r.t, r.r, r.b) or "nil")
-                return
+    -- mode: "pointer" (a real pointer move onto key's row), "focus" (keyboard focus on key's slider box: the box takes typed keys,
+    -- so only where the next step is a click on a tab), "both" (the pointer on key, then focus on other).
+    local function helpNoQ(tab, keys)
+        sstep("help: no ? " .. tab, function()
+            local names = {}
+            for _, key in ipairs(keys) do
+                local w = rowW(key)
+                local n = w and try(function() return w:GetFName():ToString() end)
+                if n then names[#names + 1] = n end
             end
+            local q = 0
+            for _, w in ipairs(FindAllOf("TextBlock") or {}) do
+                if valid(w) and try(function() return w:GetText():ToString() end) == "?" and shown(w) then
+                    local full = try(function() return w:GetFullName() end) or ""
+                    for _, n in ipairs(names) do if full:find(n .. ".", 1, true) then q = q + 1 break end end
+                end
+            end
+            check(q == 0 and #names == #keys, "HELPNOQ %s: no \"?\" is drawn in our %d rows (%d visible)", tab, #names, q)
+        end)
+    end
+    local function helpFocus(tab, key)
+        sstep("help: focus " .. key, function() local b = prop(sliderW(key), "Box") if b then pcall(function() b:SetKeyboardFocus() end) end return after(1.3), 4 end)
+        sstep("help: focus check " .. key, function()
+            local t = helpText()
+            check(t ~= nil and t:sub(1, #HELPSTART[key]) == HELPSTART[key], "HELPLINE %s: keyboard focus on %s takes the line over: %q", tab, key, tostring(t))
+        end)
+    end
+    local function helpPointer(tab, key)
+        TB.inView("help " .. key, function() return rowW(key) end)
+        sstep("help: pointer on " .. key, function()
+            local x, y = pointOf(rowW(key), 0.15, 0.5)
+            if not x then say("HELPDIAG %s: no point on %s", tab, key) return end
             say("SCREQ help: pointer on %s: move %d %d", key, x, y)
             return request(string.format("move %d %d", x, y)), 40, "help pointer " .. key
         end)
@@ -3047,15 +3042,6 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             local t = helpText()
             check(t ~= nil and t:sub(1, #HELPSTART[key]) == HELPSTART[key], "HELPLINE %s: the pointer on %s shows its help: %q", tab, key, tostring(t))
         end)
-        sstep("help: focus " .. other, function() local b = prop(sliderW(other), "Box") if b then pcall(function() b:SetKeyboardFocus() end) end return after(1.3), 4 end)
-        sstep("help: focus check " .. other, function()
-            local t = helpText()
-            check(t ~= nil and t:sub(1, #HELPSTART[other]) == HELPSTART[other], "HELPLINE %s: keyboard focus on %s takes the line over: %q", tab, other, tostring(t))
-            local q, rows = questionMarks(tab)
-            check(q == 0 and rows > 0, "HELPNOQ %s: no \"?\" is drawn on our %d rows (%d visible)", tab, rows, q)
-        end)
-        -- hand the keyboard back (the slider's box would take the tab keys as text)
-        sstep("help: focus back", function() local b = prop(screen(), "Button_216") if b then pcall(function() b:SetKeyboardFocus() end) end return after(0.6), 3 end)
     end
     sstep("tab: open", function()
         local h = TB.hints() or {}
@@ -3068,7 +3054,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         TB.fit("expedition")
     end)
     shot("screen-tab-expedition")
-    helpCheck("expedition", "cold", "frostbite")
+    helpPointer("expedition", "cold")
+    helpNoQ("expedition", { "cold", "frostbite" })
     shot("screen-help-expedition")
     auditReq("cw-expedition")
     tabKey("to crew", "E")
@@ -3076,8 +3063,6 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     tabKey("to enemies", "E")
     tabIs("E: enemies", "enemies", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("enemies") Z.g1 = TB.gridSig() end)
     shot("screen-tab-enemies")
-    helpCheck("enemies", "enemyDamage", "spread")
-    shot("screen-help-enemies")
     auditReq("cw-enemies")
     tabKey("to supplies", "E")
     tabIs("E: supplies", "supplies", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() TB.fit("supplies") end)
@@ -3085,6 +3070,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     auditReq("cw-supplies")
     tabKey("back to enemies", "Q")
     tabIs("Q: enemies", "enemies", function() Z.k4, Z.s4 = TB.cur(), TB.scroll() Z.g3 = TB.gridSig() end)
+    -- story 51: our Enemies rows sit below the card grid, never painted until scrolled to (no pointer point), so the line is checked by keyboard focus;
+    -- the next step is a click on a tab, which takes the focus off the slider box
+    helpFocus("enemies", "enemyDamage")
+    helpNoQ("enemies", { "enemyDamage", "spread" })
+    shot("screen-help-enemies")
     tabClick("to crew", "crew")
     tabIs("click: crew", "crew", function(okT)
         Z.k5, Z.s5 = TB.cur(), TB.scroll()
@@ -3096,7 +3086,9 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         TB.fit("crew")
     end)
     shot("screen-tab-crew")
-    helpCheck("crew", "revives", "classifiedTokens")
+    helpPointer("crew", "revives")
+    helpFocus("crew", "classifiedTokens")
+    helpNoQ("crew", { "revives", "classifiedTokens" })
     auditReq("cw-crew")
     tabClick("to supplies", "supplies")
     tabIs("click: supplies", "supplies")

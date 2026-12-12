@@ -429,9 +429,9 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     # Story 21: the tabs, the hints, the hidden duplicates, the rename, the light dismiss, the tooltip
     (D 'TABS declared 4 game tabs hints=true'), (DR 'OK SCTABS open 1: the box holds the game''s four groups and then the seven rows in order'), (DR 'OK SCSHOWN open 1: only Expedition''s rows of ours are shown'),
     (DR 'OK TABOPEN CONFIGURE opened on expedition'), (DR 'OK TABKEY E, E, E, Q, then a click on Crew'),
-    (DR 'OK HELPLINE expedition: the pointer on cold shows its help: "x"'), (DR 'OK HELPLINE expedition: keyboard focus on frostbite takes the line over: "x"'), (DR 'OK HELPNOQ expedition: no "?" is drawn (0 visible)'),
+    (DR 'OK HELPLINE expedition: the pointer on cold shows its help: "x"'), (DR 'OK HELPNOQ expedition: no "?" is drawn (0 visible)'),
     (DR 'OK HELPLINE crew: the pointer on revives shows its help: "x"'), (DR 'OK HELPLINE crew: keyboard focus on classifiedTokens takes the line over: "x"'), (DR 'OK HELPNOQ crew: no "?" is drawn (0 visible)'),
-    (DR 'OK HELPLINE enemies: the pointer on enemyDamage shows its help: "x"'), (DR 'OK HELPLINE enemies: keyboard focus on spread takes the line over: "x"'), (DR 'OK HELPNOQ enemies: no "?" is drawn (0 visible)'), (D 'TABS select crew how=keys'), (D 'TABS select enemies how=keys'), (D 'TABS select supplies how=keys'), (D 'TABS select crew how=click'), (D 'TABS select supplies how=click'), (D 'TABS select expedition how=keys'),
+    (DR 'OK HELPLINE enemies: keyboard focus on enemyDamage takes the line over: "x"'), (DR 'OK HELPNOQ enemies: no "?" is drawn (0 visible)'), (D 'TABS select crew how=keys'), (D 'TABS select enemies how=keys'), (D 'TABS select supplies how=keys'), (D 'TABS select crew how=click'), (D 'TABS select supplies how=click'), (D 'TABS select expedition how=keys'),
     (DR 'OK TABWRAP E on Supplies selects Expedition (expedition)'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
     (DR 'OK TABNIGHTMARE Nightmare on Enemies'), (DR 'OK TABPRESET DT7-A selected on Supplies, then Expedition'),
     (DR 'OK RENAME the Playable Enemy tile reads ''PLAYABLE / ENEMY'''), (DR 'OK DISMISS a click outside the popup'), (DR 'OK TIP Meek, Stalker'),
