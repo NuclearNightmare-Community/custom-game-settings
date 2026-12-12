@@ -2989,17 +2989,29 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local s = best and try(function() return best:GetText():ToString() end)
         return type(s) == "string" and s or nil
     end
+    -- A widget and every ancestor drawn: not Collapsed (1) or Hidden (2).
+    local function shown(w)
+        local n = 0
+        while w ~= nil and valid(w) and n < 40 do
+            local v = try(function() return w:GetVisibility() end)
+            if v == 1 or v == 2 then return false end
+            w = try(function() return w:GetParent() end)
+            n = n + 1
+        end
+        return true
+    end
     -- Visible "?" texts inside the rows of ours on tab (the game's own rows keep theirs, as in the stock game).
     local function questionMarks(tab)
         local rects = {}
         for id in (TB.OURS[tab] or ""):gmatch("[^,]+") do
             local r = absR(rowW((id:gsub("^r%-", ""))))
-            if r then rects[#rects + 1] = r end
+            if r and r.r > r.l and r.b > r.t then rects[#rects + 1] = r end
         end
         local n = 0
         for _, w in ipairs(FindAllOf("TextBlock") or {}) do
-            if valid(w) and try(function() return w:GetText():ToString() end) == "?" and try(function() return w:IsVisible() end) == true then
+            if valid(w) and try(function() return w:GetText():ToString() end) == "?" and shown(w) then
                 local r = absR(w)
+                if r and not (r.r > r.l and r.b > r.t) then r = nil end -- never arranged (a stale widget): not on screen
                 local cx, cy = r and (r.l + r.r) / 2, r and (r.t + r.b) / 2
                 for _, rr in ipairs(rects) do
                     if cx and cx >= rr.l and cx <= rr.r and cy >= rr.t and cy <= rr.b then n = n + 1 break end
@@ -3012,7 +3024,14 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                         classifiedTokens = "Reinforcement tokens given back", enemyDamage = "HP taken from a standard enemy hit", spread = "Random spread of every enemy hit" }
     local function helpCheck(tab, key, other)
         TB.inView("help " .. key, function() return rowW(key) end)
-        TB.inView("help " .. key .. " again", function() return rowW(key) end) -- a row never arranged on this tab needs a second scroll (Enemies: rect 0,0-0,0 after one)
+        -- Enemies: our rows sit below the card grid, never painted (rect 0,0-0,0) until scrolled to; ScrollWidgetIntoView needs
+        -- geometry, so scroll to the end (our rows are the last in the group).
+        sstep("help: scroll end " .. tab, function()
+            local sc = screen()
+            local sb = sc and rootOf(sc) and findIn(rootOf(sc), "ScrollBox_54")
+            if sb then pcall(function() sb:ScrollToEnd() end) end
+            return after(0.8), 3
+        end)
         sstep("help: pointer on " .. key, function()
             local r = absR(rowW(key))
             local x, y = pointOf(rowW(key), 0.15, 0.5)
