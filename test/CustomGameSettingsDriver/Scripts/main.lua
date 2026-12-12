@@ -3012,6 +3012,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
                         classifiedTokens = "Reinforcement tokens given back", enemyDamage = "HP taken from a standard enemy hit", spread = "Random spread of every enemy hit" }
     local function helpCheck(tab, key, other)
         TB.inView("help " .. key, function() return rowW(key) end)
+        TB.inView("help " .. key .. " again", function() return rowW(key) end) -- a row never arranged on this tab needs a second scroll (Enemies: rect 0,0-0,0 after one)
         sstep("help: pointer on " .. key, function()
             local r = absR(rowW(key))
             local x, y = pointOf(rowW(key), 0.15, 0.5)
