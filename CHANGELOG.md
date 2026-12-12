@@ -9,6 +9,12 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 - Game update V8.3.6 story 16: the **Max Classified Tokens** row (`classifiedTokensMax`) is gone from Create World's Crew tab, with its help text, its `mod.json` setting and the cap in the token refund. Tokens per Classified now refunds k per completed classified objective, never capped (k 2 and three classifieds refund 6). A `classifiedTokensMax` left in a saved preset or in knob text is ignored silently (no WARN) and dropped the next time the preset is saved. The `TOKENS classified` line no longer prints `cap=`, and the `+0 ... capped at` line is gone.
   For players: the Crew tab shows only Reinforcement Tokens and Tokens per Classified. The cap only limited the bonus Tokens per Classified gives, and a match has few classified objectives, so it almost never applied; a preset that had one still loads.
 
+
+### Changed
+
+- UI design system story 51: each row's help (what the knob does, its defaults per difficulty, its range) shows in Nucleus's help line above the hint bar on Create World's World Settings, and the "?" buttons at the rows' ends are gone. The line follows the row under keyboard or pad focus, else under the pointer. Needs Nucleus 0.55.0 (`dependsOn` ^0.55.0).
+  For players: hover or tab to a Custom Game Settings row and its explanation appears in a line at the bottom of the screen, instead of in a popup from a "?" button.
+
 ## [0.7.0] - 2026-12-11
 
 ### Verified

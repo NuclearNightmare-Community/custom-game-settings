@@ -263,8 +263,9 @@ next to the game's enemy cards:
   Tokens per Classified 0.
   A Default row follows the Difficulty and Classified Minimum pickers, a preset select and the screen's first state;
   a row with a value keeps it. Dragging or typing makes a row custom; clearing its box makes it Default again.
-- **The "?"** shows the game's own tooltip: what the knob does, its defaults per difficulty, its range, and
-  "Empty = follow Difficulty" (Tokens per Classified: "Empty = 0 (the game gives none)").
+- **The help line** (UI design system story 51, Nucleus 0.55.0; the "?" buttons are gone): the row under keyboard or pad focus,
+  else under the pointer, shows what the knob does, its defaults per difficulty, its range, and "Empty = follow Difficulty"
+  (Tokens per Classified: "Empty = 0 (the game gives none)") in a line above the hint bar, cut to two lines.
 - **Values** live in the presets model (story 6): a slider change writes it (`ROWS change <key>=<value|default>
   rows=<what a capture would encode>`), and every change from outside (an open: all Default; a preset select) is
   pushed back into the sliders. Save, update and the session capture read the model as before; a slider change
@@ -579,7 +580,7 @@ requires, and a unit test compares the parts with `screen`.
 | Scenario | VM time | Checks (`check.ps1` requires each one in exactly this scenario; `screen` all of them) | Shots and audits |
 |---|---|---|---|
 | `screen-opens` | 380 s | the ten opens by real clicks: `SCTEN`, `SCNEWROWS`, `SCPICKTEN`, `GRIDOPENS`, `SCTABS open 1`, `SCSHOWN open 1` | none |
-| `screen-tabs` | 210 s | the eleventh open's tab chrome on the game's tabs: `TABOPEN`, `TABKEY`, `TABWRAP`, `TABTYPE`, `TABBACK`, `TABCLOSED`, `TABREOPEN`, `CWESC`, `TABFIT` of all four tabs, look.lua's `onScreen` (`FOOTRULE`, five `ROWLOOK`, `GRIDCENTRE`, `TILEFRAME`, `CARDIMG enemies`, `FOCUSLAST`), `SCTABS open 11` | shots `screen-rows`, `screen-tab-expedition`, `screen-tab-enemies`, `screen-tab-supplies`, `screen-tab-crew`, `screen-grid-focus`, `screen-back0`, `screen-back`, `screen-esc`; audits `cw-expedition`, `cw-crew`, `cw-enemies`, `cw-supplies` |
+| `screen-tabs` | 210 s | the eleventh open's tab chrome on the game's tabs: `TABOPEN`, `TABKEY`, `HELPLINE` and `HELPNOQ` (story 51: the help line shows the pointer row's, then the focused row's help, and no "?" is drawn), `TABWRAP`, `TABTYPE`, `TABBACK`, `TABCLOSED`, `TABREOPEN`, `CWESC`, `TABFIT` of all four tabs, look.lua's `onScreen` (`FOOTRULE`, five `ROWLOOK`, `GRIDCENTRE`, `TILEFRAME`, `CARDIMG enemies`, `FOCUSLAST`), `SCTABS open 11` | shots `screen-rows`, `screen-tab-expedition`, `screen-tab-enemies`, `screen-tab-supplies`, `screen-tab-crew`, `screen-help-expedition`, `screen-help-enemies`, `screen-grid-focus`, `screen-back0`, `screen-back`, `screen-esc`; audits `cw-expedition`, `cw-crew`, `cw-enemies`, `cw-supplies` |
 | `screen-rows` | 320 s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
 | `screen-enemies` | 330 s | the grid (`GRIDOPEN`, `GRIDREOPEN`, `NOOTHERROW`, `GRIDTIP`, `GRIDCLICK`, `GRIDNAV`) and the popup (`POPHOVER`, `POPCLICK`, `POPFOCUS`, `POPFILL`, `POPENABLE`, `POPDMG`, `POPKILL`, three `POPCLOSE`, `POPREFUSE`, `POPOTHERROW`, `POPOTHER`, `POPBAT`, `POPPARENT`), `RENAME`, `DISMISS`, `TIP`, `TABPOPUP`, `KILLBOX` open, click and reopen | shots `screen-grid`, `screen-tip`, `screen-popup`, `screen-refused` |
 | `screen-marks` | 330 s | `marks.lua` (story 23): `MARKROW`, `MARKCLICK`, `MARKY`, `MARKCARD`, `MARKTILE`, `MARKBADGE`, `TABRESET`, `TABCOUNT`, `TABCANCEL`, `TABRESET0`, `HINTTAB`, `POPMARK`, `MARKPRESET`, `MARKLEFT` and their `ROWS reset`, `POPUP reset`, `TABS reset`, `HINTS tab` lines | shot `screen-marks` |

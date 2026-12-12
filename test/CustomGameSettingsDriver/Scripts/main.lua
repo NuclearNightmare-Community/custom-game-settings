@@ -2962,6 +2962,49 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     -- a click on Supplies, then E), typing in the preset name (TABTYPE). Story 21's TABSLOT and HIDDEN are gone with core's stash:
     -- core's worldTabs moves and hides no game row (core story 13), so no slot is rewritten and the game's own Disable Leeches? and
     -- Disable Playable Enemy? rows stay on Enemies (the game's choice).
+    -- UI design system story 51: row help is in core's help line, no "?" buttons. HELPLINE: a real pointer on a row of ours shows
+    -- its help in the line (the text starts with the row's help), keyboard focus on another row's slider takes it over,
+    -- and no "?" is drawn anywhere on the screen (the old "?" buttons showed the same text as a popup).
+    local function helpText()
+        local best, bn = nil, -1
+        for _, w in ipairs(FindAllOf("TextBlock") or {}) do
+            if valid(w) then
+                local n = try(function() return w:GetFName():ToString() end)
+                if type(n) == "string" and n:find(CORE_NAME .. "HelpText_", 1, true) == 1 then
+                    local k = tonumber(n:match("_(%d+)$")) or 0
+                    if k > bn then best, bn = w, k end
+                end
+            end
+        end
+        local s = best and try(function() return best:GetText():ToString() end)
+        return type(s) == "string" and s or nil
+    end
+    local function questionMarks()
+        local n = 0
+        for _, w in ipairs(FindAllOf("TextBlock") or {}) do
+            if valid(w) and try(function() return w:GetText():ToString() end) == "?" and try(function() return w:IsVisible() end) == true then n = n + 1 end
+        end
+        return n
+    end
+    local HELPSTART = { cold = "How fast players freeze", frostbite = "HP lost per second", revives = "Reinforcement tokens the team",
+                        classifiedTokens = "Reinforcement tokens given back", enemyDamage = "HP taken from a standard enemy hit", spread = "Random spread of every enemy hit" }
+    local function helpCheck(tab, key, other)
+        TB.inView("help " .. key, function() return rowW(key) end)
+        req("help: pointer on " .. key, function() local x, y = pointOf(rowW(key), 0.15, 0.5) if x then return string.format("move %d %d", x, y) end end, 1.5)
+        sstep("help: pointer check " .. key, function()
+            local t = helpText()
+            check(t ~= nil and t:sub(1, #HELPSTART[key]) == HELPSTART[key], "HELPLINE %s: the pointer on %s shows its help: %q", tab, key, tostring(t))
+        end)
+        sstep("help: focus " .. other, function() local b = prop(sliderW(other), "Box") if b then pcall(function() b:SetKeyboardFocus() end) end return after(1.3), 4 end)
+        sstep("help: focus check " .. other, function()
+            local t = helpText()
+            check(t ~= nil and t:sub(1, #HELPSTART[other]) == HELPSTART[other], "HELPLINE %s: keyboard focus on %s takes the line over: %q", tab, other, tostring(t))
+            local q = questionMarks()
+            check(q == 0, "HELPNOQ %s: no \"?\" is drawn (%d visible)", tab, q)
+        end)
+        -- hand the keyboard back (the slider's box would take the tab keys as text)
+        sstep("help: focus back", function() local b = prop(screen(), "Button_216") if b then pcall(function() b:SetKeyboardFocus() end) end return after(0.6), 3 end)
+    end
     sstep("tab: open", function()
         local h = TB.hints() or {}
         local hs = table.concat(h, ",")
@@ -2973,12 +3016,16 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         TB.fit("expedition")
     end)
     shot("screen-tab-expedition")
+    helpCheck("expedition", "cold", "frostbite")
+    shot("screen-help-expedition")
     auditReq("cw-expedition")
     tabKey("to crew", "E")
     tabIs("E: crew", "crew", function() Z.k1, Z.s1 = TB.cur(), TB.scroll() end)
     tabKey("to enemies", "E")
     tabIs("E: enemies", "enemies", function() Z.k2, Z.s2 = TB.cur(), TB.scroll() TB.fit("enemies") Z.g1 = TB.gridSig() end)
     shot("screen-tab-enemies")
+    helpCheck("enemies", "enemyDamage", "spread")
+    shot("screen-help-enemies")
     auditReq("cw-enemies")
     tabKey("to supplies", "E")
     tabIs("E: supplies", "supplies", function() Z.k3, Z.s3 = TB.cur(), TB.scroll() TB.fit("supplies") end)
@@ -2997,6 +3044,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         TB.fit("crew")
     end)
     shot("screen-tab-crew")
+    helpCheck("crew", "revives", "classifiedTokens")
     auditReq("cw-crew")
     tabClick("to supplies", "supplies")
     tabIs("click: supplies", "supplies")

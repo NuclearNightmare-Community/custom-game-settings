@@ -410,6 +410,7 @@ do -- game update V8.3.3 story 31: the game's tabs through core's worldTabs: eac
     local hb = U.hintBar
     eq(hb and hb.place.container, "VerticalBox_1", "hints: in VerticalBox_1")
     eq(hb and hb.place.at, "end", "hints: at its end")
+    ok(hb and hb.helpLine == true, "story 51: the hint bar has core's help line (row help shows there, no \"?\" buttons)")
     eq(hb and (hb.items[1].key .. " " .. hb.items[1].label), "a SELECT", "hints: A SELECT (B BACK is core's)")
     eq(#(hb and hb.items or {}), 2, "hints: A SELECT and LB/RB TABS before a tab is known")
     eq(count("^TABS declared 4 game tabs hints=true$"), 1, "one TABS declared line")

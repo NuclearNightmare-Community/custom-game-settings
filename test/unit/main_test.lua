@@ -123,11 +123,11 @@ do
     boot()
     eq(#S.connects, 1, "connect called once")
     local c = S.connects[1]
-    ok(c.mod == "CustomGameSettings" and c.need == NEEDV, "connect{ mod = 'CustomGameSettings', need = '0.53.0' }", tostring(c.mod) .. " " .. tostring(c.need))
+    ok(c.mod == "CustomGameSettings" and c.need == NEEDV, "connect{ mod = 'CustomGameSettings', need = '0.55.0' }", tostring(c.mod) .. " " .. tostring(c.need))
     eq(#W.printed, 0, "nothing printed during main.lua")
     eq(#W.loadMapHooks, 0, "no hook before connect succeeds")
     -- old core: connect logs the one ERROR line itself; onFail adds nothing and registers nothing.
-    c.onFail("Nucleus 0.3.0 is older than CustomGameSettings needs (0.53.0). Update Nucleus.")
+    c.onFail("Nucleus 0.3.0 is older than CustomGameSettings needs (0.55.0). Update Nucleus.")
     eq(#W.printed, 0, "onFail adds no line (connect logged the cause)")
     eq(#W.loadMapHooks, 0, "onFail: no hook registered")
 end
@@ -269,10 +269,10 @@ do
 end
 do -- dev.lua without preCore (what deploy -Test -PreCore writes on core 0.4.x) on core 0.59.1: connects, no pre-core WARN.
     boot{ dev = "return { debug = true }" }
-    eq(S.connects[1].need, NEEDV, "dev.lua without preCore: need 0.53.0")
+    eq(S.connects[1].need, NEEDV, "dev.lua without preCore: need 0.55.0")
     ok(ready(newCore("0.59.1")), "dev.lua without preCore on core 0.59.1: connects")
     eq(count("running on"), 0, "dev.lua without preCore: no pre-core WARN")
-    eq(count("READY version=" .. pat(VER) .. " Nucleus=0%.59%.1 need=" .. pat(NEEDV) .. "$"), 1, "dev.lua without preCore: READY need 0.53.0")
+    eq(count("READY version=" .. pat(VER) .. " Nucleus=0%.59%.1 need=" .. pat(NEEDV) .. "$"), 1, "dev.lua without preCore: READY need 0.55.0")
 end
 do -- preCore on core 0.59.1 needs 0.3.0, a minimum 0.59.1 meets (core's rule since 0.5.0): connect accepts (DW-86).
     boot{ dev = "return { debug = true, preCore = true }" }
@@ -281,9 +281,9 @@ do -- preCore on core 0.59.1 needs 0.3.0, a minimum 0.59.1 meets (core's rule si
     eq(count("READY version=" .. pat(VER) .. " Nucleus=0%.59%.1 need=0%.3%.0$"), 1, "preCore on core 0.59.1: READY names need 0.3.0")
     eq(count("^%[CustomGameSettings%] WARN running on Nucleus 0%.59%.1 before 0%.4%.0 %(dev only%): no UI$"), 1, "preCore on core 0.59.1: the pre-core WARN")
 end
-do -- normal need 0.53.0 on core 0.3.0: refused with core's line (the old-core scenario).
+do -- normal need 0.55.0 on core 0.3.0: refused with core's line (the old-core scenario).
     boot()
-    ok(not ready(newCore("0.3.0")), "core 0.3.0, need 0.53.0: refused")
+    ok(not ready(newCore("0.3.0")), "core 0.3.0, need 0.55.0: refused")
     eq(count("^%[CustomGameSettings%] ERROR Nucleus 0%.3%.0 is older than CustomGameSettings needs %(" .. pat(NEEDV) .. "%)%. Update Nucleus%. CustomGameSettings will not run%.$"), 1, "old core: core's one line")
     eq(ours(), 1, "old core: exactly one line")
     eq(#W.loadMapHooks, 0, "old core: no hook")
@@ -291,7 +291,7 @@ end
 do -- A broken dev.lua: ignored, one WARN after connect, normal need; nothing printed before connect.
     boot{ dev = "return {" }
     eq(#W.printed, 0, "broken dev.lua: nothing before connect")
-    eq(S.connects[1].need, NEEDV, "broken dev.lua: need 0.53.0")
+    eq(S.connects[1].need, NEEDV, "broken dev.lua: need 0.55.0")
     ready(newCore())
     eq(count("^%[CustomGameSettings%] WARN dev%.lua could not be read"), 1, "broken dev.lua: one WARN")
     boot{ dev = "return 7" }

@@ -57,11 +57,11 @@ $order = $coreStart + @((D "READY version=$ModVer Nucleus=0.3.0 need=0.3.0"), (D
 Expect $order 'ready' 1 'ready: READY before CONNECT -> fails' 'READY comes after CONNECT'
 
 # ready on core 0.4.x: no pre-core WARN allowed.
-$ready4 = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"))
+$ready4 = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"))
 Expect $ready4 'ready' 0 'ready on 0.59.1: passes without the pre-core WARN' 'no pre-core WARN'
 Expect ($ready4 + @(D 'WARN running on Nucleus 0.59.1 before 0.4.0 (dev only): no UI')) 'ready' 1 'ready on 0.59.1: a pre-core WARN -> fails' 'pre-core WARN'
-Expect $ready4 'ready' 0 'ready on 0.59.1: READY need=0.53.0 is dependsOn''s minimum' 'need=0.53.0 is dependsOn'
-Expect ($ready4 -replace 'need=0.53.0', 'need=0.3.0') 'ready' 1 'ready on 0.59.1: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
+Expect $ready4 'ready' 0 'ready on 0.59.1: READY need=0.55.0 is dependsOn''s minimum' 'need=0.55.0 is dependsOn'
+Expect ($ready4 -replace 'need=0.55.0', 'need=0.3.0') 'ready' 1 'ready on 0.59.1: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
 
 # ---------------------------------------------------------------- host
 $hostLog = $ready + @((U 'LoadMap /Game/Maps/SmallLoweIsland/SmallMap'), (D 'WORLD host=true standalone=false map=SmallMap'))
@@ -74,14 +74,14 @@ Expect $ready4 'hand' 0 'hand: passes' 'All checks passed'
 Expect (Without $ready4 'WORLD') 'hand' 1 'hand: no WORLD line -> fails' 'WORLD'
 
 # ---------------------------------------------------------------- old-core, no-core
-$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.53.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
+$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.55.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
 Expect $oldCore 'old-core' 0 'old-core: passes as written' 'All checks passed'
-Expect ($oldCore -replace 'needs 0.53.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
+Expect ($oldCore -replace 'needs 0.55.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
 Expect ($oldCore + @($menu)) 'old-core' 1 'old-core: a second CustomGameSettings line -> fails' '#1'
 Expect (Without $oldCore 'not compatible') 'old-core' 1 'old-core: no line -> fails' '#1'
 $noCore = @((U "Starting Lua mod 'CustomGameSettings'"), (D 'Nucleus is not installed. CustomGameSettings will not run.'))
 Expect $noCore 'no-core' 0 'no-core: passes as written' 'All checks passed'
-Expect ($noCore + @(D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0")) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
+Expect ($noCore + @(D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0")) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
 Expect ($noCore -replace 'not installed', 'missing') 'no-core' 1 'no-core: another wording -> fails' 'not installed'
 # Through run.ps1 -Target vm the driver waits for the menu world; its verdict counts.
 $menuDrv = { param($sc, $end) @((L 'CustomGameSettingsDriver' "SCENARIO $sc"), (L 'CustomGameSettingsDriver' "OK MENU $sc reached the menu world and stayed 20 s"), (L 'CustomGameSettingsDriver' $end)) }
@@ -292,7 +292,7 @@ $clsNs = @($cls | Where-Object { $_ -notmatch 'TOKENS (used|disabled|bonus|reope
 Expect $clsNs 'tokens-classified' 2 'tokens-classified: no objective could be completed -> not shown' 'NOT SHOWN'
 
 # ---------------------------------------------------------------- story 6: presets (menu only)
-$presets = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$presets = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO presets'), (DR 'DRIVE open #1'), (D 'PRESETS open presets=2 entries=2 changed=false'),
     (DR 'DRIVE select DT6-X for delete'), (D 'PRESETS select index=1 name=DT6-X knobs=all Default'), (D 'PRESETS delete index=1 name=DT6-X'),
     (DR 'CLEANUP deleted 1 leftover DT6- preset(s)'), (DR 'BASELINE presets=1 entries=0:Mine:cold=70'),
@@ -344,7 +344,7 @@ $presetsNs = @(Without $presets 'END result|PRESETS (save|update|delete|select)|
 Expect $presetsNs 'presets' 2 'presets: a handler not driven -> not shown' 'NOT SHOWN'
 
 # ---------------------------------------------------------------- game update V8.3.3 story 31: tree (menu only, VM)
-$tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO tree'), (DR 'OK TREEROWS tab0: group 1 shown'), (DR 'OK TREEROWS tab1: group 2 shown'), (DR 'OK TREEROWS tab2: group 3 shown'), (DR 'OK TREEROWS tab3: group 4 shown'),
     (DR 'OK TREEHOME tab0: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab1: every row of ours is in its own tab''s group'),
     (DR 'OK TREEHOME tab2: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab3: every row of ours is in its own tab''s group'),
@@ -363,7 +363,7 @@ Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: a
 Expect (Without $tree 'OK TREERESET') 'tree' 1 'tree: the confirm not driven -> fails' 'TREERESET' 'vm'
 
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
-$screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO screen'), (D 'PRESETS open presets=1 entries=1 changed=false'),
     (D 'ROWS follow difficulty=2 classified=2 enemyDamage=25 cold=100 revives=6'),
     (DR 'OK SCORDER open 1: the knob rows at children 2-8 after Overlay_28, the per-enemy rows right after Overlay_738 (enemyDamage at 2)'),
@@ -428,7 +428,10 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (D 'POPUP closed meek (closed parent)'),
     # Story 21: the tabs, the hints, the hidden duplicates, the rename, the light dismiss, the tooltip
     (D 'TABS declared 4 game tabs hints=true'), (DR 'OK SCTABS open 1: the box holds the game''s four groups and then the seven rows in order'), (DR 'OK SCSHOWN open 1: only Expedition''s rows of ours are shown'),
-    (DR 'OK TABOPEN CONFIGURE opened on expedition'), (DR 'OK TABKEY E, E, E, Q, then a click on Crew'), (D 'TABS select crew how=keys'), (D 'TABS select enemies how=keys'), (D 'TABS select supplies how=keys'), (D 'TABS select crew how=click'), (D 'TABS select supplies how=click'), (D 'TABS select expedition how=keys'),
+    (DR 'OK TABOPEN CONFIGURE opened on expedition'), (DR 'OK TABKEY E, E, E, Q, then a click on Crew'),
+    (DR 'OK HELPLINE expedition: the pointer on cold shows its help: "x"'), (DR 'OK HELPLINE expedition: keyboard focus on frostbite takes the line over: "x"'), (DR 'OK HELPNOQ expedition: no "?" is drawn (0 visible)'),
+    (DR 'OK HELPLINE crew: the pointer on revives shows its help: "x"'), (DR 'OK HELPLINE crew: keyboard focus on classifiedTokens takes the line over: "x"'), (DR 'OK HELPNOQ crew: no "?" is drawn (0 visible)'),
+    (DR 'OK HELPLINE enemies: the pointer on enemyDamage shows its help: "x"'), (DR 'OK HELPLINE enemies: keyboard focus on spread takes the line over: "x"'), (DR 'OK HELPNOQ enemies: no "?" is drawn (0 visible)'), (D 'TABS select crew how=keys'), (D 'TABS select enemies how=keys'), (D 'TABS select supplies how=keys'), (D 'TABS select crew how=click'), (D 'TABS select supplies how=click'), (D 'TABS select expedition how=keys'),
     (DR 'OK TABWRAP E on Supplies selects Expedition (expedition)'), (DR 'OK TABTYPE Q with the preset name focused: no switch'), (DR 'OK TABPOPUP E with the popup open'),
     (DR 'OK TABNIGHTMARE Nightmare on Enemies'), (DR 'OK TABPRESET DT7-A selected on Supplies, then Expedition'),
     (DR 'OK RENAME the Playable Enemy tile reads ''PLAYABLE / ENEMY'''), (DR 'OK DISMISS a click outside the popup'), (DR 'OK TIP Meek, Stalker'),
@@ -688,7 +691,7 @@ Expect ($ikb -replace 'knobs=enemyDamage=25 kill.slugQueen=1', 'knobs=enemyDamag
 
 # ---------------------------------------------------------------- story 8: signal (two launches, the screen's values)
 $k8 = 'enemyDamage=25 spread=20 revives=8 classifiedTokens=2 cold=0 frostbite=0 dmg.stalker=200'
-$sigA = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$sigA = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO signal-a'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGDEV no dev.lua in CustomGameSettings''s Scripts (the values come only from the screen, the preset and the capture)'),
     (D 'PRESETS open presets=1 entries=1 changed=false'),
@@ -704,7 +707,7 @@ $sigA = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS 
     (DR 'OK SIGROWS before the save: every row shows its value and the screen is on Nightmare (Diffculty 0, shown Nightmare)'),
     (D "PRESETS save index=1 name=DT8-SIGNAL knobs=$k8"), (DR 'OK SIGSAVED DT8-SIGNAL is in the game''s presets'),
     (DR 'END result=PASS checks=12 failures=0 notshown=0 dead=false'))
-$sigB = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$sigB = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO signal-b'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGFOUND DT8-SIGNAL is in the game''s presets after the restart (presets across a restart)'),
     (D "PRESETS select index=1 name=DT8-SIGNAL knobs=$k8"),
@@ -768,7 +771,7 @@ ExpectSignal $sigANs @() 2 'signal: launch 1 NOTSHOWN, no launch 2 log -> not sh
 ExpectSignal (Without $sigA 'PRESETS save') $sigBNs 1 'signal: launch 2 NOTSHOWN does not excuse launch 1''s missing save line -> fails' 'launch 1: .*PRESETS save'
 
 # ---------------------------------------------------------------- UI design system story 36: cardgc (the card images across a collection)
-$cardgc = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$cardgc = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO cardgc'))
 foreach ($lb in 'auto', 'nucleus', 'nightmare', 'live-nucleus') {
     $cardgc += (DR "OK CARDIMG $lb before-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)")
