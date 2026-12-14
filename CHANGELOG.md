@@ -9,11 +9,14 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 - Game update V8.3.6 story 16: the **Max Classified Tokens** row (`classifiedTokensMax`) is gone from Create World's Crew tab, with its help text, its `mod.json` setting and the cap in the token refund. Tokens per Classified now refunds k per completed classified objective, never capped (k 2 and three classifieds refund 6). A `classifiedTokensMax` left in a saved preset or in knob text is ignored silently (no WARN) and dropped the next time the preset is saved. The `TOKENS classified` line no longer prints `cap=`, and the `+0 ... capped at` line is gone.
   For players: the Crew tab shows only Reinforcement Tokens and Tokens per Classified. The cap only limited the bonus Tokens per Classified gives, and a match has few classified objectives, so it almost never applied; a preset that had one still loads.
 
+### Verified
+
+- Re-verified on V8.3.7 (build 27332074, 2026-12-13; game update V8.3.7 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.7 and 27332074. For players: none.
+
 ## [0.7.0] - 2026-12-11
 
 ### Verified
 
-- Re-verified on V8.3.7 (build 27332074, 2026-12-13; game update V8.3.7 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.7 and 27332074. For players: none.
 - Re-verified on V8.3.6 (build 27286658, 2026-12-10; game update V8.3.6 story 3): the default scenario on the host, Tower Island, all checks passed (`READY version=0.6.0 Nucleus=0.54.0`). `mod.json` `game` names V8.3.6 and 27286658. For players: none.
 
 ### Fixed
@@ -74,10 +77,8 @@ For players: UI design system story 40 (no shipped code change): the driver's sc
 
 ### Verified
 
-- Re-verified on V8.3.7 (build 27332074, 2026-12-13; game update V8.3.7 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.7 and 27332074. For players: none.
 - Re-verified on V8.3.5 (build 27253792, 2026-12-10; game-update V8.3.5 story 3): the default, presets and screen-opens scenarios in the VM (presets passed on the second run after one menu-open timeout on the first: 53 of 53); Tower Island. `mod.json` `game` names V8.3.5 and 27253792. For players: none.
 - Re-verified on V8.3.4 (build 27195472, 2026-12-08; game-update V8.3.4 story 3): default, presets (host-lock VM runs) and screen-opens in the VM; Tower Island. `mod.json` `game` names V8.3.4 and 27195472. For players: none.
-
 
 ## [0.5.4] - 2026-11-29
 
@@ -94,7 +95,6 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 ## [0.5.3] - not released on its own (ships with 0.5.4)
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.50.0 or newer (`^0.50.0`, read as a minimum). 0.5.2 and 0.5.3 were not released on their own (they ship with 0.5.4).
-
 
 ### Changed
 
