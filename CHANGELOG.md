@@ -13,6 +13,7 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ### Verified
 
+- Re-verified on V8.3.7 (build 27332074, 2026-12-13; game update V8.3.7 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.7 and 27332074. For players: none.
 - Re-verified on V8.3.6 (build 27286658, 2026-12-10; game update V8.3.6 story 3): the default scenario on the host, Tower Island, all checks passed (`READY version=0.6.0 Nucleus=0.54.0`). `mod.json` `game` names V8.3.6 and 27286658. For players: none.
 
 ### Fixed
@@ -73,6 +74,7 @@ For players: UI design system story 40 (no shipped code change): the driver's sc
 
 ### Verified
 
+- Re-verified on V8.3.7 (build 27332074, 2026-12-13; game update V8.3.7 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.7 and 27332074. For players: none.
 - Re-verified on V8.3.5 (build 27253792, 2026-12-10; game-update V8.3.5 story 3): the default, presets and screen-opens scenarios in the VM (presets passed on the second run after one menu-open timeout on the first: 53 of 53); Tower Island. `mod.json` `game` names V8.3.5 and 27253792. For players: none.
 - Re-verified on V8.3.4 (build 27195472, 2026-12-08; game-update V8.3.4 story 3): default, presets (host-lock VM runs) and screen-opens in the VM; Tower Island. `mod.json` `game` names V8.3.4 and 27195472. For players: none.
 
