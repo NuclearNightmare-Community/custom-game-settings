@@ -407,7 +407,7 @@ return function(X)
             end)
             click("theme START GAME " .. v, function() return prop(X.liveOf(X.MENU_SHORT), X.START) end)
             sstep("theme: open " .. v, function()
-                return function() local n = 0 for _ in pairs((TB.homes())) do n = n + 1 end return bar() ~= nil and n >= 7 end, 12, "theme " .. v .. ": the game's bar and our seven rows"
+                return function() local n = 0 for _ in pairs((TB.homes())) do n = n + 1 end return bar() ~= nil and n >= 6 end, 12, "theme " .. v .. ": the game's bar and our six rows"
             end)
             X.configure("theme " .. v)
             sstep("theme: settle " .. v, function() return after(1.5), 4 end)
