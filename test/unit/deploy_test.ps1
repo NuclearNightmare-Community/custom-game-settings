@@ -48,12 +48,12 @@ Eq (Get-ModsTxtState -Lines $stock -Name 'Nucleus') 'absent' 'state: absent'
 # ---------------------------------------------------------------- mod.json and main.lua agree
 $m = Get-Content (Join-Path $repo 'mod.json') -Raw | ConvertFrom-Json
 Ok ($m.id -eq 'nuclearnightmare-community.custom-game-settings' -and $m.name -eq 'CustomGameSettings' -and $m.version -match '^\d+\.\d+\.\d+$' -and $m.displayName -eq 'Custom Game Settings' -and $m.license -eq 'MIT' -and $m.scope -eq 'host-plus') 'mod.json: id, name, displayName, version, license, scope'
-Ok ($m.dependsOn[0].id -eq 'nuclearnightmare-community.nucleus' -and $m.dependsOn[0].version -eq '^0.53.0') 'mod.json: dependsOn nuclearnightmare-community.nucleus ^0.53.0'
+Ok ($m.dependsOn[0].id -eq 'nuclearnightmare-community.nucleus' -and $m.dependsOn[0].version -eq '^0.55.0') 'mod.json: dependsOn nuclearnightmare-community.nucleus ^0.55.0'
 Ok ($m.ue4ss -eq 'v3.0.1-1181-g83330635' -and $m.game.version -cmatch '^V\d+(\.\d+)*$' -and $m.game.build -cmatch '^\d+$') 'mod.json: ue4ss and game build'
 $mainLua = Get-Content (Join-Path $repo 'Scripts\main.lua') -Raw
 $needLua = Get-Content (Join-Path $repo 'Scripts\need.lua') -Raw
 Ok ($mainLua -match 'pcall\(require, "need"\)' -and $mainLua -notmatch 'local NEED = "') 'main.lua: NEED comes from the generated need.lua, no literal'
-Ok ($needLua -match 'need = "\^0.53.0"') 'need.lua: dependsOn minimum (^0.53.0)'
+Ok ($needLua -match 'need = "\^0.55.0"') 'need.lua: dependsOn minimum (^0.55.0)'
 # Scripts/need.lua is what tools/release/need.ps1 writes for mod.json (same text as the generator, written here the same way).
 $needWant = "-- Generated from mod.json dependsOn by tools/release/need.ps1 (the build and deploy step runs it). Do not edit.`n" +
     "return { core = `"$($m.dependsOn[0].id)`", need = `"$($m.dependsOn[0].version)`" }`n"
@@ -116,16 +116,16 @@ try {
     [IO.File]::WriteAllText($modsTxt, $coreTxt)
     Set-Core '0.3.0'
     $d = Deploy @()
-    Ok ($d.Code -eq 1 -and $d.Out -match 'Nucleus 0\.3\.0 is installed, but CustomGameSettings needs \^0.53.0; update Nucleus\.') 'deploy: core 0.3.0 -> refused, naming both versions' $d.Out
+    Ok ($d.Code -eq 1 -and $d.Out -match 'Nucleus 0\.3\.0 is installed, but CustomGameSettings needs \^0.55.0; update Nucleus\.') 'deploy: core 0.3.0 -> refused, naming both versions' $d.Out
     Ok (OneLine $d) 'deploy: old core refusal is one line' $d.Out
     $d = Deploy @('-Test')
-    Ok ($d.Code -eq 1 -and $d.Out -match 'needs \^0.53.0;') 'deploy -Test without -PreCore: core 0.3.0 still refused' $d.Out
+    Ok ($d.Code -eq 1 -and $d.Out -match 'needs \^0.55.0;') 'deploy -Test without -PreCore: core 0.3.0 still refused' $d.Out
     $d = Deploy @('-PreCore')
     Ok ($d.Code -eq 1 -and $d.Out -match '-PreCore is a dev mode and needs -Test') 'deploy -PreCore without -Test: refused' $d.Out
     Ok (-not (Test-Path $dest)) 'deploy -PreCore without -Test: nothing installed'
     Set-Core '0.2.9'
     $d = Deploy @('-Test', '-PreCore')
-    Ok ($d.Code -eq 1 -and $d.Out -match 'Nucleus 0\.2\.9 is installed, but CustomGameSettings needs \^0.53.0 \(or \^0\.3\.0 with -PreCore\)') 'deploy -Test -PreCore: core 0.2.9 refused, naming both ranges' $d.Out
+    Ok ($d.Code -eq 1 -and $d.Out -match 'Nucleus 0\.2\.9 is installed, but CustomGameSettings needs \^0.55.0 \(or \^0\.3\.0 with -PreCore\)') 'deploy -Test -PreCore: core 0.2.9 refused, naming both ranges' $d.Out
     Set-Core '0.2.0'
     $d = Deploy @('-Test', '-PreCore')
     Ok ($d.Code -eq 1 -and $d.Out -match 'Nucleus 0\.2\.0 is installed') 'deploy -Test -PreCore: core 0.2.0 refused' $d.Out
@@ -262,12 +262,12 @@ try {
     $d = Deploy @('-Test', '-PreCore')
     Ok ($d.Code -eq 0) 'deploy -Test -PreCore: core 0.59.1 also accepted' $d.Out
     $dev = Get-Content (Join-Path $dest 'Scripts\dev.lua') -Raw
-    Ok ($dev -match '(?m)^return \{ debug = true \}$' -and $dev -cnotmatch 'preCore =') 'deploy -Test -PreCore on core 0.59.1: dev.lua without preCore (need stays 0.53.0)' $dev
-    Ok ($d.Out -match '-PreCore not needed: Nucleus 0.59.1 satisfies \^0.53.0' -and $d.Out -notmatch 'dev core mode') 'deploy -Test -PreCore on core 0.59.1: says -PreCore is not needed' $d.Out
+    Ok ($dev -match '(?m)^return \{ debug = true \}$' -and $dev -cnotmatch 'preCore =') 'deploy -Test -PreCore on core 0.59.1: dev.lua without preCore (need stays 0.55.0)' $dev
+    Ok ($d.Out -match '-PreCore not needed: Nucleus 0.59.1 satisfies \^0.55.0' -and $d.Out -notmatch 'dev core mode') 'deploy -Test -PreCore on core 0.59.1: says -PreCore is not needed' $d.Out
     # Core 0.59.2 (newer than dependsOn's minimum; core's rule since its story 18): accepted, no dev core mode.
     Set-Core '0.59.2'
     $d = Deploy @('-Test', '-PreCore', '-Scenario', 'flip')
-    Ok ($d.Code -eq 0 -and $d.Out -match '-PreCore not needed: Nucleus 0.59.2 satisfies \^0.53.0') 'deploy -Test -PreCore -Scenario: core 0.59.2 accepted' $d.Out
+    Ok ($d.Code -eq 0 -and $d.Out -match '-PreCore not needed: Nucleus 0.59.2 satisfies \^0.55.0') 'deploy -Test -PreCore -Scenario: core 0.59.2 accepted' $d.Out
     $dev = Get-Content (Join-Path $dest 'Scripts\dev.lua') -Raw
     Ok ($dev -cnotmatch 'preCore =') 'deploy on core 0.59.2: dev.lua without preCore' $dev
 
@@ -287,8 +287,8 @@ try {
     # -Force: old-core scenario (0.3.0, normal deploy): warns and installs, no dev.lua.
     Set-Core '0.3.0'
     $d = Deploy @('-Force')
-    Ok ($d.Code -eq 0 -and $d.Out -match 'forced: Nucleus 0\.3\.0 is installed, but CustomGameSettings needs \^0.53.0') 'deploy -Force: warns and installs' $d.Out
-    Ok (-not (Test-Path (Join-Path $dest 'Scripts\dev.lua'))) 'deploy -Force: no dev.lua (need stays 0.53.0)'
+    Ok ($d.Code -eq 0 -and $d.Out -match 'forced: Nucleus 0\.3\.0 is installed, but CustomGameSettings needs \^0.55.0') 'deploy -Force: warns and installs' $d.Out
+    Ok (-not (Test-Path (Join-Path $dest 'Scripts\dev.lua'))) 'deploy -Force: no dev.lua (need stays 0.55.0)'
     Remove-Item (Join-Path $mods 'Nucleus') -Recurse -Force
     [IO.File]::WriteAllText($modsTxt, $stockTxt)
     $d = Deploy @('-Force')

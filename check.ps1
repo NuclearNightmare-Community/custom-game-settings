@@ -100,7 +100,7 @@
                     UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
                     declared rows=2 container=ENEMYSLOTBOX align=center frame=false"; TABFIT per tab with clear=true (the
                     body above SAVE WORLD PRESET) and enemies scrolls=true, no TABFIT fits=false (game update V8.3.3 story 32: no TABCENTRE, TABRULE),
-                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (enemies, then each theme), FOCUSLAST, CWTHEME nightmare / nucleus / auto; no
+                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (enemies, then each theme), FOCUSLAST, CWTHEME nightmare / polar-night / auto; no
                     "WARN game look" line; each AUDIT cw-expedition / cw-crew / cw-enemies / cw-supplies done with faults=0,
                     at least 12 elements and a game row title (rowTitle; story 32: not the game's title, see Test-Audits).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
@@ -497,13 +497,13 @@ $screenPart = [ordered]@{
     # the Theme setting: Create World in each theme, the cards' images through a collection, Mod Manager's window once
     theme = @(
         "\[$D\] OK CARDIMG nightmare: "
-        "\[$D\] OK CARDIMG nucleus: "
+        "\[$D\] OK CARDIMG polar-night: "
         "\[$D\] OK CARDIMG auto: "
-        "\[$D\] OK CARDIMG theme-nucleus before-gc: "   # UI design system story 36: after a hover and a forced collection
-        "\[$D\] OK CARDGC theme-nucleus: the forced collection ran "
-        "\[$D\] OK CARDIMG theme-nucleus after-gc: "
+        "\[$D\] OK CARDIMG theme-polar-night before-gc: "   # UI design system story 36: after a hover and a forced collection
+        "\[$D\] OK CARDGC theme-polar-night: the forced collection ran "
+        "\[$D\] OK CARDIMG theme-polar-night after-gc: "
         "\[$D\] OK CWTHEME nightmare: "
-        "\[$D\] OK CWTHEME nucleus: "
+        "\[$D\] OK CWTHEME polar-night: "
         "\[$D\] OK CWTHEME auto: "
         "?\[$D\] (MMSHOT sp-screen-mm\.png taken|SKIP MMSHOT)"   # UI design system story 6: Mod Manager's window shot (or its SKIP), soft
     )
@@ -564,7 +564,7 @@ $expect['tabspike'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tabspike\s*$
 
 # UI design system story 36: the cards' images before and after a forced collection and a wait.
 $expect['cardgc'] = $running + @($menuWorld) + @("\[$D\] SCENARIO cardgc\s*$", "\[$D\] END result=(PASS|NOTSHOWN) ", "!\[$D\] FAIL ") + @(
-    @("auto", "nucleus", "nightmare", "live-nucleus") | ForEach-Object { "\[$D\] OK CARDIMG $_ before-gc: "; "\[$D\] OK CARDGC $_`: the forced collection ran "; "\[$D\] OK CARDIMG $_ after-gc: " }
+    @("auto", "polar-night", "nightmare", "live-polar-night") | ForEach-Object { "\[$D\] OK CARDIMG $_ before-gc: "; "\[$D\] OK CARDGC $_`: the forced collection ran "; "\[$D\] OK CARDIMG $_ after-gc: " }
 )
 
 # Each launch's not-shown comes from its own log: a launch 2 NOTSHOWN never excuses launch 1's required lines.

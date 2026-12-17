@@ -63,9 +63,9 @@ M.GRID_ID, M.GRID_ROWS, M.GRID_GAP = "grid", 2, 2
 -- frame at the cards' size (core's game.grid align and frame).
 M.GRID_ALIGN, M.GRID_FRAME = "center", false -- UI design system story 17: the text tiles carry no frame (user 2026-11-28)
 -- UI design system story 5: Create World's theme. Custom Game Settings owns the screen (its game tab bar), so it names
--- the look the player's Theme setting gives on Auto: nucleus, the clean flat look of Mod Manager. Core restyles the
+-- the look the player's Theme setting gives on Auto: polar-night (Polar Night), the clean flat look of Mod Manager. Core restyles the
 -- game's own widgets from its host table; this mod names no game widget for it.
-M.THEME = "nucleus"
+M.THEME = "polar-night"
 M.ROWS_DECLARED = #M.ORDER -- the knob rows
 
 -- Game update V8.3.3 story 7: the game's own World Settings tabs (UNNWorldSettingsBar "NNWorldSettingsTabs", outside the

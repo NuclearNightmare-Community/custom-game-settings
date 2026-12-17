@@ -443,7 +443,7 @@ function F.ui()
         open = function(o)
             call("screen.open", o)
             assert(type(o) == "table" and type(o.id) == "string", "screen.open: { id }")
-            assert(o.theme == nil or o.theme == "nightmare" or o.theme == "nucleus", "screen.open: theme nightmare, nucleus or nil")
+            assert(o.theme == nil or o.theme == "nightmare" or o.theme == "polar-night", "screen.open: theme nightmare, polar-night or nil")
             if o.over and not U.gameOpen then error("nucleus.ui.screen.open: the " .. o.over .. " screen is not open (a window over it opens only while it is)", 0) end
             U.opens[#U.opens + 1] = o
             local w = U.windows[o.id]
@@ -493,7 +493,7 @@ function F.ui()
                     and type(o.onSelect) == "function", "game.tabs.create: id, host, container, groups, onSelect")
                 assert(o.onReset == nil or type(o.onReset) == "function", "game.tabs.create: onReset a function")
                 -- UI design system story 5: theme, as core validates it
-                assert(o.theme == nil or o.theme == "nightmare" or o.theme == "nucleus", "game.tabs.create: theme nightmare, nucleus or nil")
+                assert(o.theme == nil or o.theme == "nightmare" or o.theme == "polar-night", "game.tabs.create: theme nightmare, polar-night or nil")
                 U.gameTabs = o
                 U.gameTabsCreates = (U.gameTabsCreates or 0) + 1
                 U.badges = {} -- core: a create again builds the tabs from tabs (no badges)

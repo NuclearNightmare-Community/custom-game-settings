@@ -57,11 +57,11 @@ $order = $coreStart + @((D "READY version=$ModVer Nucleus=0.3.0 need=0.3.0"), (D
 Expect $order 'ready' 1 'ready: READY before CONNECT -> fails' 'READY comes after CONNECT'
 
 # ready on core 0.4.x: no pre-core WARN allowed.
-$ready4 = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"))
+$ready4 = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"))
 Expect $ready4 'ready' 0 'ready on 0.59.1: passes without the pre-core WARN' 'no pre-core WARN'
 Expect ($ready4 + @(D 'WARN running on Nucleus 0.59.1 before 0.4.0 (dev only): no UI')) 'ready' 1 'ready on 0.59.1: a pre-core WARN -> fails' 'pre-core WARN'
-Expect $ready4 'ready' 0 'ready on 0.59.1: READY need=0.53.0 is dependsOn''s minimum' 'need=0.53.0 is dependsOn'
-Expect ($ready4 -replace 'need=0.53.0', 'need=0.3.0') 'ready' 1 'ready on 0.59.1: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
+Expect $ready4 'ready' 0 'ready on 0.59.1: READY need=0.55.0 is dependsOn''s minimum' 'need=0.55.0 is dependsOn'
+Expect ($ready4 -replace 'need=0.55.0', 'need=0.3.0') 'ready' 1 'ready on 0.59.1: need=0.3.0 without the pre-core WARN -> fails' 'READY need=0\.3\.0'
 
 # ---------------------------------------------------------------- host
 $hostLog = $ready + @((U 'LoadMap /Game/Maps/SmallLoweIsland/SmallMap'), (D 'WORLD host=true standalone=false map=SmallMap'))
@@ -74,14 +74,14 @@ Expect $ready4 'hand' 0 'hand: passes' 'All checks passed'
 Expect (Without $ready4 'WORLD') 'hand' 1 'hand: no WORLD line -> fails' 'WORLD'
 
 # ---------------------------------------------------------------- old-core, no-core
-$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.53.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
+$oldCore = $coreStart + @((D 'ERROR Nucleus 0.3.0 is not compatible; CustomGameSettings needs 0.55.0 (^ rules). Update Nucleus. CustomGameSettings will not run.'))
 Expect $oldCore 'old-core' 0 'old-core: passes as written' 'All checks passed'
-Expect ($oldCore -replace 'needs 0.53.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
+Expect ($oldCore -replace 'needs 0.55.0', 'needs 0.3.0') 'old-core' 1 'old-core: the need must be dependsOn''s minimum' 'not compatible'
 Expect ($oldCore + @($menu)) 'old-core' 1 'old-core: a second CustomGameSettings line -> fails' '#1'
 Expect (Without $oldCore 'not compatible') 'old-core' 1 'old-core: no line -> fails' '#1'
 $noCore = @((U "Starting Lua mod 'CustomGameSettings'"), (D 'Nucleus is not installed. CustomGameSettings will not run.'))
 Expect $noCore 'no-core' 0 'no-core: passes as written' 'All checks passed'
-Expect ($noCore + @(D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0")) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
+Expect ($noCore + @(D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0")) 'no-core' 1 'no-core: a second CustomGameSettings line -> fails' '#1'
 Expect ($noCore -replace 'not installed', 'missing') 'no-core' 1 'no-core: another wording -> fails' 'not installed'
 # Through run.ps1 -Target vm the driver waits for the menu world; its verdict counts.
 $menuDrv = { param($sc, $end) @((L 'CustomGameSettingsDriver' "SCENARIO $sc"), (L 'CustomGameSettingsDriver' "OK MENU $sc reached the menu world and stayed 20 s"), (L 'CustomGameSettingsDriver' $end)) }
@@ -292,7 +292,7 @@ $clsNs = @($cls | Where-Object { $_ -notmatch 'TOKENS (used|disabled|bonus|reope
 Expect $clsNs 'tokens-classified' 2 'tokens-classified: no objective could be completed -> not shown' 'NOT SHOWN'
 
 # ---------------------------------------------------------------- story 6: presets (menu only)
-$presets = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$presets = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO presets'), (DR 'DRIVE open #1'), (D 'PRESETS open presets=2 entries=2 changed=false'),
     (DR 'DRIVE select DT6-X for delete'), (D 'PRESETS select index=1 name=DT6-X knobs=all Default'), (D 'PRESETS delete index=1 name=DT6-X'),
     (DR 'CLEANUP deleted 1 leftover DT6- preset(s)'), (DR 'BASELINE presets=1 entries=0:Mine:cold=70'),
@@ -344,7 +344,7 @@ $presetsNs = @(Without $presets 'END result|PRESETS (save|update|delete|select)|
 Expect $presetsNs 'presets' 2 'presets: a handler not driven -> not shown' 'NOT SHOWN'
 
 # ---------------------------------------------------------------- game update V8.3.3 story 31: tree (menu only, VM)
-$tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO tree'), (DR 'OK TREEROWS tab0: group 1 shown'), (DR 'OK TREEROWS tab1: group 2 shown'), (DR 'OK TREEROWS tab2: group 3 shown'), (DR 'OK TREEROWS tab3: group 4 shown'),
     (DR 'OK TREEHOME tab0: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab1: every row of ours is in its own tab''s group'),
     (DR 'OK TREEHOME tab2: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab3: every row of ours is in its own tab''s group'),
@@ -363,7 +363,7 @@ Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: a
 Expect (Without $tree 'OK TREERESET') 'tree' 1 'tree: the confirm not driven -> fails' 'TREERESET' 'vm'
 
 # ---------------------------------------------------------------- story 7: screen (menu only, VM)
-$screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO screen'), (D 'PRESETS open presets=1 entries=1 changed=false'),
     (D 'ROWS follow difficulty=2 classified=2 enemyDamage=25 cold=100 revives=6'),
     (DR 'OK SCORDER open 1: the knob rows at children 2-8 after Overlay_28, the per-enemy rows right after Overlay_738 (enemyDamage at 2)'),
@@ -450,9 +450,9 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK ROWLOOK the pointer on a picker arrow (MultipleSelectBox_2/Button_60): the arrow in the accent'), (DR 'OK ROWLOOK the pointer moved on: the arrow idle again'),
     (DR 'OK GRIDCENTRE the enemy grid centred within the rows'' width: margins 150.0 and 150.0 units'),
     (DR 'OK TILEFRAME the 4 text tiles carry no frame'),
-    (DR 'OK CARDIMG enemies: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG nucleus: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'), (DR 'OK CARDIMG theme-nucleus before-gc: all 10 cards keep their image'), (DR 'OK CARDGC theme-nucleus: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s'), (DR 'OK CARDIMG theme-nucleus after-gc: all 10 cards keep their image'),
+    (DR 'OK CARDIMG enemies: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG polar-night: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'), (DR 'OK CARDIMG theme-polar-night before-gc: all 10 cards keep their image'), (DR 'OK CARDGC theme-polar-night: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s'), (DR 'OK CARDIMG theme-polar-night after-gc: all 10 cards keep their image'),
     (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
-    (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME nucleus: the game row''s title SemiBold, the panel flat'),
+    (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME polar-night: the game row''s title SemiBold, the panel flat'),
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
     # Story 23: the dots, the badges, Y and X, the hints per tab
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
@@ -490,7 +490,7 @@ Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true s
 # UI design system story 5: the body under SAVE WORLD PRESET, Enemies not scrolling, each new check, a game look WARN, the audits
 Expect ($screen -replace 'TABFIT supplies rows=230 box=356 fits=true clear=true', 'TABFIT supplies rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT supplies'
 Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: Enemies not scrolling -> fails' 'TABFIT enemies'
-foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG nucleus', 'CARDIMG auto', 'CARDIMG theme-nucleus before-gc', 'CARDGC theme-nucleus', 'CARDIMG theme-nucleus after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
+foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG polar-night', 'CARDIMG auto', 'CARDIMG theme-polar-night before-gc', 'CARDGC theme-polar-night', 'CARDIMG theme-polar-night after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME polar-night', 'CWTHEME auto') {
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
 Expect ($screen + @($resetWarn)) 'screen' 0 'screen: core''s one-time reset-confirm focus WARN is allowed (its marks part opens the confirm)' 'All checks passed' 'vm'
@@ -688,7 +688,7 @@ Expect ($ikb -replace 'knobs=enemyDamage=25 kill.slugQueen=1', 'knobs=enemyDamag
 
 # ---------------------------------------------------------------- story 8: signal (two launches, the screen's values)
 $k8 = 'enemyDamage=25 spread=20 revives=8 classifiedTokens=2 cold=0 frostbite=0 dmg.stalker=200'
-$sigA = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$sigA = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO signal-a'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGDEV no dev.lua in CustomGameSettings''s Scripts (the values come only from the screen, the preset and the capture)'),
     (D 'PRESETS open presets=1 entries=1 changed=false'),
@@ -704,7 +704,7 @@ $sigA = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS 
     (DR 'OK SIGROWS before the save: every row shows its value and the screen is on Nightmare (Diffculty 0, shown Nightmare)'),
     (D "PRESETS save index=1 name=DT8-SIGNAL knobs=$k8"), (DR 'OK SIGSAVED DT8-SIGNAL is in the game''s presets'),
     (DR 'END result=PASS checks=12 failures=0 notshown=0 dead=false'))
-$sigB = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$sigB = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROWS declared 6'), (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO signal-b'), (DR 'DEVLUA absent C:\nn\x\CustomGameSettings\Scripts\dev.lua'),
     (DR 'OK SIGFOUND DT8-SIGNAL is in the game''s presets after the restart (presets across a restart)'),
     (D "PRESETS select index=1 name=DT8-SIGNAL knobs=$k8"),
@@ -768,18 +768,18 @@ ExpectSignal $sigANs @() 2 'signal: launch 1 NOTSHOWN, no launch 2 log -> not sh
 ExpectSignal (Without $sigA 'PRESETS save') $sigBNs 1 'signal: launch 2 NOTSHOWN does not excuse launch 1''s missing save line -> fails' 'launch 1: .*PRESETS save'
 
 # ---------------------------------------------------------------- UI design system story 36: cardgc (the card images across a collection)
-$cardgc = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.53.0"),
+$cardgc = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO cardgc'))
-foreach ($lb in 'auto', 'nucleus', 'nightmare', 'live-nucleus') {
+foreach ($lb in 'auto', 'polar-night', 'nightmare', 'live-polar-night') {
     $cardgc += (DR "OK CARDIMG $lb before-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)")
     $cardgc += (DR "OK CARDGC ${lb}: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s")
     $cardgc += (DR "OK CARDIMG $lb after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)")
 }
 $cardgc += (DR 'END result=PASS checks=96 failures=0 notshown=0 dead=false')
 Expect $cardgc 'cardgc' 0 'cardgc: passes as written' 'All checks passed'
-Expect (Without $cardgc 'OK CARDGC nucleus: ') 'cardgc' 1 'cardgc: no forced-collection line -> fails' 'CARDGC nucleus'
-Expect (Without $cardgc 'OK CARDIMG nucleus after-gc') 'cardgc' 1 'cardgc: no nucleus after-gc line -> fails' 'CARDIMG nucleus after-gc'
-Expect ($cardgc + @((DR "FAIL CARDIMG nucleus after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards): missing on bat"))) 'cardgc' 1 'cardgc: a FAIL line -> fails' 'FAIL'
+Expect (Without $cardgc 'OK CARDGC polar-night: ') 'cardgc' 1 'cardgc: no forced-collection line -> fails' 'CARDGC polar-night'
+Expect (Without $cardgc 'OK CARDIMG polar-night after-gc') 'cardgc' 1 'cardgc: no polar-night after-gc line -> fails' 'CARDIMG polar-night after-gc'
+Expect ($cardgc + @((DR "FAIL CARDIMG polar-night after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards): missing on bat"))) 'cardgc' 1 'cardgc: a FAIL line -> fails' 'FAIL'
 # ---------------------------------------------------------------- UI design system story 40: the screen flow in parts
 # The screen fixture plus the eleventh open's SCTABS line (a part run alone has no open 1); screen needs only open 1's.
 function Ok([bool] $cond, [string] $name, $detail) { if ($cond) { $script:passed++ } else { $script:failed++; Write-Host "FAIL $name -- $detail" } }
