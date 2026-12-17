@@ -122,11 +122,12 @@ return function(X)
     end
 
     -- UI design system story 41: the enemy cards' hover look. Read from each card button's (Button_48) Hovered and Pressed
-    -- brushes. mode "nucleus": an outline-only accent frame (RoundedBox, tint alpha 0, outline the Nucleus accent, 2 units);
+    -- brushes. mode "polar-night": an outline-only accent frame (RoundedBox, tint alpha 0, outline the Nucleus accent, 2 units);
     -- "nightmare": the game's own brushes (NoDrawType, story 31's stock) and, once a nightmare open has recorded them
     -- (Z.cardStock), equal to those after a live change back (mode "nightmare" again, label live-back).
     local function lin8(h) local c = h / 255 if c <= 0.04045 then return c / 12.92 end return ((c + 0.055) / 1.055) ^ 2.4 end
-    local ACCENT = { r = lin8(0xd0), g = lin8(0x44), b = lin8(0x3a) } -- N_ACCENT #d0443a in theme.lua (linear)
+    -- core's Polar Night accent: N_ACCENT = srgb("#6dd5ed") in Nucleus lua/pkg/ui/theme.lua (not reachable from this Lua state), linear
+    local ACCENT = { r = lin8(0x6d), g = lin8(0xd5), b = lin8(0xed) }
     local function brushOf(w, state)
         return try(function()
             local br = prop(w, "Button_48").WidgetStyle[state]
@@ -147,7 +148,7 @@ return function(X)
                     local hv, pr = brushOf(it.w, "Hovered"), brushOf(it.w, "Pressed")
                     say("CARDHOV %s %s mode=%s hovered: %s | pressed: %s", label, it.key, mode, brushStr(hv), brushStr(pr))
                     local good = hv ~= nil and pr ~= nil
-                    if good and mode == "nucleus" then
+                    if good and mode == "polar-night" then
                         for _, b in ipairs({ hv, pr }) do
                             good = good and b.draw == 4 and b.ta == 0 and b.width == 2 and near(b.cr, ACCENT.r) and near(b.cg, ACCENT.g) and near(b.cb, ACCENT.b) and b.ca > 0.99 and b.rt == 0 and b.rx == 3 -- FixedRadius, radius 3
                         end
@@ -167,7 +168,7 @@ return function(X)
             end
         end
         check(cards == 10 and #bad == 0, "CARDHOV %s: every card's Hovered and Pressed brush is %s (%d cards)%s", label,
-            mode == "nucleus" and "the outline-only accent frame (RoundedBox, fill alpha 0, 2 units)" or "the game's own (NoDrawType; equal to the first open's after a live change)",
+            mode == "polar-night" and "the outline-only accent frame (RoundedBox, fill alpha 0, 2 units)" or "the game's own (NoDrawType; equal to the first open's after a live change)",
             cards, #bad > 0 and (": wrong on " .. table.concat(bad, " ")) or "")
     end
 
@@ -237,19 +238,19 @@ return function(X)
             sstep("cardgc: theme " .. v, function() ModRef:SetSharedVariable(THEME_KEY, v) say("CWTHEME set %s", v) end)
         end
         sstep("cardgc: read the setting", function() Z.themeWas = try(function() return ModRef:GetSharedVariable(THEME_KEY) end) end)
-        for _, v in ipairs({ "auto", "nucleus", "nightmare" }) do
+        for _, v in ipairs({ "auto", "polar-night", "nightmare" }) do
             setTheme(v)
             X.openOnce(1)
             toEnemies(v)
-            L.afterGc(v, v == "nightmare" and "nightmare" or "nucleus") -- auto is this mod's choice: the nucleus look
+            L.afterGc(v, v == "nightmare" and "nightmare" or "polar-night") -- auto is this mod's choice: the nucleus look
             close(v)
         end
         setTheme("nightmare")
         X.openOnce(2)
         toEnemies("live")
-        setTheme("nucleus")
+        setTheme("polar-night")
         sstep("cardgc: live settle", function() return after(2), 5 end)
-        L.afterGc("live-nucleus", "nucleus")
+        L.afterGc("live-polar-night", "polar-night")
         setTheme("nightmare")
         sstep("cardgc: live settle back", function() return after(2), 5 end)
         sstep("cardgc: live-back", function()
@@ -392,14 +393,14 @@ return function(X)
 
     -- CWTHEME: the player's Theme setting reaches Create World at each open.
     -- Auto: the game's look since game update V8.3.3 story 7 (CHANGELOG [Unreleased]: "Still gone: Create World's Nucleus look on
-    -- Auto"; the mod names no theme to core's worldTabs), so Auto reads as nightmare; the Theme setting nucleus still restyles it.
-    local WANT = { nightmare = { face = "Medium", flat = false }, nucleus = { face = "SemiBold", flat = true }, auto = { face = "Medium", flat = false } }
+    -- Auto"; the mod names no theme to core's worldTabs), so Auto reads as nightmare; the Theme setting polar-night still restyles it.
+    local WANT = { nightmare = { face = "Medium", flat = false }, ["polar-night"] = { face = "SemiBold", flat = true }, auto = { face = "Medium", flat = false } }
     function L.themes()
         sstep("theme: read the setting", function()
             Z.themeWas = try(function() return ModRef:GetSharedVariable(THEME_KEY) end)
             say("CWTHEME the setting was %s", tostring(Z.themeWas))
         end)
-        for _, v in ipairs({ "nightmare", "nucleus", "auto" }) do
+        for _, v in ipairs({ "nightmare", "polar-night", "auto" }) do
             sstep("theme: set " .. v, function()
                 ModRef:SetSharedVariable(THEME_KEY, v)
                 say("CWTHEME set %s", v)
@@ -429,8 +430,8 @@ return function(X)
             end)
             sstep("theme: enemies settle " .. v, function() return after(1.0), 3 end)
             shot("screen-theme-enemies-" .. v)
-            -- story 36: the cards keep their images through a hover and a collection (nucleus: the theme whose restyler once drew over them)
-            if v == "nucleus" then L.afterGc("theme-nucleus", "nucleus") end
+            -- story 36: the cards keep their images through a hover and a collection (polar-night: the theme whose restyler once drew over them)
+            if v == "polar-night" then L.afterGc("theme-polar-night", "polar-night") end
             click("theme CONFIRM " .. v, function() return prop(screen(), "Create_3") end)
             click("theme Back " .. v, function() return prop(screen(), "Back") end)
             sstep("theme: closed " .. v, function() return function() return screen() == nil end, 10, "screen closed theme " .. v end)

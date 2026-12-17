@@ -4,6 +4,11 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
+### Changed
+
+- Design language story 37: follows Nucleus 0.55.0's rename of the `nucleus` theme to `polar-night` (no alias). Create World's theme (`rows.lua` `M.THEME`, used by the popup too) is `polar-night`, and `dependsOn` Nucleus is `^0.55.0`. The Theme setting itself (auto, nightmare, polar-night) belongs to Nucleus and this mod never stores it, so there is no saved value here to map: what Nucleus does with a value saved as `nucleus` is Nucleus's. The test driver sets `polar-night`; its labels (`CWTHEME polar-night`, `CARDIMG polar-night`, `theme-polar-night`), `check.ps1` and the unit tests follow, and the enemy-card hover check expects core's cyan accent #6dd5ed instead of the old red.
+  For players: Create World's Polar Night look has Nucleus's cyan accent instead of red (for example the frame round a hovered enemy card); nothing to do.
+
 ### Removed
 
 - Game update V8.3.6 story 16: the **Max Classified Tokens** row (`classifiedTokensMax`) is gone from Create World's Crew tab, with its help text, its `mod.json` setting and the cap in the token refund. Tokens per Classified now refunds k per completed classified objective, never capped (k 2 and three classifieds refund 6). A `classifiedTokensMax` left in a saved preset or in knob text is ignored silently (no WARN) and dropped the next time the preset is saved. The `TOKENS classified` line no longer prints `cap=`, and the `+0 ... capped at` line is gone.
