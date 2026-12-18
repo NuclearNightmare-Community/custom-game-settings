@@ -263,7 +263,7 @@ next to the game's enemy cards:
   Tokens per Classified 0.
   A Default row follows the Difficulty and Classified Minimum pickers, a preset select and the screen's first state;
   a row with a value keeps it. Dragging or typing makes a row custom; clearing its box makes it Default again.
-- **The help line** (UI design system story 51, Nucleus 0.55.0; the "?" buttons are gone): the row under keyboard or pad focus,
+- **The help line** (UI design system story 51, Nucleus 0.56.1; the "?" buttons are gone): the row under keyboard or pad focus,
   else under the pointer, shows what the knob does, its defaults per difficulty, its range, and "Empty = follow Difficulty"
   (Tokens per Classified: "Empty = 0 (the game gives none)") in a line above the hint bar, cut to two lines.
 - **Values** live in the presets model (story 6): a slider change writes it (`ROWS change <key>=<value|default>

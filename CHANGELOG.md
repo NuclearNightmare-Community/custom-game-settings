@@ -6,8 +6,10 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ### Changed
 
-- UI design system story 51: each row's help (what the knob does, its defaults per difficulty, its range) shows in Nucleus's help line above the hint bar on Create World's World Settings, and the "?" buttons at the rows' ends are gone. The line follows the row under keyboard or pad focus, else under the pointer. Needs Nucleus 0.55.0 (`dependsOn` ^0.55.0).
+- UI design system story 51: each row's help (what the knob does, its defaults per difficulty, its range) shows in Nucleus's help line above the hint bar on Create World's World Settings, and the "?" buttons at the rows' ends are gone. The line follows the row under keyboard or pad focus, else under the pointer. Needs Nucleus 0.56.1, which carries core story 71's fix for a help line that went missing after repeated opens (`dependsOn` ^0.56.1).
   For players: hover or tab to a Custom Game Settings row and its explanation appears in a line at the bottom of the screen, instead of in a popup from a "?" button.
+
+## [0.8.1] - 2026-12-18
 
 ### Verified
 
