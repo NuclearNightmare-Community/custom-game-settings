@@ -4,6 +4,8 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
 ### Changed
 
 - Design language story 37: follows Nucleus 0.55.0's rename of the `nucleus` theme to `polar-night` (no alias). Create World's theme (`rows.lua` `M.THEME`, used by the popup too) is `polar-night`, and `dependsOn` Nucleus is `^0.55.0`. The Theme setting itself (auto, nightmare, polar-night) belongs to Nucleus and this mod never stores it, so there is no saved value here to map: what Nucleus does with a value saved as `nucleus` is Nucleus's. The test driver sets `polar-night`; its labels (`CWTHEME polar-night`, `CARDIMG polar-night`, `theme-polar-night`), `check.ps1` and the unit tests follow, and the enemy-card hover check expects core's cyan accent #6dd5ed instead of the old red.
