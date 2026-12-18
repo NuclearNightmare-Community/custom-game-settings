@@ -4,6 +4,10 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ## [Unreleased]
 
+### Verified
+
+- Re-verified on V8.3.8 (build 27470737, 2026-12-18; game update V8.3.8 story 3): in the VM on Tower Island against Nucleus main b0b85f3 (`default` 3 checks 0 failures). `mod.json` `game` names V8.3.8 and 27470737. For players: none.
+
 ## [0.8.0] - 2026-12-17
 
 ### Changed
