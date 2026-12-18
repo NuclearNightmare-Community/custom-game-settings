@@ -358,7 +358,7 @@ function A:declareWorld()
         self.o.warnOnce("rows-tabs-core", "TABS this core has no hint bars; no key hints")
     else
         local okC, errC = pcall(function()
-            self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = M.BACK, -- story 51: core presses the game's own button
+            self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = M.BACK, helpLine = true, -- the line shows the focused or hovered row's help (UI design system story 51); core presses the game's own button
                                           
                                           place = { host = M.HOST, container = M.HINT_BOX, at = "end" } }
         end)

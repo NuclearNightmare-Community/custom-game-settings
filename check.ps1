@@ -365,6 +365,14 @@ $screenPart = [ordered]@{
     tabs = @(
         "\[$D\] OK TABOPEN "
         "\[$D\] OK TABKEY "
+        # UI design system story 51: row help in core's help line (pointer, then keyboard focus), no "?" drawn, on each tab of ours
+        "\[$D\] OK HELPLINE expedition: the pointer on cold "
+        "\[$D\] OK HELPNOQ expedition: "
+        "\[$D\] OK HELPLINE crew: the pointer on revives "
+        "\[$D\] OK HELPLINE crew: keyboard focus on classifiedTokens "
+        "\[$D\] OK HELPNOQ crew: "
+        "\[$D\] OK HELPLINE enemies: keyboard focus on enemyDamage "
+        "\[$D\] OK HELPNOQ enemies: "
         "\[$C\] TABS select crew how=keys\s*$"
         "\[$C\] TABS select enemies how=keys\s*$"
         "\[$C\] TABS select supplies how=keys\s*$"
