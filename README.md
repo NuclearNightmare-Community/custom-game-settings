@@ -327,7 +327,7 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
   SUPPLIES the same with RESET ROW and RESET TAB greyed; `B BACK` always (`HINTS tab <tab> items=<n>` when they change). Every open
   reads the tab the game shows (`worldTabs.selected`) and every CONFIGURE (CONFIRM WORLD SETTINGS closing the panel, the hook on its handler) shows Expedition's.
 - **The look** (UI design system story 5, Nucleus 0.41.0): this mod owns Create World's tab bar, so it names the
-  screen's theme, `nucleus` (`game.tabs.create{ theme }`), the clean flat look Mod Manager has. Nucleus restyles the
+  screen's theme, `polar-night` (`game.tabs.create{ theme }`), the clean flat look Mod Manager has. Nucleus restyles the
   game's own screen in place from its own list of the screen's widgets (this mod names none for it): centred tabs with
   a line under them, a line above the key hints, a flat panel, option titles and values on one type scale, flat rows
   with a band on the row holding keyboard or pad focus, the picker arrows in the accent while hovered or focused. Other
@@ -584,7 +584,7 @@ requires, and a unit test compares the parts with `screen`.
 | `screen-rows` | 320 s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
 | `screen-enemies` | 330 s | the grid (`GRIDOPEN`, `GRIDREOPEN`, `NOOTHERROW`, `GRIDTIP`, `GRIDCLICK`, `GRIDNAV`) and the popup (`POPHOVER`, `POPCLICK`, `POPFOCUS`, `POPFILL`, `POPENABLE`, `POPDMG`, `POPKILL`, three `POPCLOSE`, `POPREFUSE`, `POPOTHERROW`, `POPOTHER`, `POPBAT`, `POPPARENT`), `RENAME`, `DISMISS`, `TIP`, `TABPOPUP`, `KILLBOX` open, click and reopen | shots `screen-grid`, `screen-tip`, `screen-popup`, `screen-refused` |
 | `screen-marks` | 330 s | `marks.lua` (story 23): `MARKROW`, `MARKCLICK`, `MARKY`, `MARKCARD`, `MARKTILE`, `MARKBADGE`, `TABRESET`, `TABCOUNT`, `TABCANCEL`, `TABRESET0`, `HINTTAB`, `POPMARK`, `MARKPRESET`, `MARKLEFT` and their `ROWS reset`, `POPUP reset`, `TABS reset`, `HINTS tab` lines | shot `screen-marks` |
-| `screen-theme` | 290 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, nucleus and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,nucleus,auto}`, `screen-theme-enemies-<theme>`, `screen-cards-theme-nucleus-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
+| `screen-theme` | 290 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, polar-night and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,polar-night,auto}`, `screen-theme-enemies-<theme>`, `screen-cards-theme-polar-night-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
 
 Each limit in `scenarios.psd1` is the measured VM time (its `HostLimit`), so the VM's limit is `Get-NNBSpTimeout` x 1.5, about
 1.5 times the measurement; re-measure and change both (`MeasuredVmSec`) when a part gets longer. A part that needs

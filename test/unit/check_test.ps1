@@ -453,9 +453,9 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK ROWLOOK the pointer on a picker arrow (MultipleSelectBox_2/Button_60): the arrow in the accent'), (DR 'OK ROWLOOK the pointer moved on: the arrow idle again'),
     (DR 'OK GRIDCENTRE the enemy grid centred within the rows'' width: margins 150.0 and 150.0 units'),
     (DR 'OK TILEFRAME the 4 text tiles carry no frame'),
-    (DR 'OK CARDIMG enemies: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG nucleus: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'), (DR 'OK CARDIMG theme-nucleus before-gc: all 10 cards keep their image'), (DR 'OK CARDGC theme-nucleus: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s'), (DR 'OK CARDIMG theme-nucleus after-gc: all 10 cards keep their image'),
+    (DR 'OK CARDIMG enemies: all 10 cards keep their image'), (DR 'OK CARDIMG nightmare: all 10 cards keep their image'), (DR 'OK CARDIMG polar-night: all 10 cards keep their image'), (DR 'OK CARDIMG auto: all 10 cards keep their image'), (DR 'OK CARDIMG theme-polar-night before-gc: all 10 cards keep their image'), (DR 'OK CARDGC theme-polar-night: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s'), (DR 'OK CARDIMG theme-polar-night after-gc: all 10 cards keep their image'),
     (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
-    (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME nucleus: the game row''s title SemiBold, the panel flat'),
+    (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME polar-night: the game row''s title SemiBold, the panel flat'),
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
     # Story 23: the dots, the badges, Y and X, the hints per tab
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
@@ -494,7 +494,7 @@ Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true s
 # UI design system story 5: the body under SAVE WORLD PRESET, Enemies not scrolling, each new check, a game look WARN, the audits
 Expect ($screen -replace 'TABFIT supplies rows=230 box=356 fits=true clear=true', 'TABFIT supplies rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT supplies'
 Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: Enemies not scrolling -> fails' 'TABFIT enemies'
-foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG nucleus', 'CARDIMG auto', 'CARDIMG theme-nucleus before-gc', 'CARDGC theme-nucleus', 'CARDIMG theme-nucleus after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME nucleus', 'CWTHEME auto') {
+foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG polar-night', 'CARDIMG auto', 'CARDIMG theme-polar-night before-gc', 'CARDGC theme-polar-night', 'CARDIMG theme-polar-night after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME polar-night', 'CWTHEME auto') {
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
 Expect ($screen + @($resetWarn)) 'screen' 0 'screen: core''s one-time reset-confirm focus WARN is allowed (its marks part opens the confirm)' 'All checks passed' 'vm'
@@ -774,16 +774,16 @@ ExpectSignal (Without $sigA 'PRESETS save') $sigBNs 1 'signal: launch 2 NOTSHOWN
 # ---------------------------------------------------------------- UI design system story 36: cardgc (the card images across a collection)
 $cardgc = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY version=$ModVer Nucleus=0.59.1 need=0.55.0"),
     (DR 'SCENARIO cardgc'))
-foreach ($lb in 'auto', 'nucleus', 'nightmare', 'live-nucleus') {
+foreach ($lb in 'auto', 'polar-night', 'nightmare', 'live-polar-night') {
     $cardgc += (DR "OK CARDIMG $lb before-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)")
     $cardgc += (DR "OK CARDGC ${lb}: the forced collection ran (KismetSystemLibrary:CollectGarbage), waiting 75 s")
     $cardgc += (DR "OK CARDIMG $lb after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards)")
 }
 $cardgc += (DR 'END result=PASS checks=96 failures=0 notshown=0 dead=false')
 Expect $cardgc 'cardgc' 0 'cardgc: passes as written' 'All checks passed'
-Expect (Without $cardgc 'OK CARDGC nucleus: ') 'cardgc' 1 'cardgc: no forced-collection line -> fails' 'CARDGC nucleus'
-Expect (Without $cardgc 'OK CARDIMG nucleus after-gc') 'cardgc' 1 'cardgc: no nucleus after-gc line -> fails' 'CARDIMG nucleus after-gc'
-Expect ($cardgc + @((DR "FAIL CARDIMG nucleus after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards): missing on bat"))) 'cardgc' 1 'cardgc: a FAIL line -> fails' 'FAIL'
+Expect (Without $cardgc 'OK CARDGC polar-night: ') 'cardgc' 1 'cardgc: no forced-collection line -> fails' 'CARDGC polar-night'
+Expect (Without $cardgc 'OK CARDIMG polar-night after-gc') 'cardgc' 1 'cardgc: no polar-night after-gc line -> fails' 'CARDIMG polar-night after-gc'
+Expect ($cardgc + @((DR "FAIL CARDIMG polar-night after-gc: every game card's image brush is set, visible and not covered by a filled button brush (10 cards): missing on bat"))) 'cardgc' 1 'cardgc: a FAIL line -> fails' 'FAIL'
 # ---------------------------------------------------------------- UI design system story 40: the screen flow in parts
 # The screen fixture plus the eleventh open's SCTABS line (a part run alone has no open 1); screen needs only open 1's.
 function Ok([bool] $cond, [string] $name, $detail) { if ($cond) { $script:passed++ } else { $script:failed++; Write-Host "FAIL $name -- $detail" } }

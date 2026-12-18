@@ -2931,11 +2931,11 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     if Z.has("tabs") or Z.has("rows") or Z.has("enemies") or Z.has("marks") then
     if Z.has("tabs") then
         -- look.lua's onScreen judges the nucleus look: since game update V8.3.3 story 7 Auto is the game's look (the mod names no theme
-        -- to core's worldTabs), so the tabs part opens Create World under the Theme setting nucleus and puts it back at its end.
-        sstep("sc: theme nucleus for the tabs part", function()
+        -- to core's worldTabs), so the tabs part opens Create World under the Theme setting polar-night and puts it back at its end.
+        sstep("sc: theme polar-night for the tabs part", function()
             Z.tabsThemeWas = try(function() return ModRef:GetSharedVariable(CORE_NAME:lower() .. ".ui.theme") end)
-            ModRef:SetSharedVariable(CORE_NAME:lower() .. ".ui.theme", "nucleus")
-            say("CWTHEME set nucleus for the tabs part (was %s)", tostring(Z.tabsThemeWas))
+            ModRef:SetSharedVariable(CORE_NAME:lower() .. ".ui.theme", "polar-night")
+            say("CWTHEME set polar-night for the tabs part (was %s)", tostring(Z.tabsThemeWas))
         end)
     end
     openOnce(OPENS + 1)

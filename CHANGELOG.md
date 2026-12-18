@@ -9,10 +9,25 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 - UI design system story 51: each row's help (what the knob does, its defaults per difficulty, its range) shows in Nucleus's help line above the hint bar on Create World's World Settings, and the "?" buttons at the rows' ends are gone. The line follows the row under keyboard or pad focus, else under the pointer. Needs Nucleus 0.55.0 (`dependsOn` ^0.55.0).
   For players: hover or tab to a Custom Game Settings row and its explanation appears in a line at the bottom of the screen, instead of in a popup from a "?" button.
 
+### Verified
+
+- Re-verified on V8.3.8 (build 27470737, 2026-12-18; game update V8.3.8 story 3): in the VM on Tower Island against Nucleus main b0b85f3 (`default` 3 checks 0 failures). `mod.json` `game` names V8.3.8 and 27470737. For players: none.
+
+## [0.8.0] - 2026-12-17
+
+### Changed
+
+- Design language story 37: follows Nucleus 0.55.0's rename of the `nucleus` theme to `polar-night` (no alias). Create World's theme (`rows.lua` `M.THEME`, used by the popup too) is `polar-night`, and `dependsOn` Nucleus is `^0.55.0`. The Theme setting itself (auto, nightmare, polar-night) belongs to Nucleus and this mod never stores it, so there is no saved value here to map: what Nucleus does with a value saved as `nucleus` is Nucleus's. The test driver sets `polar-night`; its labels (`CWTHEME polar-night`, `CARDIMG polar-night`, `theme-polar-night`), `check.ps1` and the unit tests follow, and the enemy-card hover check expects core's cyan accent #6dd5ed instead of the old red.
+  For players: Create World's Polar Night look has Nucleus's cyan accent instead of red (for example the frame round a hovered enemy card); nothing to do.
+
 ### Removed
 
 - Game update V8.3.6 story 16: the **Max Classified Tokens** row (`classifiedTokensMax`) is gone from Create World's Crew tab, with its help text, its `mod.json` setting and the cap in the token refund. Tokens per Classified now refunds k per completed classified objective, never capped (k 2 and three classifieds refund 6). A `classifiedTokensMax` left in a saved preset or in knob text is ignored silently (no WARN) and dropped the next time the preset is saved. The `TOKENS classified` line no longer prints `cap=`, and the `+0 ... capped at` line is gone.
   For players: the Crew tab shows only Reinforcement Tokens and Tokens per Classified. The cap only limited the bonus Tokens per Classified gives, and a match has few classified objectives, so it almost never applied; a preset that had one still loads.
+
+### Verified
+
+- Re-verified on V8.3.7 (build 27332074, 2026-12-13; game update V8.3.7 story 3): the default scenario in the VM; Tower Island. `mod.json` `game` names V8.3.7 and 27332074. For players: none.
 
 ## [0.7.0] - 2026-12-11
 
@@ -81,7 +96,6 @@ For players: UI design system story 40 (no shipped code change): the driver's sc
 - Re-verified on V8.3.5 (build 27253792, 2026-12-10; game-update V8.3.5 story 3): the default, presets and screen-opens scenarios in the VM (presets passed on the second run after one menu-open timeout on the first: 53 of 53); Tower Island. `mod.json` `game` names V8.3.5 and 27253792. For players: none.
 - Re-verified on V8.3.4 (build 27195472, 2026-12-08; game-update V8.3.4 story 3): default, presets (host-lock VM runs) and screen-opens in the VM; Tower Island. `mod.json` `game` names V8.3.4 and 27195472. For players: none.
 
-
 ## [0.5.4] - 2026-11-29
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.52.0 or newer (`^0.52.0`, read as a minimum).
@@ -97,7 +111,6 @@ Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Nee
 ## [0.5.3] - not released on its own (ships with 0.5.4)
 
 Game: Nuclear Nightmare V8.3 (build 26967657). UE4SS: v3.0.1-1181-g83330635. Needs Nucleus 0.50.0 or newer (`^0.50.0`, read as a minimum). 0.5.2 and 0.5.3 were not released on their own (they ship with 0.5.4).
-
 
 ### Changed
 
