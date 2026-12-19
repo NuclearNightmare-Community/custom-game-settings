@@ -532,7 +532,7 @@ walks row 1, the 7th Right wraps to row 2's first card, Down from there leaves t
 back to row 2's last card and Up again to row 1's last; Down from row 2's last card reaches an Enemies row below the
 Forms grid). Rows on another tab are switched to, and scrolled into view (the
 list is 217 px tall at 720p), before a real drag or typing.
-Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, Enemies •),
+Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, Enemies marker),
 `MARKCLICK` (a real click on that dot: Default), `MARKCARD` (Meek 150 % in its popup: Meek's card dot), `POPMARK` (a
 real Delete on the popup's focused Damage row: Default, its dot and the card's dot gone), `MARKTILE` (Leech 50 %: the
 Leech tile's dot), `MARKBADGE` (the tab marker is core's worldTabs.setMarker dot beside the game's tab label), shot
