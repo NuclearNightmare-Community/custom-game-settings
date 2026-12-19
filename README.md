@@ -317,7 +317,7 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
 - **Log lines:** `TABS declared 4 tabs takeover=true hints=true` once, `TABS select <tab> how=click|keys` per switch,
   `TABS takeover=<bool>` if the card takeover changes at an open, `HINTS back` per BACK click.
 - **Badges and tab reset** (story 23): (updated by game update V8.3.3 story 31: the game's own tabs and core's `worldTabs`) EXPEDITION, CREW and ENEMIES
-  show `•` after their name while one of their keys is custom (Enemies: Enemy Damage, Damage Spread or any enemy's Damage
+  show core's changed marker (a dot in the `custom` colour left of the tab's name, release 15 polish story 4, Nucleus 0.57.0) while one of their keys is custom (Enemies: Enemy Damage, Damage Spread or any enemy's Damage
   or Insta-kill). SUPPLIES holds only the game's own rows and never shows it. **X** (a pad's X, or Shift+Delete) on EXPEDITION, CREW or ENEMIES opens core's confirm, "RESET EVERY
   <TAB> SETTING TO DEFAULT?" with the number of custom values the tab shows (its row dots and card dots); RESET TAB sets
   every value of that tab back to Default (`TABS reset <tab> n=<count>`); CANCEL, B, Escape or a click outside closes
@@ -532,11 +532,11 @@ walks row 1, the 7th Right wraps to row 2's first card, Down from there leaves t
 back to row 2's last card and Up again to row 1's last; Down from row 2's last card reaches an Enemies row below the
 Forms grid). Rows on another tab are switched to, and scrolled into view (the
 list is 217 px tall at 720p), before a real drag or typing.
-Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, Enemies •),
+Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, Enemies marker),
 `MARKCLICK` (a real click on that dot: Default), `MARKCARD` (Meek 150 % in its popup: Meek's card dot), `POPMARK` (a
 real Delete on the popup's focused Damage row: Default, its dot and the card's dot gone), `MARKTILE` (Leech 50 %: the
-Leech tile's dot), `MARKBADGE` (the badge is the ` •` core's worldTabs puts after the game's tab label), shot
-`sp-screen-marks.png` (Enemies with a row dot, a card dot and `ENEMIES •`), `TABRESET` (a real Shift+Delete with Enemy Damage
+Leech tile's dot), `MARKBADGE` (the tab marker is core's worldTabs.setMarker dot beside the game's tab label), shot
+`sp-screen-marks.png` (Enemies with a row dot, a card dot and the Enemies tab marker), `TABRESET` (a real Shift+Delete with Enemy Damage
 40 and Meek 150 %: "2 custom values in this tab go back to default.", a real click on RESET TAB), `TABCOUNT` (Cold 50 on
 Expedition and Enemy Damage 40 on Enemies: Shift+Delete on Expedition says 1), `TABCANCEL` (a click outside: closed, Cold
 kept), `MARKY` (a real Delete on Cold's focused slider), `TABRESET0` (Shift+Delete on Supplies and on Crew with nothing
@@ -584,7 +584,7 @@ requires, and a unit test compares the parts with `screen`.
 | `screen-rows` | 320 s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
 | `screen-enemies` | 330 s | the grid (`GRIDOPEN`, `GRIDREOPEN`, `NOOTHERROW`, `GRIDTIP`, `GRIDCLICK`, `GRIDNAV`) and the popup (`POPHOVER`, `POPCLICK`, `POPFOCUS`, `POPFILL`, `POPENABLE`, `POPDMG`, `POPKILL`, three `POPCLOSE`, `POPREFUSE`, `POPOTHERROW`, `POPOTHER`, `POPBAT`, `POPPARENT`), `RENAME`, `DISMISS`, `TIP`, `TABPOPUP`, `KILLBOX` open, click and reopen | shots `screen-grid`, `screen-tip`, `screen-popup`, `screen-refused` |
 | `screen-marks` | 330 s | `marks.lua` (story 23): `MARKROW`, `MARKCLICK`, `MARKY`, `MARKCARD`, `MARKTILE`, `MARKBADGE`, `TABRESET`, `TABCOUNT`, `TABCANCEL`, `TABRESET0`, `HINTTAB`, `POPMARK`, `MARKPRESET`, `MARKLEFT` and their `ROWS reset`, `POPUP reset`, `TABS reset`, `HINTS tab` lines | shot `screen-marks` |
-| `screen-theme` | 290 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, polar-night and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,polar-night,auto}`, `screen-theme-enemies-<theme>`, `screen-cards-theme-polar-night-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
+| `screen-theme` | 290 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, polar-night and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,polar-night,auto}`, `screen-theme-enemies-<theme>`, `screen-theme-focus-<theme>` and `screen-theme-tabhover-<theme>` (release 15 polish story 4: Enemy Damage 40 focused with its help line, then Supplies hovered beside the selected Enemies tab, each with the Enemies tab marker), `screen-cards-theme-polar-night-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
 
 Each limit in `scenarios.psd1` is the measured VM time (its `HostLimit`), so the VM's limit is `Get-NNBSpTimeout` x 1.5, about
 1.5 times the measurement; re-measure and change both (`MeasuredVmSec`) when a part gets longer. A part that needs

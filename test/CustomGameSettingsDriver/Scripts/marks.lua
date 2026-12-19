@@ -3,12 +3,12 @@
 -- that takes main.lua's helpers and adds the steps. Real input only (clicks, keys Delete and Shift+Delete, typing), read back from the
 -- widgets (a knob row's Dot, a grid item's dot box in core's marker overlay, a game tab's label, core's #reset confirm).
 -- Game update V8.3.3 story 32: the game's tabs (Expedition: Cold, Frostbite; Crew: the tokens; Enemies: Enemy Damage, Damage Spread,
--- the cards; Supplies: nothing of ours); the badge is the " •" core's worldTabs puts after the game's tab label (TB.badge).
---   MARKROW (Enemy Damage 40: its dot, Enemies •), MARKCLICK (a click on that dot: Default, no dot, no •), MARKCARD
---   (Meek 150% in its popup: Meek's card dot, Enemies •), POPMARK (Delete on the popup's focused Damage row: Default, its
---   dot and the card's dot gone), MARKTILE (Leech 50%: the Leech tile's dot), MARKBADGE (the badges per tab: Enemies •
+-- the cards; Supplies: nothing of ours); the tab marker is core's worldTabs.setMarker dot left of the game's tab label (TB.badge reads it).
+--   MARKROW (Enemy Damage 40: its dot, Enemies marker), MARKCLICK (a click on that dot: Default, no dot, no marker), MARKCARD
+--   (Meek 150% in its popup: Meek's card dot, Enemies marker), POPMARK (Delete on the popup's focused Damage row: Default, its
+--   dot and the card's dot gone), MARKTILE (Leech 50%: the Leech tile's dot), MARKBADGE (the badges per tab: Enemies marker
 --   with a custom card only, Expedition and Crew none, Supplies never), shot screen-marks (Enemies with a row dot, a card dot
---   and Enemies •), TABRESET (Shift+Delete on Enemies with Enemy Damage 40 + Meek 150%: "2 custom values ...", RESET TAB: both
+--   and Enemies marker), TABRESET (Shift+Delete on Enemies with Enemy Damage 40 + Meek 150%: "2 custom values ...", RESET TAB: both
 --   Default), TABCOUNT (Cold 50 and Enemy Damage 40, Shift+Delete on Expedition: the confirm says 1), TABCANCEL (a click
 --   outside: closed, Cold kept), MARKY (Delete on Cold's focused slider: Default, Expedition • gone), TABRESET0 (Shift+Delete on
 --   Supplies and on Crew with nothing custom: no confirm), HINTTAB (4 items on every tab, and again after CONFIRM and
@@ -28,7 +28,7 @@ return function(X)
     local function rowDot(key) return shown(prop(rowW(key), "Dot")) end
     -- A popup row's dot (p-r-dmg, p-r-kill).
     local function popDot(rid) return shown(prop(POP.el(rid), "Dot")) end
-    -- A game tab's badge ("" when none shows): what core's worldTabs.setBadge put after the game's label.
+    -- A game tab's badge ("" when none shows): whether core's worldTabs.setMarker dot sits by the game's label.
     local function badge(id) return TB.badge(id) end
     -- The grid item of an enemy key (a card's key, a tile's "b-<enemy>") and whether its dot shows.
     local function cardDot(key)
