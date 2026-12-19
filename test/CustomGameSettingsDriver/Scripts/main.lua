@@ -2258,22 +2258,37 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
         local root = s and rootOf(s)
         return i and root and findIn(root, "NNWorldTab" .. (i - 1)) or nil
     end
-    -- A tab's label: its button's first TextBlock (where core's worldTabs.setBadge writes "<label> <badge>").
-    function TB.label(id)
+    -- A tab's label widget: its button's first TextBlock (the game's own label; core's marker leaves its text alone).
+    function TB.labelW(id)
         local queue, seen = { TB.tabW(id) }, 0
         while #queue > 0 and seen < 64 do
             local w = table.remove(queue, 1)
             seen = seen + 1
-            if classOf(w) == "TextBlock" then return str(try(function() return w:GetText() end)) end
+            if classOf(w) == "TextBlock" then return w end
             for i = 0, nchild(w) - 1 do local c = child(w, i) if c then queue[#queue + 1] = c end end
         end
         return nil
     end
-    -- A tab's badge: "\u{2022}" when its label ends with " \u{2022}" (this mod's badge), "" when not, "?" without a label.
+    function TB.label(id)
+        local w = TB.labelW(id)
+        return w and str(try(function() return w:GetText() end)) or nil
+    end
+    -- A tab's marker (release 15 polish story 4, core's worldTabs.setMarker): "\u{2022}" while core's dot image (NNTabDot_<id>_<n>)
+    -- sits in the Overlay above the tab's label, "" when none does, "?" without a label (what SkelTest's tabDot reads).
     function TB.badge(id)
-        local l = TB.label(id)
-        if type(l) ~= "string" then return "?" end
-        return l:match(" (\u{2022})$") or ""
+        local l = TB.labelW(id)
+        if not l then return "?" end
+        local ov = l
+        for _ = 1, 6 do
+            ov = ov and try(function() return ov:GetParent() end)
+            if not ov or classOf(ov) == "Overlay" then break end
+        end
+        for i = 0, (ov and nchild(ov) or 0) - 1 do
+            local c = child(ov, i)
+            local nm = c and nameOf(c)
+            if type(nm) == "string" and nm:find("^NNTabDot_" .. id .. "_") then return "\u{2022}" end
+        end
+        return ""
     end
     -- A step that scrolls ScrollBox_54 so finder()'s widget is in view (the scroll box is 217 px tall at 720p: most rows of a tab
     -- sit below its fold).
@@ -2717,7 +2732,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             rootOf = rootOf, findIn = findIn, prop = prop, try = try, valid = valid, absR = absR, child = child, nchild = nchild,
             classOf = classOf, nameOf = nameOf, tagOf = tagOf, vbOf = vbOf, listOf = listOf, rowW = rowW, sliderW = sliderW, TB = TB, Z = Z,
             tabClick = tabClick, tabIs = tabIs, configure = configure, pointOf = pointOf, liveOf = liveOf, MENU_SHORT = MENU_SHORT, START = START,
-            H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request })
+            H_BACK = H_BACK, CORE = CORE_NAME, TAG = TAG, drive = drive, request = request, typeInto = typeInto })
     end
     if SC.special == "tabspike" then
     -- Story 21's spike (spike.lua, next to this file): S1..S5, one SPIKE line each.

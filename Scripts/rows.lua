@@ -15,7 +15,7 @@
 --     one worldTabs bar is created (A:declareWorld) and each knob row is placed in its game tab's group with place.tab
 --     (M.ROW_TAB, intent): core puts it there and shows it on that tab only, so this mod has no follower and writes no game
 --     widget. LB/RB and Q/E step the tabs, X asks core's reset confirm and RESET TAB resets the shown tab's keys (resetTab),
---     and the tab label carries a badge while a key on it is custom (refreshMarks). A key-hint bar (A SELECT, Y RESET ROW,
+--     and the tab shows core's changed marker while a key on it is custom (refreshMarks). A key-hint bar (A SELECT, Y RESET ROW,
 --     X RESET TAB, LB/RB TABS, B BACK) sits at the end of VerticalBox_1; BACK runs CONFIRM WORLD SETTINGS' own handler (the
 --     panel's way out: the game's B and Escape do nothing on this screen, story 21's spike).
 --   * story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker; core 0.37.0's row markers): a dot
@@ -81,8 +81,7 @@ M.TAB_ID, M.HINTS_ID, M.HINT_BOX, M.FIRST = "tabs", "hints", "VerticalBox_1", "e
 -- Expedition's weather and clock, the tokens with the Crew's reinforcements, the damage rows with the Enemies).
 M.ROW_TAB = { cold = "expedition", frostbite = "expedition", revives = "crew", classifiedTokens = "crew",
               enemyDamage = "enemies", spread = "enemies" }
--- Story 31: the badge after a tab's label while a key on it is custom ("•", the game font draws it), on each tab that has keys.
-M.BADGE = "\u{2022}"
+-- Release 15 polish story 4: core's changed marker (DESIGN C25, worldTabs.setMarker) left of a tab's label while a key on it is custom, on each tab that has keys.
 M.BADGE_TABS = { "expedition", "crew", "enemies" }
 -- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs. LB/RB step the
 -- game's tabs (core's worldTabs keys).
@@ -481,9 +480,9 @@ function A:refreshMarks()
         for _, tab in ipairs(M.BADGE_TABS) do
             local on = M.tabCustom(rowsM, tab)
             if self.badge[tab] ~= on then
-                local ok, err = pcall(U.game.worldTabs.setBadge, self.tabsH, tab, on and M.BADGE or nil)
+                local ok, err = pcall(U.game.worldTabs.setMarker, self.tabsH, tab, on)
                 if ok then self.badge[tab] = on changed = true
-                else self.o.warnOnce("rows-badge-" .. tab, "MARKS the %s badge could not be set: %s", tab, tostring(err)) end
+                else self.o.warnOnce("rows-badge-" .. tab, "MARKS the %s tab marker could not be set: %s", tab, tostring(err)) end
             end
         end
     end
@@ -575,7 +574,7 @@ function A:opened(screen)
     local diff, cm = self.o.levels(screen)
     self:follow(diff, cm)
     -- An open shows the tab the game opens on (worldTabs.selected, M.FIRST when it can't be read): its hints now (core shows the
-    -- rows by place.tab; onSelect follows the player's tabs). Core keeps the badges across opens, so the badge cache stays.
+    -- rows by place.tab; onSelect follows the player's tabs). Core keeps the markers across opens, so the marker cache stays.
     local tab = M.FIRST
     if self.tabsH then
         local okS, cur = pcall(self.ui.game.worldTabs.selected, self.tabsH)

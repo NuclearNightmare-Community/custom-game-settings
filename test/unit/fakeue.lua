@@ -515,7 +515,7 @@ function F.ui()
             end,
         },
         -- Game update V8.3.3 story 31 (core 0.59.1): core.ui.game.worldTabs over the game's own bar. create keeps the options (one bar per
-        -- Lua state, a create again replaces them), setBadge keeps U.badges by tab id, askReset counts the asks (U.askResetCalls) and
+        -- Lua state, a create again replaces them), setMarker keeps U.badges by tab id, askReset counts the asks (U.askResetCalls) and
         -- U.select(id, how) is the player changing tab (onSelect(id, how)), U.worldReset(tab) is RESET TAB after the confirm (onReset(h, tab)).
         worldTabs = {
             create = function(o)
@@ -544,12 +544,13 @@ function F.ui()
                 U.askResetCalls[#U.askResetCalls + 1] = h
                 return true
             end,
-            setBadge = function(h, tab, text)
-                call("game.worldTabs.setBadge")
-                assert(h and h.kind == "worldtabs", "game.worldTabs.setBadge: a world tab bar handle")
-                assert(tab == "expedition" or tab == "crew" or tab == "enemies" or tab == "supplies", "game.worldTabs.setBadge: a tab id")
-                assert(text == nil or (type(text) == "string" and #text <= 8), "game.worldTabs.setBadge: text (at most 8 bytes) or nil")
-                U.badges[tab] = text
+            -- release 15 polish story 4: setMarker(h, tab, on) keeps U.badges[tab] = true while the tab's changed marker shows
+            setMarker = function(h, tab, on)
+                call("game.worldTabs.setMarker")
+                assert(h and h.kind == "worldtabs", "game.worldTabs.setMarker: a world tab bar handle")
+                assert(tab == "expedition" or tab == "crew" or tab == "enemies" or tab == "supplies", "game.worldTabs.setMarker: a tab id")
+                assert(type(on) == "boolean", "game.worldTabs.setMarker: on a boolean")
+                U.badges[tab] = on or nil
             end,
         },
         -- Story 22: core.ui.game.grid (the options kept as given)

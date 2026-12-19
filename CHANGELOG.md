@@ -6,6 +6,8 @@ All notable changes to Custom Game Settings are recorded here. The format follow
 
 ### Changed
 
+- Release 15 polish story 4: a tab that holds a changed row (Expedition, Crew, Enemies) shows Nucleus's changed marker, a dot in the `custom` colour left of its label (DESIGN C25, `core.ui.game.worldTabs.setMarker`), instead of a grey "•" added after the label. `dependsOn` Nucleus is `^0.57.0`. The test driver reads the marker's dot instead of the label's suffix.
+  For players: a tab with a changed setting now shows the same coloured dot as a changed row, to the left of its name.
 - UI design system story 51: each row's help (what the knob does, its defaults per difficulty, its range) shows in Nucleus's help line above the hint bar on Create World's World Settings, and the "?" buttons at the rows' ends are gone. The line follows the row under keyboard or pad focus, else under the pointer. Needs Nucleus 0.56.1, which carries core story 71's fix for a help line that went missing after repeated opens (`dependsOn` ^0.56.1).
   For players: hover or tab to a Custom Game Settings row and its explanation appears in a line at the bottom of the screen, instead of in a popup from a "?" button.
 
