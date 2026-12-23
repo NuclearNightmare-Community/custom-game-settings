@@ -1,6 +1,6 @@
 # Custom Game Settings
 
-Separate difficulty options for Nuclear Nightmare. Spec: `_bmad-output/specs/spec-difficulty-v1/` in the workspace.
+Separate difficulty options for Nuclear Nightmare. Spec: `_bmad-output/initiative-nuclear-nightmare/tickets/epic-difficulty-v1/` in the workspace.
 
 Version 0.5.6 (MIT license, `LICENSE`): the skeleton (story 1) connects to Nucleus (core) and works out per world whether this machine hosts.
 Story 3 adds enemy damage on the host and survivable grabs for the host's own player; story 4 adds cold, frostbite and
@@ -290,7 +290,7 @@ next to the game's enemy cards:
 ## Tabs and key hints (story 21)
 
 CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, named as the UI research names them
-(`_bmad-output/planning-artifacts/research/ui-organization-research-2026-11-23.md`, section 3), through core 0.38.0's
+(`_bmad-output/initiative-nuclear-nightmare/ui-organization-research-2026-11-23/ui-organization-research-2026-11-23.md`, section 3), through core 0.38.0's
 `core.ui.game.tabs` over `VerticalBox_202`:
 
 | Tab | Rows, in this order (most consequential first) |
