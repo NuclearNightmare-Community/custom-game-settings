@@ -349,14 +349,14 @@ $tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY
     (DR 'OK TREEHOME tab0: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab1: every row of ours is in its own tab''s group'),
     (DR 'OK TREEHOME tab2: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab3: every row of ours is in its own tab''s group'),
     (D 'TABS select expedition how=open'), (D 'TABS select crew how=click'), (D 'TABS select enemies how=click'), (D 'TABS select supplies how=click'),
-    (DR 'OK TREECOLD Cold Exposure 50 typed on Expedition (box ''50'')'), (D 'MARKS rows=cold cards=- badges=expedition'),
-    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'),
+    (DR 'OK TREECOLD Cold Exposure 50 typed on Expedition (box ''50'')'), (D 'MARKS rows=cold cards=-'),
+    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=-'), (D 'MARKS rows=- cards=-'), (D 'MARKS rows=- cards=-'),
     (DR 'OK TREERESET Shift+Delete opened core''s reset confirm (true); RESET TAB: Cold Exposure box empty'),
     (DR 'END result=PASS checks=11 failures=0 notshown=0 dead=false'))
-Expect $tree 'tree' 0 'tree: the badge, the confirm and RESET TAB on Expedition -> passes' 'All checks passed' 'vm'
-Expect (Without $tree 'MARKS rows=cold') 'tree' 1 'tree: no badge line for Cold -> fails' 'badges=expedition' 'vm'
+Expect $tree 'tree' 0 'tree: the row dot, the confirm and RESET TAB on Expedition -> passes' 'All checks passed' 'vm'
+Expect (Without $tree 'MARKS rows=cold') 'tree' 1 'tree: no dot line for Cold -> fails' 'rows=cold' 'vm'
 Expect (Without $tree 'TABS reset expedition') 'tree' 1 'tree: no RESET TAB line -> fails' 'TABS reset expedition n=1' 'vm'
-Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no badge cleared line -> fails' 'badges=-' 'vm'
+Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no dot cleared line -> fails' 'rows=-' 'vm'
 $resetWarn = D 'WARN window ''#reset'': returnTo did not take focus; focus went to the createServer screen'
 Expect ($tree + @($resetWarn)) 'tree' 0 'tree: core''s one-time reset-confirm focus WARN is allowed' 'All checks passed' 'vm'
 Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: any other WARN still fails' 'WARN' 'vm'
@@ -457,9 +457,10 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
     (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME polar-night: the game row''s title SemiBold, the panel flat'),
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
+    (DR 'OK TABNODOT nightmare: no tab dot'), (DR 'OK TABNODOT polar-night: no tab dot'), (DR 'OK TABNODOT auto: no tab dot'),
     # Story 23: the dots, the badges, Y and X, the hints per tab
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
-    (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK TABRESET X on ENEMIES'),
+    (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK MARKALLBACK Cold'), (DR 'OK TABRESET X on ENEMIES'),
     (DR 'OK TABCOUNT Cold 50 and Enemy Damage 40'), (DR 'OK TABCANCEL a click outside the confirm'), (DR 'OK TABRESET0 Shift+Delete on Supplies (true) and on Crew with nothing custom (true): no confirm'),
     (DR 'OK HINTTAB items: the first tab (expedition) 4, Enemies 4, Expedition 4, Supplies 4, Crew 4, expedition again after CONFIGURE 4'), (DR 'OK POPMARK Meek 150'),
     (DR 'OK MARKPRESET DT7-M selected'), (DR 'OK MARKLEFT every value Default again'),
@@ -484,7 +485,7 @@ foreach ($gl in 'GRIDOPENS', 'GRIDOPEN', 'GRIDREOPEN', 'NOOTHERROW', 'GRIDTIP', 
 Expect (Without $screen 'OK HELPNOQ crew') 'screen' 1 'screen: no HELPNOQ crew -> fails' 'HELPNOQ crew'
 Expect (Without $screen 'GRID declared') 'screen' 1 'screen: the grid never declared -> fails' 'GRID declared'
 # Story 23: every mark check is required; a MARKS WARN fails; the tab reset line once.
-foreach ($ml in 'MARKROW', 'MARKCLICK', 'MARKY', 'MARKCARD', 'MARKTILE', 'MARKBADGE', 'TABRESET', 'TABCOUNT', 'TABCANCEL', 'TABRESET0', 'HINTTAB', 'POPMARK', 'MARKPRESET', 'MARKLEFT') {
+foreach ($ml in 'MARKROW', 'MARKCLICK', 'MARKY', 'MARKCARD', 'MARKTILE', 'MARKBADGE', 'MARKALLBACK', 'TABRESET', 'TABCOUNT', 'TABCANCEL', 'TABRESET0', 'HINTTAB', 'POPMARK', 'MARKPRESET', 'MARKLEFT') {
     Expect (Without $screen "OK $ml ") 'screen' 1 "screen: no $ml -> fails" $ml
 }
 Expect ($screen + @(D 'WARN MARKS cold''s dot could not be set: boom')) 'screen' 1 'screen: a MARKS WARN -> fails' 'WARN MARKS'
@@ -494,7 +495,7 @@ Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true s
 # UI design system story 5: the body under SAVE WORLD PRESET, Enemies not scrolling, each new check, a game look WARN, the audits
 Expect ($screen -replace 'TABFIT supplies rows=230 box=356 fits=true clear=true', 'TABFIT supplies rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT supplies'
 Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: Enemies not scrolling -> fails' 'TABFIT enemies'
-foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG polar-night', 'CARDIMG auto', 'CARDIMG theme-polar-night before-gc', 'CARDGC theme-polar-night', 'CARDIMG theme-polar-night after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME polar-night', 'CWTHEME auto') {
+foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG polar-night', 'CARDIMG auto', 'CARDIMG theme-polar-night before-gc', 'CARDGC theme-polar-night', 'CARDIMG theme-polar-night after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME polar-night', 'CWTHEME auto', 'TABNODOT nightmare', 'TABNODOT polar-night', 'TABNODOT auto') {
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
 Expect ($screen + @($resetWarn)) 'screen' 0 'screen: core''s one-time reset-confirm focus WARN is allowed (its marks part opens the confirm)' 'All checks passed' 'vm'
@@ -828,7 +829,7 @@ Ok ($missing.Count -eq 0) 'screen: every required line is required by a screen-*
 $extra = @($unionSet | Where-Object { $_ -notin @($screenExp | ForEach-Object { & $norm $_ }) } | Where-Object { $_ -notmatch 'WARN \(\?!' })
 Ok ($extra.Count -eq 1 -and $extra[0] -match 'OK SCTABS open 11: ') 'every line of the parts is required by screen, but the solo open-11 SCTABS line' ($extra -join ' || ')
 # NOTSHOWN: only the opens part's own lines stay required
-$ns = @(@($screen11 | ForEach-Object { $_ -replace 'SCENARIO screen$', 'SCENARIO screen-theme' }) | Where-Object { $_ -notmatch 'END result|CWTHEME|CARDIMG|CARDGC' }) + @((DR 'NOTSHOWN theme: no menu'), (DR 'END result=NOTSHOWN checks=3 failures=0 notshown=1 dead=false'))
+$ns = @(@($screen11 | ForEach-Object { $_ -replace 'SCENARIO screen$', 'SCENARIO screen-theme' }) | Where-Object { $_ -notmatch 'END result|CWTHEME|TABNODOT|CARDIMG|CARDGC' }) + @((DR 'NOTSHOWN theme: no menu'), (DR 'END result=NOTSHOWN checks=3 failures=0 notshown=1 dead=false'))
 Expect $ns 'screen-theme' 2 'screen-theme: a NOTSHOWN run is not shown, not passed' 'NOT SHOWN' 'vm'
 # the audits belong to the tabs part: tabs judges them, theme doesn't
 $noAudit = @(Without $screen11 'AUDIT cw-')

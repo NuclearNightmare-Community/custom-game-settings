@@ -131,6 +131,7 @@ local function setup(o)
 end
 local function count(pat) local n = 0 for _, l in ipairs(logs) do if l:find(pat) then n = n + 1 end end return n end
 local function last(pat) local r for _, l in ipairs(logs) do if l:find(pat) then r = l end end return r end
+local function tabMarkerCalls() local n = 0 for _, c in ipairs(U.calls) do if c == "game.worldTabs.setMarker" then n = n + 1 end end return n end
 local function sl(key) return U.sliders["s-" .. key] end
 local function hints()
     local t = {}
@@ -538,10 +539,6 @@ do -- story 23: the pure parts: the keys per game tab, the grid's position map, 
     eq(off(rows.hintsFor("expedition")), "a=false,y=false,x=false,lbrb=false", "story 19 hints: Expedition enabled")
     eq(off(rows.hintsFor("crew")), "a=false,y=false,x=false,lbrb=false", "story 19 hints: Crew enabled")
     eq(off(rows.hintsFor("supplies")), "a=false,y=true,x=true,lbrb=false", "story 19 hints: Supplies has RESET ROW and RESET TAB disabled")
-    -- story 31: the badge shows on a tab while a key on it is custom
-    ok(rows.tabCustom({ cold = 0 }, "expedition") and not rows.tabCustom({}, "expedition") and rows.tabCustom({ ["kill.meek"] = 1 }, "enemies")
-        and not rows.tabCustom({ cold = 0 }, "crew") and not rows.tabCustom({ cold = 0 }, "supplies"), "tabCustom: a tab's own keys only; Supplies never")
-    eq(table.concat(rows.BADGE_TABS, ","), "expedition,crew,enemies", "BADGE_TABS: the tabs that have keys")
     ok(rows.isCustom({ cold = 0 }, "cold") and not rows.isCustom({}, "cold") and rows.isCustom({ ["kill.meek"] = 1 }, "kill.meek")
         and not rows.isCustom({ ["kill.meek"] = 0 }, "kill.meek"), "isCustom: a set number (0 too), a ticked box; not Default, not 0 on a box")
 end
@@ -566,9 +563,8 @@ do -- story 23: dots, reset (rows), hints per game tab, on the fake core
     -- Row dot
     U.input("s-enemyDamage", 40)
     ok(dot("enemyDamage"), "MARKROW: Enemy Damage 40: its dot")
-    eq(last("^MARKS"), "MARKS rows=enemyDamage cards=- badges=enemies", "MARKS: one line naming the state")
-    eq(U.badges.enemies, true, "MARKBADGE: Enemy Damage 40: ENEMIES' marker (core's worldTabs.setMarker)")
-    ok(U.badges.expedition == nil and U.badges.crew == nil and U.badges.supplies == nil, "MARKBADGE: no other tab has one")
+    eq(last("^MARKS"), "MARKS rows=enemyDamage cards=-", "MARKS: one line naming the state")
+    eq(tabMarkerCalls(), 0, "MARKBADGE: Enemy Damage 40: no tab marker is set")
     -- Dot click
     ok(U.reset("r-enemyDamage", "click"), "a click on the shown dot reaches onReset")
     eq(P.rows.enemyDamage, nil, "MARKCLICK: enemyDamage back to Default (nil)")
@@ -641,7 +637,7 @@ do -- story 23: dots, reset (rows), hints per game tab, on the fake core
     U.fails["row.setMarker"] = nil
 end
 
-do -- game update V8.3.3 story 31: RESET TAB (askReset, onReset), the tab badge, the tab keys on the fake worldTabs
+do -- game update V8.3.3 story 31: RESET TAB (askReset, onReset), no tab marker, the tab keys on the fake worldTabs
     setup()
     R.o.onModel = function() end
     R:declare()
@@ -656,27 +652,21 @@ do -- game update V8.3.3 story 31: RESET TAB (askReset, onReset), the tab badge,
     W.runLater()
     eq(#U.askResetCalls, asks + 1, "TABRESET: core.ui.game.worldTabs.askReset ran on the next tick")
     eq(U.askResetCalls[#U.askResetCalls].kind, "worldtabs", "TABRESET: asked on the worldTabs handle")
-    -- custom values on Enemies and Crew: both tabs carry the badge, Expedition and Supplies not
+    -- custom values on Enemies and Crew: no tab carries a marker
     P.rows = { enemyDamage = 40, spread = 5, ["dmg.meek"] = 150, ["kill.stalker"] = 1, revives = 3 }
     R:refreshMarks()
-    ok(U.badges.enemies == true and U.badges.crew == true and U.badges.expedition == nil, "MARKBADGE: ENEMIES and CREW carry the dot, EXPEDITION not")
+    ok(next(U.badges) == nil and tabMarkerCalls() == 0, "MARKBADGE: custom values on Enemies and Crew, no tab marker")
     -- core's confirm accepted: RESET TAB on Enemies resets exactly that tab's keys
     U.worldReset("enemies")
     eq(count("^TABS reset enemies n=4$"), 1, "TABRESET: one line naming the four custom keys on Enemies")
     ok(P.rows.enemyDamage == nil and P.rows.spread == nil and P.rows["dmg.meek"] == nil and P.rows["kill.stalker"] == nil, "TABRESET: Enemies' keys back to Default")
     eq(P.rows.revives, 3, "TABRESET: Crew's key untouched")
-    ok(U.badges.enemies == nil and U.badges.crew == true, "MARKBADGE: ENEMIES' dot gone, CREW's stays")
     eq(sl("enemyDamage").value, nil, "TABRESET: the slider shows Default")
     -- Supplies and a tab with nothing custom: nothing to reset
     U.worldReset("supplies")
     eq(count("^TABS reset supplies n=0 %(no keys%)$"), 1, "TABRESET0: Supplies has no keys of ours")
     U.worldReset("expedition")
     eq(count("^TABS reset expedition n=0$"), 1, "TABRESET0: nothing custom on Expedition, n=0")
-    -- a failing setMarker: one WARN, no throw
-    U.fails["game.worldTabs.setMarker"] = true
-    ok(pcall(function() U.input("s-cold", 50) end), "a failing setMarker does not escape")
-    eq(count("^WARN MARKS the expedition tab marker could not be set: "), 1, "a failing setMarker: one WARN")
-    U.fails["game.worldTabs.setMarker"] = nil
 end
 
 H.done()
