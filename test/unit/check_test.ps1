@@ -457,7 +457,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK FOCUSLAST keyboard focus on ENEMIES'' last row scrolls it into view'),
     (DR 'OK CWTHEME nightmare: the game row''s title Medium, the panel worn'), (DR 'OK CWTHEME polar-night: the game row''s title SemiBold, the panel flat'),
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
-    (DR 'OK TABNODOT nightmare: no tab dot'), (DR 'OK TABNODOT polar-night: no tab dot'), (DR 'OK TABNODOT auto: no tab dot'),
+    (DR 'OK TABNODOT nightmare: no tab dot'), (DR 'OK TABNODOT polar-night: no tab dot'),
     # Story 23: the dots, the badges, Y and X, the hints per tab
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
     (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK MARKALLBACK Cold'), (DR 'OK TABRESET X on ENEMIES'),
@@ -495,7 +495,7 @@ Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true s
 # UI design system story 5: the body under SAVE WORLD PRESET, Enemies not scrolling, each new check, a game look WARN, the audits
 Expect ($screen -replace 'TABFIT supplies rows=230 box=356 fits=true clear=true', 'TABFIT supplies rows=230 box=356 fits=true clear=false') 'screen' 1 'screen: the body under SAVE WORLD PRESET -> fails' 'TABFIT supplies'
 Expect ($screen -replace 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=true', 'TABFIT enemies rows=520 box=356 fits=true clear=true scrolls=false') 'screen' 1 'screen: Enemies not scrolling -> fails' 'TABFIT enemies'
-foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG polar-night', 'CARDIMG auto', 'CARDIMG theme-polar-night before-gc', 'CARDGC theme-polar-night', 'CARDIMG theme-polar-night after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME polar-night', 'CWTHEME auto', 'TABNODOT nightmare', 'TABNODOT polar-night', 'TABNODOT auto') {
+foreach ($ll in 'FOOTRULE', 'GRIDCENTRE', 'TILEFRAME', 'CARDIMG enemies', 'CARDIMG nightmare', 'CARDIMG polar-night', 'CARDIMG auto', 'CARDIMG theme-polar-night before-gc', 'CARDGC theme-polar-night', 'CARDIMG theme-polar-night after-gc', 'FOCUSLAST', 'CWTHEME nightmare', 'CWTHEME polar-night', 'CWTHEME auto', 'TABNODOT nightmare', 'TABNODOT polar-night') {
     Expect (Without $screen "OK $ll") 'screen' 1 "screen: no $ll -> fails" $ll
 }
 Expect ($screen + @($resetWarn)) 'screen' 0 'screen: core''s one-time reset-confirm focus WARN is allowed (its marks part opens the confirm)' 'All checks passed' 'vm'

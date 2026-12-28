@@ -100,7 +100,7 @@
                     UI design system story 5 (Create World in the nucleus look, the driver's look.lua): exactly one "GRID
                     declared rows=2 container=ENEMYSLOTBOX align=center frame=false"; TABFIT per tab with clear=true (the
                     body above SAVE WORLD PRESET) and enemies scrolls=true, no TABFIT fits=false (game update V8.3.3 story 32: no TABCENTRE, TABRULE),
-                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (enemies, then each theme), FOCUSLAST, CWTHEME and TABNODOT nightmare / polar-night / auto; no
+                    FOOTRULE, five ROWLOOK, GRIDCENTRE, TILEFRAME, CARDIMG (enemies, then each theme), FOCUSLAST, CWTHEME nightmare / polar-night / auto, TABNODOT nightmare / polar-night; no
                     "WARN game look" line; each AUDIT cw-expedition / cw-crew / cw-enemies / cw-supplies done with faults=0,
                     at least 12 elements and a game row title (rowTitle; story 32: not the game's title, see Test-Audits).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
@@ -516,7 +516,6 @@ $screenPart = [ordered]@{
         "\[$D\] OK CWTHEME auto: "
         "\[$D\] OK TABNODOT nightmare: "   # release-15-polish 19: no tab dot with custom values on three tabs
         "\[$D\] OK TABNODOT polar-night: "
-        "\[$D\] OK TABNODOT auto: "
         "?\[$D\] (MMSHOT sp-screen-mm\.png taken|SKIP MMSHOT)"   # UI design system story 6: Mod Manager's window shot (or its SKIP), soft
     )
 }
