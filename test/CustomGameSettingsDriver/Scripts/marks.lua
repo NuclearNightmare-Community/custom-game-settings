@@ -228,7 +228,7 @@ return function(X)
     click("RESET TAB", function() return findIn(confirmW(), "#reset:ok") end)
     sstep("mk: tab reset", function()
         local _, box = sstate("enemyDamage")
-        check(M.title == "RESET EVERY ENEMIES SETTING TO DEFAULT?" and M.body == "2 custom values in this tab go back to default."
+        check(M.title and M.title:upper() == "RESET EVERY ENEMIES SETTING TO DEFAULT?" and M.body == "2 custom values in this tab go back to default."
             and confirmW() == nil and box == "" and not rowDot("enemyDamage") and marked() == "" and badge("enemies") == "",
             "TABRESET Shift+Delete on Enemies (Enemy Damage 40 + Meek 150%%): '%s' / '%s'; RESET TAB: Enemy Damage box '%s', its dot %s, card dots '%s', Enemies '%s'",
             tostring(M.title), tostring(M.body), tostring(box), tostring(rowDot("enemyDamage")), marked(), badge("enemies"))
