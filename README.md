@@ -316,9 +316,9 @@ CONFIGURE's list of about 35 rows (11 fit at 1280x720) is split into four tabs, 
   stay. (The game's B and Escape do nothing on this screen; story 21's spike.)
 - **Log lines:** `TABS declared 4 tabs takeover=true hints=true` once, `TABS select <tab> how=click|keys` per switch,
   `TABS takeover=<bool>` if the card takeover changes at an open, `HINTS back` per BACK click.
-- **Badges and tab reset** (story 23): (updated by game update V8.3.3 story 31: the game's own tabs and core's `worldTabs`) EXPEDITION, CREW and ENEMIES
-  show core's changed marker (a dot in the `custom` colour left of the tab's name, release 15 polish story 4, Nucleus 0.57.0) while one of their keys is custom (Enemies: Enemy Damage, Damage Spread or any enemy's Damage
-  or Insta-kill). SUPPLIES holds only the game's own rows and never shows it. **X** (a pad's X, or Shift+Delete) on EXPEDITION, CREW or ENEMIES opens core's confirm, "RESET EVERY
+- **Tab reset** (story 23): (updated by game update V8.3.3 story 31: the game's own tabs and core's `worldTabs`) A World Settings tab
+  carries no dot, whatever is custom on it (release 15 polish ticket 19); the rows' and the enemy cards' dots show what differs.
+  SUPPLIES holds only the game's own rows. **X** (a pad's X, or Shift+Delete) on EXPEDITION, CREW or ENEMIES opens core's confirm, "RESET EVERY
   <TAB> SETTING TO DEFAULT?" with the number of custom values the tab shows (its row dots and card dots); RESET TAB sets
   every value of that tab back to Default (`TABS reset <tab> n=<count>`); CANCEL, B, Escape or a click outside closes
   it with nothing changed. With nothing custom X opens nothing. The game's own values (MATCH, WORLD, Enabled,
@@ -532,16 +532,17 @@ walks row 1, the 7th Right wraps to row 2's first card, Down from there leaves t
 back to row 2's last card and Up again to row 1's last; Down from row 2's last card reaches an Enemies row below the
 Forms grid). Rows on another tab are switched to, and scrolled into view (the
 list is 217 px tall at 720p), before a real drag or typing.
-Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, Enemies marker),
+Story 23 (the dots, `marks.lua` next to the driver, after the reopen): `MARKROW` (Enemy Damage 40: its dot, no tab dot),
 `MARKCLICK` (a real click on that dot: Default), `MARKCARD` (Meek 150 % in its popup: Meek's card dot), `POPMARK` (a
 real Delete on the popup's focused Damage row: Default, its dot and the card's dot gone), `MARKTILE` (Leech 50 %: the
-Leech tile's dot), `MARKBADGE` (the tab marker is core's worldTabs.setMarker dot beside the game's tab label), shot
-`sp-screen-marks.png` (Enemies with a row dot, a card dot and the Enemies tab marker), `TABRESET` (a real Shift+Delete with Enemy Damage
+Leech tile's dot), `MARKBADGE` (custom values on Expedition, Crew and Enemies and no tab with a dot; shot
+`sp-screen-marks-crew.png`, then `MARKALLBACK`), shot
+`sp-screen-marks.png` (Enemies with a row dot and a card dot), `TABRESET` (a real Shift+Delete with Enemy Damage
 40 and Meek 150 %: "2 custom values in this tab go back to default.", a real click on RESET TAB), `TABCOUNT` (Cold 50 on
 Expedition and Enemy Damage 40 on Enemies: Shift+Delete on Expedition says 1), `TABCANCEL` (a click outside: closed, Cold
 kept), `MARKY` (a real Delete on Cold's focused slider), `TABRESET0` (Shift+Delete on Supplies and on Crew with nothing
 custom: no confirm), `MARKPRESET` (a preset DT7-M saved with Cold 50, selected after Cold was reset: the dot and
-Expedition •), `HINTTAB` (4 items on every tab, and again after CONFIRM WORLD SETTINGS and CONFIGURE) and `MARKLEFT`
+no tab dot), `HINTTAB` (4 items on every tab, and again after CONFIRM WORLD SETTINGS and CONFIGURE) and `MARKLEFT`
 (every value Default again). Before a Delete or Shift+Delete the driver puts keyboard focus on the slider's bar from Lua
 (a focused number box types the key instead). Since story 23 the popup closes with the B BACK of its hint bar.
 The `keys` scenario (VM only; `keys.lua`) drives the keyboard map on the game's tabs: `KEYTABS` (E: Crew, Q: Expedition),
@@ -559,8 +560,8 @@ V8.3.3's World Settings has four tabs of its own (Expedition, Crew, Enemies, Sup
 `NNWorldSettingsTabs`, outside the scrolling `ScrollBox_54`; its `Groups` are four `VerticalBox`es inside `VerticalBox_202`,
 named anew at every open, one shown, the others Collapsed). Since story 31 (Nucleus 0.59.1, `core.ui.game.worldTabs`) `rows.lua` creates one
 worldTabs bar and places each row in its tab's group with `place.tab` (`ROW_TAB`): core puts it there after the game's rows and shows it on that
-tab only, so this mod has no follower and writes no game widget. X (RESET TAB, core's confirm, then `TABS reset <tab> n=<count>`), the
-dot after the EXPEDITION, CREW and ENEMIES labels while a key on the tab is custom, and LB / RB (Q / E) for the tabs come from the same bar. The
+tab only, so this mod has no follower and writes no game widget. X (RESET TAB, core's confirm, then `TABS reset <tab> n=<count>`)
+and LB / RB (Q / E) for the tabs come from the same bar. A tab carries no dot (release 15 polish ticket 19). The
 driver's `tree` scenario (VM only, 300 s) clicks each tab and presses E, logging `SNAP ... group` (the groups' visibility and
 labels), `SNAP ... rows` (the visibility of this mod's seven rows), `TREEHOME` (each row in its tab's group), `TREEROWS` (the rows shown with their group), the Forms grid and a shot per tab (`sp-tree-*.png`).
 `screen-opens` checks `SCTABS` (four groups, the seven rows each in its tab's group after the game's rows), `SCSTOCK` (the groups hold the game's 28 rows and the
@@ -583,8 +584,8 @@ requires, and a unit test compares the parts with `screen`.
 | `screen-tabs` | 210 s | the eleventh open's tab chrome on the game's tabs: `TABOPEN`, `TABKEY`, `HELPLINE` and `HELPNOQ` (story 51: the help line shows the pointer row's or the focused row's help, and none of our rows draws a "?"), `TABWRAP`, `TABTYPE`, `TABBACK`, `TABCLOSED`, `TABREOPEN`, `CWESC`, `TABFIT` of all four tabs, look.lua's `onScreen` (`FOOTRULE`, five `ROWLOOK`, `GRIDCENTRE`, `TILEFRAME`, `CARDIMG enemies`, `FOCUSLAST`), `SCTABS open 11` | shots `screen-rows`, `screen-tab-expedition`, `screen-tab-enemies`, `screen-tab-supplies`, `screen-tab-crew`, `screen-help-expedition`, `screen-help-enemies`, `screen-grid-focus`, `screen-back0`, `screen-back`, `screen-esc`; audits `cw-expedition`, `cw-crew`, `cw-enemies`, `cw-supplies` |
 | `screen-rows` | 320 s | Enemy Damage (drag, 57, 999, empty), Cold, Frostbite, Nightmare (`TABNIGHTMARE`), the two pickers (`SCPICKER`, `SCCLASS`), preset DT7-A saved, `None`, selected and deleted (`SCPRESET`, `SCPRESETDIFF`, `TABPRESET`, `POPPRESET`, `POPLEFT`, `KILLBOX ... after=select`, the `ROWS` and `PRESETS` lines), `SCREOPEN`; sets up Meek's Insta-kill and Mimic off itself | shots `screen-nightmare`, `screen-preset` |
 | `screen-enemies` | 330 s | the grid (`GRIDOPEN`, `GRIDREOPEN`, `NOOTHERROW`, `GRIDTIP`, `GRIDCLICK`, `GRIDNAV`) and the popup (`POPHOVER`, `POPCLICK`, `POPFOCUS`, `POPFILL`, `POPENABLE`, `POPDMG`, `POPKILL`, three `POPCLOSE`, `POPREFUSE`, `POPOTHERROW`, `POPOTHER`, `POPBAT`, `POPPARENT`), `RENAME`, `DISMISS`, `TIP`, `TABPOPUP`, `KILLBOX` open, click and reopen | shots `screen-grid`, `screen-tip`, `screen-popup`, `screen-refused` |
-| `screen-marks` | 330 s | `marks.lua` (story 23): `MARKROW`, `MARKCLICK`, `MARKY`, `MARKCARD`, `MARKTILE`, `MARKBADGE`, `TABRESET`, `TABCOUNT`, `TABCANCEL`, `TABRESET0`, `HINTTAB`, `POPMARK`, `MARKPRESET`, `MARKLEFT` and their `ROWS reset`, `POPUP reset`, `TABS reset`, `HINTS tab` lines | shot `screen-marks` |
-| `screen-theme` | 290 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, polar-night and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,polar-night,auto}`, `screen-theme-enemies-<theme>`, `screen-theme-focus-<theme>` and `screen-theme-tabhover-<theme>` (release 15 polish story 4: Enemy Damage 40 focused with its help line, then Supplies hovered beside the selected Enemies tab, each with the Enemies tab marker), `screen-cards-theme-polar-night-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
+| `screen-marks` | 330 s | `marks.lua` (story 23): `MARKROW`, `MARKCLICK`, `MARKY`, `MARKCARD`, `MARKTILE`, `MARKBADGE`, `MARKALLBACK`, `TABRESET`, `TABCOUNT`, `TABCANCEL`, `TABRESET0`, `HINTTAB`, `POPMARK`, `MARKPRESET`, `MARKLEFT` and their `ROWS reset`, `POPUP reset`, `TABS reset`, `HINTS tab` lines | shots `screen-marks` and `screen-marks-crew` |
+| `screen-theme` | 290 s | look.lua's `themes()` and `mm()`: `CWTHEME` nightmare, polar-night and auto, `CARDIMG` per theme and `CARDGC` / `CARDIMG` before and after a forced collection, Mod Manager's window (`MMSHOT`, soft; run with `-WithModManager`) | shots `screen-theme-{nightmare,polar-night,auto}`, `screen-theme-enemies-<theme>`, `screen-theme-focus-<theme>` and `screen-theme-tabhover-<theme>` (release 15 polish stories 4 and 19: Enemy Damage 40 focused with its help line, then Supplies hovered beside the selected Enemies tab; no tab has a dot), `screen-cards-theme-polar-night-{before-gc,hover,after-gc}`, `screen-mm` (`sp-screen-mm.png`) |
 
 Each limit in `scenarios.psd1` is the measured VM time (its `HostLimit`), so the VM's limit is `Get-NNBSpTimeout` x 1.5, about
 1.5 times the measurement; re-measure and change both (`MeasuredVmSec`) when a part gets longer. A part that needs
@@ -754,10 +755,10 @@ With CONFIGURE open (the VM has no pad, so this part is yours):
 
 With CONFIGURE open:
 
-1. On ENEMIES, set Enemy Damage to 40: a dot shows left of its label and ENEMIES reads `ENEMIES •`. With its slider
-   focused press **Y**: it goes back to Default and the dot and the `•` go.
+1. On ENEMIES, set Enemy Damage to 40: a dot shows left of its label, and no tab shows one. With its slider
+   focused press **Y**: it goes back to Default and the dot goes.
 2. Open Meek's popup, set Damage to 150, close it: Meek's card shows a dot at its top-right. Set Enemy Damage to 40
-   again, then press **X**: the confirm says 2 custom values; **A** on RESET TAB: both are Default, no dot, no `•`.
+   again, then press **X**: the confirm says 2 custom values; **A** on RESET TAB: both are Default, no dot.
 3. In Meek's popup, set Damage to 150, keep its slider focused and press **Y**: Default again, the row's dot and the
    card's dot go.
 4. The hints read `A SELECT`, `Y RESET ROW`, `X RESET TAB`, `LB/RB TABS`, `B BACK` on ENEMIES and SURVIVAL, and only

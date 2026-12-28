@@ -3,23 +3,22 @@
 -- that takes main.lua's helpers and adds the steps. Real input only (clicks, keys Delete and Shift+Delete, typing), read back from the
 -- widgets (a knob row's Dot, a grid item's dot box in core's marker overlay, a game tab's label, core's #reset confirm).
 -- Game update V8.3.3 story 32: the game's tabs (Expedition: Cold, Frostbite; Crew: the tokens; Enemies: Enemy Damage, Damage Spread,
--- the cards; Supplies: nothing of ours); the tab marker is core's worldTabs.setMarker dot left of the game's tab label (TB.badge reads it).
---   MARKROW (Enemy Damage 40: its dot, Enemies marker), MARKCLICK (a click on that dot: Default, no dot, no marker), MARKCARD
---   (Meek 150% in its popup: Meek's card dot, Enemies marker), POPMARK (Delete on the popup's focused Damage row: Default, its
---   dot and the card's dot gone), MARKTILE (Leech 50%: the Leech tile's dot), MARKBADGE (the badges per tab: Enemies marker
---   with a custom card only, Expedition and Crew none, Supplies never), shot screen-marks (Enemies with a row dot, a card dot
---   and Enemies marker), TABRESET (Shift+Delete on Enemies with Enemy Damage 40 + Meek 150%: "2 custom values ...", RESET TAB: both
+-- the cards; Supplies: nothing of ours); a tab carries no dot (release-15-polish 19; TB.badge reads one if it is there).
+--   MARKROW (Enemy Damage 40: its dot, no tab dot), MARKCLICK (a click on that dot: Default, no dot), MARKCARD
+--   (Meek 150% in its popup: Meek's card dot), POPMARK (Delete on the popup's focused Damage row: Default, its
+--   dot and the card's dot gone), MARKTILE (Leech 50%: the Leech tile's dot), MARKBADGE (custom values on
+--   Expedition, Crew and Enemies, their row dots and Meek's card dot shown, and no tab with a dot), shot screen-marks (Enemies
+--   with a row dot and a card dot), shot screen-marks-crew (Crew with a row dot, the tab bar bare), TABRESET (Shift+Delete on Enemies with Enemy Damage 40 + Meek 150%: "2 custom values ...", RESET TAB: both
 --   Default), TABCOUNT (Cold 50 and Enemy Damage 40, Shift+Delete on Expedition: the confirm says 1), TABCANCEL (a click
---   outside: closed, Cold kept), MARKY (Delete on Cold's focused slider: Default, Expedition • gone), TABRESET0 (Shift+Delete on
+--   outside: closed, Cold kept), MARKY (Delete on Cold's focused slider: Default, its dot gone), TABRESET0 (Shift+Delete on
 --   Supplies and on Crew with nothing custom: no confirm), HINTTAB (4 items on every tab, and again after CONFIRM and
---   CONFIGURE), MARKPRESET (a preset saved with Cold 50, selected: Cold's dot and Expedition •). Everything is put back to
+--   CONFIGURE), MARKPRESET (a preset saved with Cold 50, selected: Cold's dot). Everything is put back to
 --   Default; the preset is deleted.
 return function(X)
     local say, check, sstep, after, request, req, click, shot = X.say, X.check, X.sstep, X.after, X.request, X.req, X.click, X.shot
     local screen, prop, try, str, POP, TB, Z = X.screen, X.prop, X.try, X.str, X.POP, X.TB, X.Z
     local sstate, typeInto, tabClick, tabIs, configure, pointOf = X.sstate, X.typeInto, X.tabClick, X.tabIs, X.configure, X.pointOf
     local rowW, otherW, sliderW = X.rowW, X.otherW, X.sliderW
-    local BULLET = "\u{2022}"
     local NAME = X.PREFIX .. "M"
     local M = {}
 
@@ -119,15 +118,15 @@ return function(X)
     typeInto("mk ed 40", "enemyDamage", "40")
     sstep("mk: row dot", function()
         local _, box = sstate("enemyDamage")
-        check(box == "40" and rowDot("enemyDamage") and badge("enemies") == BULLET and badge("expedition") == "",
-            "MARKROW Enemy Damage 40 (box '%s'): its dot %s, Enemies badge '%s', Expedition '%s'", tostring(box), tostring(rowDot("enemyDamage")),
+        check(box == "40" and rowDot("enemyDamage") and badge("enemies") == "" and badge("expedition") == "",
+            "MARKROW Enemy Damage 40 (box '%s'): its dot %s, Enemies tab dot '%s', Expedition '%s'", tostring(box), tostring(rowDot("enemyDamage")),
             badge("enemies"), badge("expedition"))
     end)
     click("Enemy Damage's dot", function() return prop(rowW("enemyDamage"), "MarkBtn") end)
     sstep("mk: dot click", function()
         local _, box, hint = sstate("enemyDamage")
         check(box == "" and hint == "25" and not rowDot("enemyDamage") and badge("enemies") == "",
-            "MARKCLICK a click on Enemy Damage's dot: Default (box '%s', hint %s), the dot %s, Enemies badge '%s'", tostring(box), tostring(hint),
+            "MARKCLICK a click on Enemy Damage's dot: Default (box '%s', hint %s), the dot %s, Enemies tab dot '%s'", tostring(box), tostring(hint),
             rowDot("enemyDamage") and "shown" or "gone", badge("enemies"))
     end)
     -- MARKCARD, POPMARK (Meek), MARKTILE (Leech)
@@ -137,9 +136,9 @@ return function(X)
     popClose("Meek 150")
     sstep("mk: card dot", function()
         local on = cardDot("meek")
-        check(on == true and badge("enemies") == BULLET and marked() == "meek",
-            "MARKCARD Meek 150%% in its popup: Meek's card dot %s (dots on: %s), Enemies badge '%s'", tostring(on), marked(), badge("enemies"))
-        M.badgeCard = badge("enemies") == BULLET and badge("expedition") == "" and badge("crew") == "" and badge("supplies") == ""
+        check(on == true and badge("enemies") == "" and marked() == "meek",
+            "MARKCARD Meek 150%% in its popup: Meek's card dot %s (dots on: %s), Enemies tab dot '%s'", tostring(on), marked(), badge("enemies"))
+        M.badgeCard = badge("enemies") == "" and badge("expedition") == "" and badge("crew") == "" and badge("supplies") == ""
     end)
     popOpen("Meek Y", "meek")
     focusBar("the popup's Damage", function() return POP.get("p-dmg") end)
@@ -166,7 +165,7 @@ return function(X)
     popClose("Leech 50")
     sstep("mk: tile dot", function()
         local on = cardDot("b-leech")
-        check(on == true and badge("enemies") == BULLET, "MARKTILE Leech 50%%: the Leech tile's dot %s (dots on: %s), Enemies badge '%s'", tostring(on), marked(), badge("enemies"))
+        check(on == true and badge("enemies") == "", "MARKTILE Leech 50%%: the Leech tile's dot %s (dots on: %s), Enemies tab dot '%s'", tostring(on), marked(), badge("enemies"))
     end)
     click("the Leech tile again", function() return otherW("leech") end)
     waitStep("Leech popup again", function() return POP.isFor("leech") end, 5)
@@ -187,11 +186,35 @@ return function(X)
         say("MARKSHOT %s", M.shotState)
     end)
     shot("screen-marks")
+    -- release-15-polish 19: with a custom value on Expedition, Crew and Enemies at once no tab carries a dot; the row and card dots do
+    tabClick("marks: to expedition (all)", "expedition")
+    tabIs("marks: expedition (all)", "expedition")
+    typeInto("mk cold 50 (all)", "cold", "50")
+    tabClick("marks: to crew (all)", "crew")
+    tabIs("marks: crew (all)", "crew")
+    typeInto("mk revives 3 (all)", "revives", "3")
+    sstep("mk: all settle", function() return after(1.0), 3 end)
+    shot("screen-marks-crew")
     sstep("mk: badges", function()
-        check(M.badgeCard == true and badge("enemies") == BULLET and badge("expedition") == "" and badge("crew") == "" and badge("supplies") == "",
-            "MARKBADGE Enemies '%s' with a custom card alone (%s) and now; Expedition '%s', Crew '%s', Supplies '%s'",
-            badge("enemies"), tostring(M.badgeCard), badge("expedition"), badge("crew"), badge("supplies"))
+        check(M.badgeCard == true and rowDot("cold") and rowDot("revives") and rowDot("enemyDamage") and marked() == "meek"
+            and badge("expedition") == "" and badge("crew") == "" and badge("enemies") == "" and badge("supplies") == "",
+            "MARKBADGE custom Cold, Reinforcement Tokens, Enemy Damage (row dots %s %s %s, card dots '%s', card alone %s): tab dots Expedition '%s', Crew '%s', Enemies '%s', Supplies '%s'",
+            tostring(rowDot("cold")), tostring(rowDot("revives")), tostring(rowDot("enemyDamage")), marked(), tostring(M.badgeCard),
+            badge("expedition"), badge("crew"), badge("enemies"), badge("supplies"))
     end)
+    TB.inView("Tokens' dot (all)", function() return rowW("revives") end)
+    click("Tokens' dot (all)", function() return prop(rowW("revives"), "MarkBtn") end)
+    tabClick("marks: to expedition (all back)", "expedition")
+    tabIs("marks: expedition (all back)", "expedition")
+    TB.inView("Cold's dot (all)", function() return rowW("cold") end)
+    click("Cold's dot (all)", function() return prop(rowW("cold"), "MarkBtn") end)
+    sstep("mk: all back", function()
+        check(not rowDot("cold") and not rowDot("revives"), "MARKALLBACK a click on Cold's and on Reinforcement Tokens' dot: Default (dots %s %s)",
+            tostring(rowDot("cold")), tostring(rowDot("revives")))
+    end)
+    tabClick("marks: back to enemies", "enemies")
+    tabIs("marks: enemies (back)", "enemies")
+    TB.inView("Enemy Damage (back)", function() return rowW("enemyDamage") end)
     focusBar("Enemy Damage", function() return sliderW("enemyDamage") end)
     key("Shift+Delete on enemies", "SHIFTDELETE", 1.5)
     sstep("mk: confirm", function()
@@ -205,7 +228,7 @@ return function(X)
     click("RESET TAB", function() return findIn(confirmW(), "#reset:ok") end)
     sstep("mk: tab reset", function()
         local _, box = sstate("enemyDamage")
-        check(M.title == "RESET EVERY ENEMIES SETTING TO DEFAULT?" and M.body == "2 custom values in this tab go back to default."
+        check(M.title and M.title:upper() == "RESET EVERY ENEMIES SETTING TO DEFAULT?" and M.body == "2 custom values in this tab go back to default."
             and confirmW() == nil and box == "" and not rowDot("enemyDamage") and marked() == "" and badge("enemies") == "",
             "TABRESET Shift+Delete on Enemies (Enemy Damage 40 + Meek 150%%): '%s' / '%s'; RESET TAB: Enemy Damage box '%s', its dot %s, card dots '%s', Enemies '%s'",
             tostring(M.title), tostring(M.body), tostring(box), tostring(rowDot("enemyDamage")), marked(), badge("enemies"))
@@ -232,7 +255,7 @@ return function(X)
     end, 1.2)
     sstep("mk: cancel", function()
         local _, box = sstate("cold")
-        check(confirmW() == nil and box == "50" and rowDot("cold") and badge("expedition") == BULLET,
+        check(confirmW() == nil and box == "50" and rowDot("cold") and badge("expedition") == "",
             "TABCANCEL a click outside the confirm: closed (%s), Cold kept (box '%s', dot %s, Expedition '%s')",
             tostring(confirmW() == nil), tostring(box), tostring(rowDot("cold")), badge("expedition"))
     end)
@@ -287,7 +310,7 @@ return function(X)
     end)
     sstep("mk: preset check", function()
         local _, box = sstate("cold")
-        check(M.coldBefore == false and box == "50" and rowDot("cold") and badge("expedition") == BULLET,
+        check(M.coldBefore == false and box == "50" and rowDot("cold") and badge("expedition") == "",
             "MARKPRESET %s selected (Cold reset before: dot %s): Cold box '%s', its dot %s, Expedition '%s'", NAME, tostring(M.coldBefore),
             tostring(box), tostring(rowDot("cold")), badge("expedition"))
     end)

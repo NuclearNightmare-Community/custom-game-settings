@@ -430,7 +430,7 @@ return function(X)
             end)
             sstep("theme: enemies settle " .. v, function() return after(1.0), 3 end)
             shot("screen-theme-enemies-" .. v)
-            -- release 15 polish story 4: in each theme the tab marker (Enemy Damage 40), the described row focused with the help line
+            -- release 15 polish stories 4 and 19: in each theme Enemy Damage 40 (no tab carries a dot), the described row focused with the help line
             -- over the hint bar, and Supplies (next to the selected Enemies) hovered, one shot each.
             X.typeInto("theme ed 40 " .. v, "enemyDamage", "40")
             sstep("theme: focus " .. v, function()

@@ -349,14 +349,14 @@ $tree = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D "READY
     (DR 'OK TREEHOME tab0: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab1: every row of ours is in its own tab''s group'),
     (DR 'OK TREEHOME tab2: every row of ours is in its own tab''s group'), (DR 'OK TREEHOME tab3: every row of ours is in its own tab''s group'),
     (D 'TABS select expedition how=open'), (D 'TABS select crew how=click'), (D 'TABS select enemies how=click'), (D 'TABS select supplies how=click'),
-    (DR 'OK TREECOLD Cold Exposure 50 typed on Expedition (box ''50'')'), (D 'MARKS rows=cold cards=- badges=expedition'),
-    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'), (D 'MARKS rows=- cards=- badges=-'),
+    (DR 'OK TREECOLD Cold Exposure 50 typed on Expedition (box ''50'')'), (D 'MARKS rows=cold cards=-'),
+    (D 'TABS reset expedition n=1'), (D 'MARKS rows=- cards=-'), (D 'MARKS rows=- cards=-'), (D 'MARKS rows=- cards=-'),
     (DR 'OK TREERESET Shift+Delete opened core''s reset confirm (true); RESET TAB: Cold Exposure box empty'),
     (DR 'END result=PASS checks=11 failures=0 notshown=0 dead=false'))
-Expect $tree 'tree' 0 'tree: the badge, the confirm and RESET TAB on Expedition -> passes' 'All checks passed' 'vm'
-Expect (Without $tree 'MARKS rows=cold') 'tree' 1 'tree: no badge line for Cold -> fails' 'badges=expedition' 'vm'
+Expect $tree 'tree' 0 'tree: the row dot, the confirm and RESET TAB on Expedition -> passes' 'All checks passed' 'vm'
+Expect (Without $tree 'MARKS rows=cold') 'tree' 1 'tree: no dot line for Cold -> fails' 'rows=cold' 'vm'
 Expect (Without $tree 'TABS reset expedition') 'tree' 1 'tree: no RESET TAB line -> fails' 'TABS reset expedition n=1' 'vm'
-Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no badge cleared line -> fails' 'badges=-' 'vm'
+Expect (Without $tree 'MARKS rows=- ') 'tree' 1 'tree: no dot cleared line -> fails' 'rows=-' 'vm'
 $resetWarn = D 'WARN window ''#reset'': returnTo did not take focus; focus went to the createServer screen'
 Expect ($tree + @($resetWarn)) 'tree' 0 'tree: core''s one-time reset-confirm focus WARN is allowed' 'All checks passed' 'vm'
 Expect ($tree + @(D 'WARN window ''#reset'': something else')) 'tree' 1 'tree: any other WARN still fails' 'WARN' 'vm'
@@ -459,7 +459,7 @@ $screen = @((D 'CONNECT ok Nucleus 0.59.1 (pong 0.59.1 boot=1)'), $menu, (D 'ROW
     (DR 'OK CWTHEME auto: the game row''s title SemiBold, the panel flat'),
     # Story 23: the dots, the badges, Y and X, the hints per tab
     (DR 'OK MARKROW Enemy Damage 40'), (DR 'OK MARKCLICK a click on Enemy Damage''s dot'), (DR 'OK MARKY Y on Cold''s focused slider'),
-    (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK TABRESET X on ENEMIES'),
+    (DR 'OK MARKCARD Meek 150% in its popup'), (DR 'OK MARKTILE Leech 50%'), (DR 'OK MARKBADGE ENEMIES'), (DR 'OK MARKALLBACK Cold'), (DR 'OK TABRESET X on ENEMIES'),
     (DR 'OK TABCOUNT Cold 50 and Enemy Damage 40'), (DR 'OK TABCANCEL a click outside the confirm'), (DR 'OK TABRESET0 Shift+Delete on Supplies (true) and on Crew with nothing custom (true): no confirm'),
     (DR 'OK HINTTAB items: the first tab (expedition) 4, Enemies 4, Expedition 4, Supplies 4, Crew 4, expedition again after CONFIGURE 4'), (DR 'OK POPMARK Meek 150'),
     (DR 'OK MARKPRESET DT7-M selected'), (DR 'OK MARKLEFT every value Default again'),
@@ -484,7 +484,7 @@ foreach ($gl in 'GRIDOPENS', 'GRIDOPEN', 'GRIDREOPEN', 'NOOTHERROW', 'GRIDTIP', 
 Expect (Without $screen 'OK HELPNOQ crew') 'screen' 1 'screen: no HELPNOQ crew -> fails' 'HELPNOQ crew'
 Expect (Without $screen 'GRID declared') 'screen' 1 'screen: the grid never declared -> fails' 'GRID declared'
 # Story 23: every mark check is required; a MARKS WARN fails; the tab reset line once.
-foreach ($ml in 'MARKROW', 'MARKCLICK', 'MARKY', 'MARKCARD', 'MARKTILE', 'MARKBADGE', 'TABRESET', 'TABCOUNT', 'TABCANCEL', 'TABRESET0', 'HINTTAB', 'POPMARK', 'MARKPRESET', 'MARKLEFT') {
+foreach ($ml in 'MARKROW', 'MARKCLICK', 'MARKY', 'MARKCARD', 'MARKTILE', 'MARKBADGE', 'MARKALLBACK', 'TABRESET', 'TABCOUNT', 'TABCANCEL', 'TABRESET0', 'HINTTAB', 'POPMARK', 'MARKPRESET', 'MARKLEFT') {
     Expect (Without $screen "OK $ml ") 'screen' 1 "screen: no $ml -> fails" $ml
 }
 Expect ($screen + @(D 'WARN MARKS cold''s dot could not be set: boom')) 'screen' 1 'screen: a MARKS WARN -> fails' 'WARN MARKS'

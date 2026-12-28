@@ -2833,8 +2833,8 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
     -- Does the game's bar take the tab keys (Q / E) that core's own bar took?
     click("World tab 0 again", function() return findIn(rootOf(screen()), "NNWorldTab0") end)
     -- Game update V8.3.3 story 31: the restored features against the real core: a custom Cold Exposure on Expedition (a real box
-    -- entry) sets the tab's badge (log: MARKS rows=cold cards=- badges=expedition), Shift+Delete opens core's reset confirm,
-    -- RESET TAB resets the tab (log: TABS reset expedition n=1, then MARKS ... badges=-).
+    -- entry) sets the row's dot (log: MARKS rows=cold cards=-), Shift+Delete opens core's reset confirm,
+    -- RESET TAB resets the tab (log: TABS reset expedition n=1, then MARKS rows=- cards=-).
     local function resetConfirmW()
         for _, s in ipairs(FindAllOf(POP.SCREEN_S) or {}) do
             if valid(s) and try(function() return s:IsInViewport() end) and POP.ctag(s) == POP.TAG .. "#screen:#reset" then return s end
@@ -3925,7 +3925,7 @@ if SC.special == "screen" or SC.special == "tabspike" or SC.special == "cardgc" 
             tostring(eb), tostring(eh), tostring(cb), tostring(ch))
     end)
     end
-    -- Story 23: the custom-value dots, the badges, Y and X, the hints per tab (marks.lua, next to this file).
+    -- Story 23: the custom-value dots (none on a tab), Y and X, the hints per tab (marks.lua, next to this file).
     if Z.has("marks") then
         local marksFn, marksErr = loadfile(scriptDir .. "\\marks.lua")
         if not marksFn then check(false, "MARKS marks.lua: %s", tostring(marksErr)) else

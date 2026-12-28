@@ -15,7 +15,7 @@
 --     one worldTabs bar is created (A:declareWorld) and each knob row is placed in its game tab's group with place.tab
 --     (M.ROW_TAB, intent): core puts it there and shows it on that tab only, so this mod has no follower and writes no game
 --     widget. LB/RB and Q/E step the tabs, X asks core's reset confirm and RESET TAB resets the shown tab's keys (resetTab),
---     and the tab shows core's changed marker while a key on it is custom (refreshMarks). A key-hint bar (A SELECT, Y RESET ROW,
+--     and a tab itself carries no dot (release-15-polish 19). A key-hint bar (A SELECT, Y RESET ROW,
 --     X RESET TAB, LB/RB TABS, B BACK) sits at the end of VerticalBox_1; BACK runs CONFIRM WORLD SETTINGS' own handler (the
 --     panel's way out: the game's B and Escape do nothing on this screen, story 21's spike).
 --   * story 23 (core 0.41.0: core.ui.game.tabs' onReset, core.ui.game.grid's marker; core 0.37.0's row markers): a dot
@@ -81,8 +81,6 @@ M.TAB_ID, M.HINTS_ID, M.HINT_BOX, M.FIRST = "tabs", "hints", "VerticalBox_1", "e
 -- Expedition's weather and clock, the tokens with the Crew's reinforcements, the damage rows with the Enemies).
 M.ROW_TAB = { cold = "expedition", frostbite = "expedition", revives = "crew", classifiedTokens = "crew",
               enemyDamage = "enemies", spread = "enemies" }
--- Release 15 polish story 4: core's changed marker (DESIGN C25, worldTabs.setMarker) left of a tab's label while a key on it is custom, on each tab that has keys.
-M.BADGE_TABS = { "expedition", "crew", "enemies" }
 -- The hint bar's items (B BACK is core's, at the right) and CONFIRM WORLD SETTINGS' handler, which BACK runs. LB/RB step the
 -- game's tabs (core's worldTabs keys).
 M.HINTS = { { key = "a", label = "SELECT" }, { key = "lbrb", label = "TABS" } }
@@ -190,11 +188,6 @@ function M.isCustom(rowsM, key)
     if key:sub(1, 5) == "kill." then return v == 1 end
     return type(v) == "number" and v == v
 end
--- Whether a tab shows the badge: any of its keys custom.
-function M.tabCustom(rowsM, tab)
-    for _, k in ipairs(M.TAB_KEYS[tab] or {}) do if M.isCustom(rowsM, k) then return true end end
-    return false
-end
 -- The hint items for a tab.
 -- UI design system stories 17 and 19: the same bar on every tab; a tab with nothing of ours to reset shows RESET ROW disabled
 -- (dimmed, not clickable) and Y does nothing there (resetRow skips the game's own rows).
@@ -253,8 +246,8 @@ A.__index = A
 function M.new(opts)
     return setmetatable({ o = opts, ui = opts.ui, model = opts.model, rowH = {}, sliderH = {}, otherH = {}, otherTip = {},
                           declared = false, diff = nil, cm = nil,
-                          -- story 23: what each dot, card dot and badge shows now (nil: not set yet), the hint bar's tab
-                          markRow = {}, markCard = {}, badge = {}, hintsTab = nil }, A)
+                          -- story 23: what each row dot and card dot shows now (nil: not set yet), the hint bar's tab
+                          markRow = {}, markCard = {}, hintsTab = nil }, A)
 end
 
 function A:say(level, fmt, ...) self.o.say(level, fmt, ...) end
@@ -271,7 +264,7 @@ function A:onChange(key, v)
     end)
     if not ok then self:say("error", "ROWS %s change failed: %s; not written", key, tostring(err)) return end
     self:say("info", "ROWS change %s=%s rows=%s", key, v == nil and "default" or num(v), knobs.encode(self.model.rows))
-    self:refreshMarks() -- story 23: every dot, card dot and badge follows the model
+    self:refreshMarks() -- story 23: every dot and card dot follows the model
 end
 
 -- Declares the six knob rows and sliders once per Lua state (core rebuilds them on every open), then story 22's four
@@ -401,7 +394,7 @@ function A:declareGrid()
     return true
 end
 
--- ---------------------------------------------------------------- story 23: dots, badges, hints, reset
+-- ---------------------------------------------------------------- story 23: dots, hints, reset
 
 -- UI design system story 39: what a click on RESET ROW or RESET TAB does, run on the next game-thread tick (a hint's click runs in
 -- core's hook: the work waits, as Mod Manager's hints do). Never raises: a fault is one WARN.
@@ -453,7 +446,7 @@ end
 -- the first tab, so the hints are its (the next open reads the tab again).
 function A:panelClosed() self.tab = nil self:setHints(M.FIRST) end
 
--- Every dot, card dot and badge shows the model's state (only a change is set; one MARKS line per change).
+-- Every row dot and card dot shows the model's state (only a change is set; one MARKS line per change).
 function A:refreshMarks()
     local U, rowsM = self.ui, self.model.rows
     local changed = false
@@ -476,23 +469,11 @@ function A:refreshMarks()
             end
         end
     end
-    if self.tabsH and type(U.game) == "table" and type(U.game.worldTabs) == "table" then
-        for _, tab in ipairs(M.BADGE_TABS) do
-            local on = M.tabCustom(rowsM, tab)
-            if self.badge[tab] ~= on then
-                local ok, err = pcall(U.game.worldTabs.setMarker, self.tabsH, tab, on)
-                if ok then self.badge[tab] = on changed = true
-                else self.o.warnOnce("rows-badge-" .. tab, "MARKS the %s tab marker could not be set: %s", tab, tostring(err)) end
-            end
-        end
-    end
     if changed then
-        local r, c, b = {}, {}, {}
+        local r, c = {}, {}
         for _, key in ipairs(M.ORDER) do if self.markRow[key] then r[#r + 1] = key end end
         for pos, ek in ipairs(M.GRID_KEYS) do if self.markCard[pos] then c[#c + 1] = ek end end
-        for _, tab in ipairs(M.BADGE_TABS) do if self.badge[tab] then b[#b + 1] = tab end end
-        self:say("info", "MARKS rows=%s cards=%s badges=%s", #r > 0 and table.concat(r, ",") or "-", #c > 0 and table.concat(c, ",") or "-",
-            #b > 0 and table.concat(b, ",") or "-")
+        self:say("info", "MARKS rows=%s cards=%s", #r > 0 and table.concat(r, ",") or "-", #c > 0 and table.concat(c, ",") or "-")
     end
 end
 

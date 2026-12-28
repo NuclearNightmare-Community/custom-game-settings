@@ -104,7 +104,7 @@
                     "WARN game look" line; each AUDIT cw-expedition / cw-crew / cw-enemies / cw-supplies done with faults=0,
                     at least 12 elements and a game row title (rowTitle; story 32: not the game's title, see Test-Audits).
                     Story 23 (the custom-value dots and reset, the driver's marks.lua): MARKROW, MARKCLICK, MARKY,
-                    MARKCARD, MARKTILE, MARKBADGE, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
+                    MARKCARD, MARKTILE, MARKBADGE, MARKALLBACK, TABRESET, TABCOUNT, TABCANCEL, TABRESET0, HINTTAB, POPMARK,
                     MARKPRESET, MARKLEFT; "ROWS change enemyDamage=default", "ROWS reset enemyDamage how=click", "ROWS
                     reset cold how=keys", "POPUP reset dmg.meek how=keys", exactly one "TABS reset enemies n=2",
                     "HINTS tab supplies items=4" (logged on a change of the items; the other three tabs share one set), and no "WARN MARKS" line.
@@ -478,7 +478,7 @@ $screenPart = [ordered]@{
         "\[$D\] OK GRIDCLICK "
         "\[$D\] OK GRIDNAV "
     )
-    # Story 23: the custom-value dots, the badges, Y and X, the hints per tab (the driver's marks.lua).
+    # Story 23: the custom-value dots, no tab dot (release-15-polish 19), Y and X, the hints per tab (the driver's marks.lua).
     marks = @(
         "\[$D\] OK MARKROW "
         "\[$D\] OK MARKCLICK "
@@ -486,6 +486,7 @@ $screenPart = [ordered]@{
         "\[$D\] OK MARKCARD "
         "\[$D\] OK MARKTILE "
         "\[$D\] OK MARKBADGE "
+        "\[$D\] OK MARKALLBACK "
         "\[$D\] OK TABRESET "
         "\[$D\] OK TABCOUNT "
         "\[$D\] OK TABCANCEL "
@@ -556,12 +557,12 @@ $expect['tree'] = $running + @($menuWorld) + @("\[$D\] SCENARIO tree\s*$", "\[$D
     "\[$C\] TABS select crew how=(click|keys)\s*$"
     "\[$C\] TABS select enemies how=(click|keys)\s*$"
     "\[$C\] TABS select supplies how=(click|keys)\s*$"
-    # game update V8.3.3 story 31: the badge, X and core's confirm against the real core (the driver's tree: Cold Exposure 50, Shift+Delete, RESET TAB)
+    # game update V8.3.3 story 31: the row's dot, X and core's confirm against the real core (the driver's tree: Cold Exposure 50, Shift+Delete, RESET TAB)
     "\[$D\] OK TREECOLD "
     "\[$D\] OK TREERESET "
-    "#1|\[$C\] MARKS rows=cold cards=- badges=expedition\s*$"
+    "#1|\[$C\] MARKS rows=cold cards=-\s*$"
     "#1|\[$C\] TABS reset expedition n=1\s*$"
-    "#3|\[$C\] MARKS rows=- cards=- badges=-\s*$"   # three: the first mark pass of declareWorld and of declareGrid at load (every dot and badge set to off), and the clear after RESET TAB
+    "#3|\[$C\] MARKS rows=- cards=-\s*$"   # three: the first mark pass of declareWorld and of declareGrid at load (every dot set to off), and the clear after RESET TAB
     "!\[$C\] WARN TABS "
 )
 
