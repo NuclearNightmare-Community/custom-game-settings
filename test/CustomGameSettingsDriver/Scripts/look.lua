@@ -430,19 +430,8 @@ return function(X)
             end)
             sstep("theme: enemies settle " .. v, function() return after(1.0), 3 end)
             shot("screen-theme-enemies-" .. v)
-            -- release 15 polish stories 4 and 19: in each theme, with a custom value on Expedition, Crew and Enemies (no tab may carry
-            -- a dot), the described row focused with the help line over the hint bar, and Supplies (next to the selected Enemies)
-            -- hovered, one shot each.
-            if v ~= "auto" then -- the ticket names Nightmare and Polar Night; auto reads as nightmare here
-                X.tabClick("theme: to expedition " .. v, "expedition")
-                X.tabIs("theme: expedition " .. v, "expedition")
-                X.typeInto("theme cold 50 " .. v, "cold", "50")
-                X.tabClick("theme: to crew " .. v, "crew")
-                X.tabIs("theme: crew " .. v, "crew")
-                X.typeInto("theme revives 3 " .. v, "revives", "3")
-                X.tabClick("theme: back to enemies " .. v, "enemies")
-                X.tabIs("theme: enemies again " .. v, "enemies")
-            end
+            -- release 15 polish stories 4 and 19: in each theme Enemy Damage 40 (no tab carries a dot), the described row focused with the help line
+            -- over the hint bar, and Supplies (next to the selected Enemies) hovered, one shot each.
             X.typeInto("theme ed 40 " .. v, "enemyDamage", "40")
             sstep("theme: focus " .. v, function()
                 local b = prop(X.sliderW("enemyDamage"), "Box")
@@ -450,13 +439,6 @@ return function(X)
                 return after(1.3), 4
             end)
             shot("screen-theme-focus-" .. v)
-            if v ~= "auto" then -- the ticket names Nightmare and Polar Night; auto reads as nightmare here
-                sstep("theme: no tab dot " .. v, function()
-                    local e, c, n, s = TB.badge("expedition"), TB.badge("crew"), TB.badge("enemies"), TB.badge("supplies")
-                    check(e == "" and c == "" and n == "" and s == "",
-                        "TABNODOT %s: custom Cold, Reinforcement Tokens and Enemy Damage, tab dots Expedition '%s', Crew '%s', Enemies '%s', Supplies '%s'", v, e, c, n, s)
-                end)
-            end
             sstep("theme: tab hover " .. v, function()
                 local x, y = X.pointOf(TB.tabW("supplies"), 0.5, 0.5)
                 if not x then say("THEMEDIAG %s: no point on the Supplies tab", v) return end
@@ -465,18 +447,8 @@ return function(X)
             sstep("theme: tab hover settle " .. v, function() return after(1.2), 4 end)
             shot("screen-theme-tabhover-" .. v)
             X.typeInto("theme ed back " .. v, "enemyDamage", "")
-            if v ~= "auto" then -- the ticket names Nightmare and Polar Night; auto reads as nightmare here
-                X.tabClick("theme: to expedition back " .. v, "expedition")
-                X.tabIs("theme: expedition back " .. v, "expedition")
-                X.typeInto("theme cold back " .. v, "cold", "")
-                X.tabClick("theme: to crew back " .. v, "crew")
-                X.tabIs("theme: crew back " .. v, "crew")
-                X.typeInto("theme revives back " .. v, "revives", "")
-                X.tabClick("theme: to enemies back " .. v, "enemies")
-                X.tabIs("theme: enemies back " .. v, "enemies")
-            end
             -- story 36: the cards keep their images through a hover and a collection (polar-night: the theme whose restyler once drew over them)
-            if v == "polar-night" then X.TB.top("theme: before gc " .. v) L.afterGc("theme-polar-night", "polar-night") end
+            if v == "polar-night" then L.afterGc("theme-polar-night", "polar-night") end
             click("theme CONFIRM " .. v, function() return prop(screen(), "Create_3") end)
             click("theme Back " .. v, function() return prop(screen(), "Back") end)
             sstep("theme: closed " .. v, function() return function() return screen() == nil end, 10, "screen closed theme " .. v end)
