@@ -470,7 +470,7 @@ return function(X)
             X.tabClick("theme: to enemies back " .. v, "enemies")
             X.tabIs("theme: enemies back " .. v, "enemies")
             -- story 36: the cards keep their images through a hover and a collection (polar-night: the theme whose restyler once drew over them)
-            if v == "polar-night" then L.afterGc("theme-polar-night", "polar-night") end
+            if v == "polar-night" then X.TB.top("theme: before gc " .. v) L.afterGc("theme-polar-night", "polar-night") end
             click("theme CONFIRM " .. v, function() return prop(screen(), "Create_3") end)
             click("theme Back " .. v, function() return prop(screen(), "Back") end)
             sstep("theme: closed " .. v, function() return function() return screen() == nil end, 10, "screen closed theme " .. v end)
