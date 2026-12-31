@@ -351,7 +351,7 @@ function A:declareWorld()
     else
         local okC, errC = pcall(function()
             self.hintsH = U.hints.create{ id = M.HINTS_ID, items = M.HINTS, back = M.BACK, helpLine = true, -- the line shows the focused or hovered row's help (UI design system story 51); core presses the game's own button
-                                          
+
                                           place = { host = M.HOST, container = M.HINT_BOX, at = "end" } }
         end)
         if not okC then self:say("error", "HINTS could not be declared: %s", tostring(errC)) end
